@@ -1,23 +1,32 @@
 "use client";
 
-import type { PointerEvent } from "react";
+import type { FocusEvent } from "react";
 import { ArrowRightIcon } from "@/components/marketing/icons";
+import {
+  closeWave,
+  openWave,
+  waveHandlers,
+} from "@/components/marketing/radialWave";
 import { signupItem } from "@/components/site/navigation";
 import { ButtonLink, type ButtonVariant } from "@/components/ui/Button";
-import { prefersReducedMotion } from "@/lib/motion";
+import { cx } from "@/lib/cx";
 import styles from "./Pricing.module.css";
 
-/** Sample the entry point once. Resizing keeps the same relative origin. */
-function setOrigin(event: PointerEvent<HTMLAnchorElement>) {
-  if (event.pointerType === "touch" || prefersReducedMotion()) return;
+/** Keyboard focus opens the same surface from the middle. */
+function fromMiddle(event: FocusEvent<HTMLAnchorElement>, open: boolean) {
   const link = event.currentTarget;
-  const rect = link.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  link.style.setProperty("--x", `${100 * (event.clientX - rect.left) / rect.width}%`);
-  link.style.setProperty("--y", `${100 * (event.clientY - rect.top) / rect.height}%`);
+  const middle = { x: link.offsetWidth / 2, y: link.offsetHeight / 2 };
+  link.querySelectorAll<HTMLElement>("[data-wave]").forEach((layer, i) => {
+    if (open) openWave(layer, middle, { delay: i * 55 });
+    else closeWave(layer, middle, { delay: (1 - i) * 55 });
+  });
 }
 
-/** The fill is clipped separately so it never cuts off the focus ring. */
+/**
+ * Button of a plan. A surface opens in a circle where the pointer comes in and
+ * drains where it leaves. It carries its own copy of the label, so the text
+ * changes its color exactly along the edge. Size and focus ring stay put.
+ */
 export function PlanLink({
   label = signupItem.label,
   variant,
@@ -27,6 +36,13 @@ export function PlanLink({
   variant: ButtonVariant;
   fullWidth?: boolean;
 }) {
+  const caption = (
+    <span className={styles.caption}>
+      {label}
+      <ArrowRightIcon className={styles.arrow} />
+    </span>
+  );
+
   return (
     <ButtonLink
       href={signupItem.href}
@@ -34,12 +50,18 @@ export function PlanLink({
       fullWidth={fullWidth}
       className={styles.action}
       data-tone={variant}
-      onPointerEnter={setOrigin}
+      {...waveHandlers}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(":focus-visible")) fromMiddle(event, true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.matches(":hover")) fromMiddle(event, false);
+      }}
     >
-      <span aria-hidden="true" className={styles.fill} />
-      <span className={styles.caption}>
-        {label}
-        <ArrowRightIcon className={styles.arrow} />
+      {caption}
+      <span aria-hidden="true" data-wave="" className={cx(styles.wave, styles.edge)} />
+      <span aria-hidden="true" data-wave="" className={cx(styles.wave, styles.flood)}>
+        {caption}
       </span>
     </ButtonLink>
   );

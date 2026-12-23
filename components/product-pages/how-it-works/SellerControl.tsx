@@ -43,12 +43,8 @@ export function SellerControl() {
         <SectionHeading
           id="control-title"
           eyebrow="Kontrol sende"
-          title={
-            <>
-              Ajan hazırlar,{" "}
-              <em className={styles.emphasis}>sen karar verirsin.</em>
-            </>
-          }
+          title="Ajan hazırlar,"
+          accent="sen karar verirsin."
         />
         <PointCards points={points} />
       </div>

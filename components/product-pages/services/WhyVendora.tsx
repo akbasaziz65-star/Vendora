@@ -21,16 +21,13 @@ const reasons: readonly Omit<Point, "marker">[] = [
 
 export function WhyVendora() {
   return (
-    <section aria-labelledby="why-title" className={`container-page ${styles.why}`}>
+    <section aria-labelledby="why-title" className="container-page">
       <div className="border-t py-section">
         <SectionHeading
           id="why-title"
           eyebrow="Neden Vendora"
-          title={
-            <>
-              Diğer çözümlerden <em className="inline-block">farkımız.</em>
-            </>
-          }
+          title="Diğer çözümlerden"
+          accent="farkımız."
         />
         <PointCards
           points={reasons.map((reason, index) => ({

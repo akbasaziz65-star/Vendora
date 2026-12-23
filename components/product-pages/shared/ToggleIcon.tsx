@@ -1,5 +1,6 @@
 import { PlusIcon } from "@/components/marketing/icons";
 import { cx } from "@/lib/cx";
+import styles from "./ToggleIcon.module.css";
 
 const sizes = {
   sm: { circle: "size-9", icon: "size-5" },
@@ -7,8 +8,8 @@ const sizes = {
 };
 
 /**
- * Plus in a circle. Open, it turns into a cross while a dark copy fades in on
- * top. It only shows the state; the button is the element around or under it,
+ * Plus in a circle. Open, it turns into a cross while a dark copy opens from
+ * its middle. It only shows the state; the button is the element around or under it,
  * so it lets clicks through. That area carries `group/toggle`.
  */
 export function ToggleIcon({
@@ -28,15 +29,15 @@ export function ToggleIcon({
       className={cx(
         "pointer-events-none relative grid shrink-0 place-items-center rounded-full bg-fill text-ink transition-motion motion-safe:group-hover/toggle:scale-105 motion-safe:group-active/toggle:scale-95 noscript:hidden",
         circle,
-        open && "rotate-45",
+        open && cx(styles.open, "rotate-45"),
         className,
       )}
     >
       <PlusIcon className={icon} />
       <span
         className={cx(
-          "absolute inset-0 grid place-items-center rounded-full bg-ink text-white transition-motion",
-          !open && "opacity-0",
+          styles.fill,
+          "absolute inset-0 grid place-items-center rounded-full bg-ink text-white",
         )}
       >
         <PlusIcon className={icon} />

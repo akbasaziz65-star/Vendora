@@ -10,6 +10,7 @@ import styles from "./StepDemo.module.css";
 import { stepLinks, type StepId } from "./stepLinks";
 import { ProductIllustration } from "./ProductIllustration";
 import { useProductTransfer } from "./useProductTransfer";
+import { useStepIndicator } from "./useStepIndicator";
 
 export type DemoStep = {
   id: StepId;
@@ -42,6 +43,7 @@ export function StepDemo({ steps }: { steps: readonly DemoStep[] }) {
   const fragment = useSyncExternalStore(subscribe, readStep, defaultStep);
   const current = Math.max(0, steps.findIndex(step => stepLinks[step.id] === fragment));
   const stage = useProductTransfer(steps[current]?.id);
+  const list = useStepIndicator(current);
   // Only for the arrow buttons: a tab already announces itself.
   const [announcement, setAnnouncement] = useState("");
 
@@ -61,6 +63,7 @@ export function StepDemo({ steps }: { steps: readonly DemoStep[] }) {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.73fr)]">
       <div>
         <div
+          ref={list}
           role="tablist"
           aria-label="Adımlar"
           aria-orientation="vertical"
@@ -70,11 +73,12 @@ export function StepDemo({ steps }: { steps: readonly DemoStep[] }) {
           }
           className={cx(
             styles.steps,
-            "relative isolate grid auto-rows-fr animate-fade-up [--enter-delay:150ms]",
+            "relative isolate grid auto-rows-fr",
           )}
         >
           <span
             aria-hidden="true"
+            data-indicator=""
             className={cx(
               styles.indicator,
               "pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-lg bg-ink",
@@ -140,7 +144,7 @@ export function StepDemo({ steps }: { steps: readonly DemoStep[] }) {
         </div>
       </div>
 
-      <Reveal className={cx(styles.stage, "grid min-w-0 animate-fade-up rounded-xl bg-card [--enter-delay:200ms]")}>
+      <Reveal className={cx(styles.stage, "grid min-w-0 rounded-xl bg-card [--enter-delay:200ms]")}>
         <div ref={stage} className="relative grid min-w-0 grid-cols-1 lg:min-h-120">
           {/* Anchor outside the inert panels, including before hydration. */}
           {steps.map(step => (
@@ -170,7 +174,11 @@ export function StepDemo({ steps }: { steps: readonly DemoStep[] }) {
               {step.preview}
             </div>
           ))}
-          <ProductIllustration data-flight="" className={styles.flight} />
+          {/* The copy that travels between photo and draft, see cupFlight.ts. */}
+          <span aria-hidden="true" data-flight-shadow="" className={styles.flightShadow} />
+          <span aria-hidden="true" data-flight="" className={styles.flight}>
+            <ProductIllustration className="block w-full" />
+          </span>
         </div>
       </Reveal>
     </div>

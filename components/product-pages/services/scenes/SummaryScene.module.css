@@ -1,0 +1,130 @@
+/* 0.2 the board stands up · 0.55 the bars grow one after another · 1.3 a light
+   reads them from left to right and comes back to the highest · 1.98 it takes
+   the color, the star lands on it · 1.9 the note slides out · 2.35 the line
+   reaches the first sentence · 2.45 five sentences · 3.1 rest */
+
+.board {
+  --rest: perspective(760px) rotateX(0deg) scale(1);
+  transform: var(--rest);
+  transform-origin: 34.7% 85%; /* it stands on its lower edge */
+  animation: stand 760ms 200ms backwards;
+}
+
+/* ------------------------------------------------------------- The bars */
+
+.bar {
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rise 560ms calc(550ms + var(--i) * 75ms) backwards;
+}
+
+/* Each bar straightens up for a moment while the light is on it. */
+.glance {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: glance 300ms ease-in-out calc(1300ms + var(--i) * 62ms);
+}
+
+/* `choose` holds the ink color until its turn. It comes first in the list, so
+   it does not cover the growth. */
+.highest {
+  fill: var(--color-accent);
+  animation:
+    choose 620ms 1960ms backwards,
+    rise 560ms calc(550ms + var(--i) * 75ms) backwards;
+}
+
+.light { animation: read 860ms 1260ms backwards; }
+
+.star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: land 700ms 1960ms backwards;
+}
+
+/* ------------------------------------------------------------- The note */
+
+.note {
+  transform-origin: 40% 92%;
+  animation: slide 760ms 1900ms backwards;
+}
+
+.link {
+  stroke-dasharray: 1 2;
+  animation: write 360ms cubic-bezier(.4, .1, .3, 1) 2330ms backwards;
+}
+
+.bullet {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 420ms var(--spring) calc(2440ms + var(--i) * 95ms) backwards;
+}
+
+.item {
+  stroke: var(--color-on-dark-muted);
+  stroke-width: 3.2;
+  stroke-dasharray: 1 2;
+  animation: write 300ms cubic-bezier(.3, .6, .3, 1) calc(2500ms + var(--i) * 95ms) backwards;
+}
+.first {
+  stroke: var(--color-white);
+  stroke-width: 4;
+}
+
+@keyframes stand {
+  0% {
+    opacity: 0;
+    transform: perspective(760px) rotateX(74deg) scale(.94);
+    animation-timing-function: cubic-bezier(.35, .1, .3, 1);
+  }
+  20% { opacity: 1; }
+  58% { transform: perspective(760px) rotateX(-9deg) scale(1.005); animation-timing-function: ease-in-out; }
+  82% { transform: perspective(760px) rotateX(2.6deg) scale(1); animation-timing-function: ease-in-out; }
+  100% { transform: var(--rest); }
+}
+/* Out of the ground, too tall, thinner while it is too tall, then settled. */
+@keyframes rise {
+  0% { transform: scale(1.25, 0); animation-timing-function: cubic-bezier(.3, .3, .3, 1); }
+  50% { transform: scale(.88, 1.13); animation-timing-function: ease-in-out; }
+  76% { transform: scale(1.05, .955); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes glance { 45% { transform: scaleY(1.06); } }
+/* Over all seven, a little too far, then back to the one that counts. */
+@keyframes read {
+  0% { opacity: 0; transform: translateX(-104px); animation-timing-function: cubic-bezier(.4, .1, .5, 1); }
+  12% { opacity: 1; }
+  60% { transform: translateX(19px); animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  88% { transform: translateX(-1.5px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes choose {
+  0% { fill: var(--color-ink); transform: none; animation-timing-function: ease-in-out; }
+  26% { transform: scale(1.1, .93); animation-timing-function: ease-in-out; }
+  58% { fill: var(--color-accent); transform: scale(.95, 1.06); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+/* Falls onto the bar, turns once and hops. */
+@keyframes land {
+  0% { opacity: 0; transform: translateY(-40px) rotate(-180deg) scale(.4); animation-timing-function: cubic-bezier(.5, .05, .9, .6); }
+  14% { opacity: 1; }
+  44% { transform: translateY(5px) rotate(0) scale(1.2, .8); animation-timing-function: ease-out; }
+  66% { transform: translateY(-9px) rotate(0) scale(.95, 1.06); animation-timing-function: ease-in; }
+  84% { transform: translateY(2px) rotate(0) scale(1.06, .94); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
+/* Starts completely behind the board, so nothing has to fade. */
+@keyframes slide {
+  0% {
+    opacity: 0;
+    transform: translate(-31%, -2%) rotate(-7deg) scale(.94);
+    animation-timing-function: cubic-bezier(.35, .1, .3, 1);
+  }
+  4% { opacity: 1; }
+  60% { transform: translate(2.2%, 0) rotate(1.8deg) scale(1); animation-timing-function: ease-in-out; }
+  84% { transform: translate(-.5%, 0) rotate(-.5deg) scale(1); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes write { 0% { opacity: 0; stroke-dashoffset: .995; } 2% { opacity: 1; } 100% { stroke-dashoffset: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(.1); } 30% { opacity: 1; } }

@@ -37,10 +37,10 @@ Ortak kurallar:
 | SignupEmailForm | `@/components/marketing/SignupEmailForm` | Client |
 | Reveal | `@/components/marketing/Reveal` | Client |
 | Tanıtım ikonları | `@/components/marketing/icons` | Server uyumlu |
-| AuthShell, AuthHeading, AuthVisual | `@/components/auth/` | Server uyumlu |
+| AuthShell, AuthVisual | `@/components/auth/` | Server uyumlu |
 | AuthNavigation, LoginForm, SignupForm, AuthNotice | `@/components/auth/` | Client |
-| MarketingPageShell, PageHeading, SectionHeading, PointCards, PageCTA, FAQSection | `@/components/product-pages/shared/` | Server uyumlu |
-| FAQAccordion, ServicesGrid, StepDemo, BillingPeriodSelector | `@/components/product-pages/` | Client |
+| PageMain, PageHeading, SectionHeading, PointCards, PageCTA, FAQSection | `@/components/product-pages/shared/` | Server uyumlu |
+| FAQAccordion, SignupWaveLink, ServicesGrid, StepDemo, WorkFlow, PlanStage, PlanLink, TableLight | `@/components/product-pages/` | Client |
 
 Server uyumlu bileşene `onClick`, `onChange` gibi bir işlev ya da `loading` vereceksen onu bir Client Component içinde kullan.
 
@@ -305,7 +305,7 @@ Alt bilgi öğelerinde `href` isteğe bağlıdır. Adres yokken öğe düz metin
 
 | Prop | Tip | Varsayılan | Açıklama |
 |---|---|---|---|
-| `entrance` | `boolean` | `false` | Logo, menü ve eylemler yüklemede 50 ms arayla bir kez belirir |
+| `entrance` | `boolean` | `false` | Yüklemede bir kez oynar: logo ve eylemler üst kenarlarından sallanarak iner, menü ortasından açılır |
 
 Native `header` özelliklerini, `className` ve `ref` değerini alır. Kendisi Server Component'tir, tarayıcıda yalnız `SiteNavigation`, `MobileNavigation` ve `HeaderStroke` çalışır. Bunları ayrıca import etmen gerekmez.
 
@@ -317,7 +317,7 @@ Native `header` özelliklerini, `className` ve `ref` değerini alır. Kendisi Se
 
 - **Orta hizalama:** Dış iki kolon eşittir, menü logo ve eylemlerin genişliğinden etkilenmez.
 - **Aktif sayfa:** Adres birebir eşleşince `aria-current="page"` alır. Ana sayfada hiçbir öğe aktif değildir.
-- **Hareket:** Header ortak bir layout içindeyse koyu gösterge eski sayfadan yenisine kayar. Her sayfada yeniden kurulursa doğrudan yerinde görünür. Fareyle gezinirken `liquidLens.ts` ters renkli bir hapı linkler arasında akıtır: iki kenar ve yükseklik ayrı yaylardır, hedef değişince konum ve hız korunur.
+- **Hareket:** Header `app/(site)/layout.tsx` içindedir ve sayfa değişince yerinde kalır. Koyu gösterge eski sayfadan yenisine kayar, ana sayfadan gelince yerinde açılır. Sayfa değişince `liquidLens.ts` hapı hemen kalkar, yoksa iki koyu yüzey birbirini ters çevirir. Fareyle gezinirken `liquidLens.ts` ters renkli bir hapı linkler arasında akıtır: iki kenar ve yükseklik ayrı yaylardır, hedef değişince konum ve hız korunur.
 - **Buton konturları:** Masaüstünde Giriş yap ve Ücretsiz başla hover'da çevresine bir çizgi çizer (`HeaderStroke`, hareketi `strokeMotion.ts`, geometrisi `capsule.ts`). Çizgi farenin girdiği kenardan başlar, tamamlanmışsa çıktığı kenara toplanır, yarıda kesilirse konumunu ve hızını koruyarak döner. Beyaz dolgu, yazı ve ok aynı ilerlemeden beslenir, bunlara ayrı hover geçişi ekleme.
 - **JavaScript yokken:** Masaüstü menüsü çalışır, dar ekranda bağlantılar header altında listelenir.
 
@@ -325,7 +325,7 @@ Native `header` özelliklerini, `className` ve `ref` değerini alır. Kendisi Se
 
 `SiteHeader` içinde, 1024 px altında çalışır. `className` menü butonuna uygulanır. Panel en yakın `relative` kapsayıcıya, yani header satırına göre konumlanır.
 
-- **Açılış:** İki çizgi X olur, panel 12 px yukarıdan iner, linkler 50 ms arayla, eylemler en son gelir. Kapanışta hepsi birlikte çıkar. Hareketler CSS geçişidir, yarıda kesilince bulunduğu yerden döner.
+- **Açılış:** İki çizgi ortada birleşip X olur. Panel butonun olduğu köşeden sola ve aşağı açılır, linkler 50 ms arayla, eylemler en son gelir. Kapanışta panel aynı köşeye toplanır. Hareketler CSS geçişidir, yarıda kesilince bulunduğu yerden döner.
 - **Kapanış:** Menü butonu, Escape, dışarı tıklama, link seçimi, sayfa değişimi, odağın menüden çıkması ve 1024 px üstüne geçiş. Escape ve link seçiminde odak menü butonuna döner.
 - **Erişilebilirlik:** Butonun adı "Menü", durumu `aria-expanded` ile okunur. Kapalı panel `inert` olur. Odak hapsi ve kaydırma kilidi yoktur.
 
@@ -333,22 +333,22 @@ Native `header` özelliklerini, `className` ve `ref` değerini alır. Kendisi Se
 
 Zorunlu prop yok. Native `footer` özelliklerini alır. Açık panelin dışında, koyu kabuğun üstünde durur. Yan boşluğu kendi içindedir ve header ile aynı hizada başlar, ayrıca sarmalama. 768 px altında logo, bağlantılar ve telif alt alta gelir. Adresi olmayan öğelerde hover, imleç ve odak yoktur. Hiç link yokken `nav` öğesi de üretilmez.
 
-Ana sayfada onu `FooterMotion` sarar: üst çizgi ortadan açılır, üzerindeki boncuk logoya düşüp V işaretinin mavi parçası olur. Diğer sayfaların alt bilgisi hareketsizdir ve ortak bileşen bundan etkilenmez.
+Bütün tanıtım sayfalarında onu `FooterMotion` sarar: üst çizgi ortadan açılır, üzerindeki boncuk logoya düşüp V işaretinin mavi parçası olur. `SiteFooter` bu hareketi bilmez.
 
 ## Site iskeletini kurma
 
-İskelet ana sayfada `app/page.tsx` içinde kurulu. Diğer tanıtım sayfaları aynı yapıyı [MarketingPageShell](#ürün-sayfaları) ile kurar:
+Bütün tanıtım sayfalarının iskeleti `app/(site)/layout.tsx` içindedir. Yeni bir tanıtım sayfasını `app/(site)/` altına koy ve yalnız `main` öğesini yaz. Klasör adındaki parantez adrese yansımaz:
 
 ```tsx
-import { SiteHeader } from "@/components/site/SiteHeader";
-import { SiteFooter } from "@/components/site/SiteFooter";
-
+// app/(site)/layout.tsx
 <>
   <div className="m-frame rounded-xl bg-ground">
     <SiteHeader entrance />
-    <main>…</main>
+    {children} {/* sayfanın main öğesi */}
   </div>
-  <SiteFooter />
+  <FooterMotion>
+    <SiteFooter />
+  </FooterMotion>
 </>
 ```
 
@@ -401,7 +401,7 @@ import { Hero } from "@/components/marketing/Hero";
 
 Telefonda iki büyük kart gösterilmez, aynı özellikler küçük kartlarda vardır.
 
-**Metin ve mühür.** İlk satır harf harf yazılır, "biz taşıyalım." alt ortasından büyür, açıklama tek bir yumuşak kenarla satır satır belirir (1150–2500 ms). `AnimatedSeal` harfleri gerçek genişliklerine göre dizer, yıldızın çarpışmaları `sealPhysics.ts` içindedir. Font veya boyut değişirse `advances` tablosunu yeniden ölç.
+**Metin ve mühür.** İlk satır harf harf yazılır, "biz taşıyalım." alt ortasından büyür, açıklama tek bir yumuşak kenarla satır satır belirir (1150–2500 ms). İlk buton yerine oturur, ikincisi onun arkasından çıkar (`HeroActions.module.css`). Köşe notları `.stage` öğesinin `data-phase` değerini izler, bu yüzden aynı kapsayıcıda ve ondan sonra gelmeli. `AnimatedSeal` harfleri gerçek genişliklerine göre dizer, yıldızın çarpışmaları `sealPhysics.ts` içindedir. Font veya boyut değişirse `advances` tablosunu yeniden ölç.
 
 **Satış görseli.** `heroStageMotion.ts` görselin beşte biri görününce başlatır, ekrandan tamamen çıkınca başa sarar.
 
@@ -590,37 +590,42 @@ Yanlış kullanım: uzun bir bölümün tamamını tek `Reveal` içine almak, il
 `/hizmetler`, `/nasil-calisir` ve `/fiyatlar`. Bileşenler `components/product-pages/` altında: `shared/` üç sayfanın ortak parçaları, `services/`, `how-it-works/` ve `pricing/` sayfaların kendi parçaları.
 
 ```tsx
-<MarketingPageShell>
+<PageMain>
   <div className="container-page pt-7 pb-section lg:pt-12">
-    <PageHeading eyebrow="Hizmetler" title={<>Düz yarı, <em>italik yarı.</em></>} lead="…" />
+    <PageHeading eyebrow="Hizmetler" title="Düz yarı," accent="italik yarı." lead="…" />
     {/* sayfanın etkileşimli bölümü */}
   </div>
   <section aria-labelledby="…" className="container-page">
     <div className="border-t py-section">…</div>
   </section>
-  <PageCTA id="…" title={…} text="…">
-    <ButtonLink href={signupItem.href}>{signupItem.label}</ButtonLink>
+  <PageCTA id="…" title="Düz yarı," accent="italik yarı." text="…">
+    <SignupWaveLink />
   </PageCTA>
-</MarketingPageShell>
+</PageMain>
 ```
 
 ### Ortak parçalar
 
 | Bileşen | Prop | Açıklama |
 |---|---|---|
-| `MarketingPageShell` | `children` | Panel, header, `main` ve footer |
-| `PageHeading` | `eyebrow`, `title`, `lead`, `align` (`start`, `center`) | Sayfanın tek `h1` öğesi |
-| `SectionHeading` | `id`, `eyebrow`, `title`, `text` | Bölüm `h2` başlığı, görünüme girince belirir |
+| `PageMain` | `children` | Sayfanın `main` öğesi. Panel, header ve footer layout içindedir |
+| `PageHeading` | `eyebrow`, `title`, `accent`, `lead`, `align` (`start`, `center`), `mark`, `accentClassName` | Sayfanın tek `h1` öğesi. `accent` italik yarıdır, `mark` altındaki çizimdir |
+| `SectionHeading` | `id`, `eyebrow`, `title`, `accent`, `text` | Bölüm `h2` başlığı. Üst boşluğu `py-section` olan `border-t` bloğun ilk öğesi olmalı, ışık o çizgiden geçer |
 | `PointCards` | `points`: `title`, `text`, `marker` | Üç bilgi kartı. `marker` numara veya ikon kutusu |
-| `FAQSection` | `id`, `title`, `items` | Solda başlık, sağda sorular |
+| `FAQSection` | `id`, `title`, `accent`, `items` | Solda başlık, sağda sorular |
 | `FAQAccordion` | `items`: `id`, `question`, `answer` | Yalnız sorular. İlk soru açık başlar, aynı anda en fazla biri açıktır |
-| `PageCTA` | `id`, `title`, `text`, `tone` (`light`, `dark`), `children` | Son çağrı. `dark` üzerinde `onDark` buton kullan |
+| `PageCTA` | `id`, `title`, `accent`, `text`, `tone` (`light`, `dark`), `children` | Son çağrı. Panel ilk bağlantıya tepki verir. `dark` üzerinde `onDark` buton kullan |
+| `SignupWaveLink` | | Ana sayfadaki dalgalı "Ücretsiz başla" butonu |
 | `ToggleIcon` | `open`, `size` (`sm`, `md`) | Çarpıya dönen artı. Kapsayan alana `group/toggle` ver |
 | `IconBox` | `tone`, `className` | `IconTile` bileşeninin ek renkli hali: `soft`, `info`, `neutral` |
 | `icons.tsx` | | Yalnız bu sayfaların ikonları, `marketing/icons.tsx` ile aynı aile |
 
 - **`useKeepInPlace`:** Üstteki uzun bir panel kapanınca basılan başlık ekrandan kaçmasın diye sayfayı fark kadar kaydırır. Değişimden önce ve sonra birer konum okur, sürekli ölçüm yapmaz. Listeye `overflow-anchor: none` ver.
 - **`enterDelay(ms)`:** Bir öğenin `animate-*` gecikmesini satır içi stil olarak verir.
+- **Başlıklar:** Ana sayfadaki gibi kelimeler sırayla yükselir, italik yarı açılır, harfler farenin altında dalgalanır (`WaveText`). `h1` ilk kareden itibaren okunur. `h2` ekrandan çıkıp dönünce yeniden oynar.
+- **SSS hareketi:** `faqMotion.ts`. Yerleşim hemen son halini alır, yalnız görünen kağıt taşınır. Bütün kenarlar aynı yayı kullandığı için satır aralıkları hareket sırasında değişmez. Hızlı basınca hareket bulunduğu yerden sürer.
+- **Son çağrı:** `ctaMotion.ts`. Üst kenardan ipli bir yıldız iner ve sallanarak durur. İlk butona gelince panelin konturu butondan başlayıp çevreyi dolaşır.
+- **`PointCards`:** Kartlar üst kenarlarından sırayla açılır. İşaretin karttan sonra yerleşmesi için gecikmesinde `--turn` değerini kullan.
 - `IconBox` ve `ToggleIcon`, `components/marketing/` içindeki benzerlerinden ayrı yazıldı. O klasör başka bir çalışmaya ayrılmıştı, sonra birleştirilebilir.
 
 ### Hizmetler sayfası
@@ -635,17 +640,25 @@ Yanlış kullanım: uzun bir bölümün tamamını tek `Reveal` içine almak, il
 
 - DOM ve klavye sırası hiç değişmez. Açık kartın üstünde kalan kartlar satırı boşluk bırakmadan paylaşır, altındakiler tasarımdaki üçlü düzende kalır.
 - `soon` durumundaki hizmette başlık "Nasıl çalışacak" olur, onay işareti yerine saat çıkar ve "Bu hizmeti dene" görünmez.
-- **Hareket:** Koyu çerçeve opaklıkla gelir. Adımlar 50–150, karşılaştırma satırları 200–320, eylem alanı 350 ms sonra belirir. İkon hover'da hafifçe hareket eder, kart açılınca yerine oturur. Yükseklik animasyonu yok.
+- **Kart hareketi:** Yerleşim hemen son halini alır, `gridMotion.ts` yalnız görüneni taşır. Kartın dört kenarı ayrı birer yaydır, metin esnemez. Parçalar `data-part` ile bulunur. Kart başlığına yeni bir öğe eklersen sol kenarı izlemesi için `data-start`, sağ kenarı izlemesi için `data-end` ver.
+- **Kapanış:** Kapanan ayrıntılar yerinde solar ve bu sırada `inert` olur. Karta yeniden basılırsa aynı hareket geri döner. Hareket sürerken odak ayrıntılara girerse kart anında son haline geçer.
+- **Kontur:** `cardOutline.ts`. Hover'da açık mavi çizgi imlecin girdiği noktadan iki yana ilerler. Açık kartın koyu çizgisi düğmenin köşesinden başlar.
+- **Sahneler:** `ServiceScene`, açık kartın çizimini kart her açıldığında bir kez oynatır. Hangi çizimin geleceğini `serviceDetails.ts` içindeki `motion` belirler. Her çizim `services/scenes/` altında kendi dosyasındadır ve üst üste duran `Layer` katmanlarından oluşur. Zaman çizelgesi CSS dosyasının başında yazar. Sahnelere yazı, rakam veya satış verisi ekleme.
+- **`soon` sahnesi** plan gibi görünür: kesikli yol, saat, onay işareti yok. Hizmet açılmadan bunu değiştirme.
+- **Bağlantı çizgisi:** Açık mavi çizgi adımlardan karşılaştırmaya geçer. 1024 px'ten sonra kolonların arasından iner ve her satırda bir düğümden geçer.
 
 ### Nasıl çalışır sayfası
 
 `StepDemo` adımları ve önizlemeleri gösterir. Önizlemeler `steps` içinde hazır React öğesi olarak gelir ve Server Component kalır.
 
 - **Yeni önizleme satırı:** Belirmesini istediğin öğeye `{...row(2)}` ver, sayı sıradır. İçindeki küçük işarete `data-settle=""` eklersen satırdan az sonra yerleşir.
-- **Tutarlılık:** Bütün önizlemeler aynı hücrededir, yüksekliği en uzunu belirler. Hareketler keyframe değil geçiştir, hızlı seçimde bulunduğu yerden döner. Seçili olmayan önizleme `inert` olur.
+- **Tutarlılık:** Bütün önizlemeler aynı hücrededir, yüksekliği en uzunu belirler. Panel ve satırlar geçişle belirir, hızlı seçimde bulunduğu yerden döner. Keyframe yalnız küçük vurgulardadır. Seçili olmayan önizleme `inert` olur.
+- **Kupa:** `cupFlight.ts`, kupayı fotoğraf ile taslak arasında tek bir kopyayla uçurur. İki uç `data-cup` ile bulunur. Yön değişince kupa havada döner. Hareket sırasında asıl çizimler gizlidir, bu yüzden ekranda hep tek kupa vardır.
+- **Tarama:** Çizim, ışık çizgisi ve ışık bandı aynı süreyle ve aynı özellikle kesilir. Süreyi `StepDemo.module.css` içindeki `--scan-start` ve `--scan-time` değerlerinden değiştir. Bir alanın ne zaman yazılacağını `--found` belirler.
+- **Kelime kelime yazılan metin:** Metni `<Words>` içine koy. Boşluklar gerçek kaldığı için cümle normal okunur ve kopyalanır. Satıcı notunu yazan kalem `pencilMotion.ts` içindedir.
 - **Klavye:** Dikey sekmelerdir. Ok tuşları, Home ve End çalışır. Kendiliğinden ilerlemez.
 - **Örnek ekranlar:** Her birinde "Örnek" etiketi ve açıklama vardır, içlerinde buton yoktur. Pazaryeri adları yalnız `StorePreview.tsx` içindedir ve entegrasyon listesi değildir. Örnek ilan `sampleListing.ts` dosyasındadır.
-- **`ProcessDiagram`:** 1024 px'ten sonra yatay, altında dikey. Adımlar bir kez sırayla belirir, bağlantı çizgisi `scaleX` veya `scaleY` ile uzar.
+- **`ProcessDiagram`:** 1024 px'ten sonra yatay, altında dikey. Şema görünüme girince iş altı adımdan bir kez geçer. `WorkFlow` bir adımı, önceki bittiğinde ve adım ekranda göründüğünde başlatır. Adımın işi ne kadar tuttuğu `takes` alanındadır (ms). CSS'te bir adımın süresini değiştirirsen bu değeri de güncelle.
 
 ### Fiyatlar sayfası
 
@@ -659,9 +672,11 @@ Bütün paket verisi `pricing/pricingData.ts` içindedir. Kartlar, karşılaşt�
 | Karttaki satırlar ve sırası | Paketin `highlights` dizisi |
 
 - `[FİYAT]`, `[YILLIK FİYAT]` ve `[İNDİRİM]` yer tutucudur. Karar verilmeden değer yazma.
-- **`BillingPeriodSelector`:** İki gerçek radyo düğmesidir, seçimi tarayıcı tutar. Fiyatı `Pricing.module.css` değiştirir, bu yüzden seçici `styles.plans` içinde kalmalı. JavaScript yalnız koyu göstergeyi kaydırır.
-- **Kartlar:** 1024 px'ten sonra satırları `subgrid` ile ortaktır, fiyat, buton ve liste aynı hizada başlar. Bir karta altıncı çocuk ekleme. 768–1023 px arasında liste sağ kolona geçer.
-- **Tablo:** Gerçek `table` öğesidir. 768 px altında özellik adı satırın üstüne çıkar, paket adları üstte sabit kalır. Bilgi gizlenmez.
+- **`BillingPeriodSelector`:** İki gerçek radyo düğmesidir, seçimi tarayıcı tutar. Fiyatı `Pricing.module.css` değiştirir, bu yüzden seçici `styles.plans` içinde kalmalı. JavaScript olmadan da çalışır.
+- **Dönem geçişi:** `PlanStage`, seçiciyi ve kartları `periodMotion.ts` dosyasına bağlar. Işık seçiciden ücretli kartlara gider, fiyat ışık varınca döner, ardından 12 ay göstergesi dolar veya boşalır. Fikir değişirse yoldaki ışık seçiciye geri döner. 1024 px altında çizgi yoktur, kartlar sırayla tepki verir. Fiyatı dönemle değişmeyen paket hareket etmez.
+- **Kartlar:** 1024 px'ten sonra satırları `subgrid` ile ortaktır, fiyat, buton ve liste aynı hizada başlar. Bir karta altıncı satır ekleme. Işığın kart kenarındaki çizimi `absolute` olduğu için satır kaplamaz. 768–1023 px arasında liste sağ kolona geçer.
+- **Kart eğimi:** `cardSwing.ts` yalnız fareyle çalışır. Kart dokunulan yerden hafifçe itilir ve düz konumuna döner. Yükselmez ve imleci değiştirmez, çünkü kartın kendisi tıklanmaz.
+- **Tablo:** Gerçek `table` öğesidir. 768 px altında özellik adı satırın üstüne çıkar, paket adları üstte sabit kalır. Bilgi gizlenmez. `TableLight`, farenin altındaki satırı ve sütunu kayan iki ışıkla gösterir, yalnız süstür.
 - Paket butonlarının hepsi `/kayit` sayfasını açar. Seçilen paket veya dönem taşınmaz.
 
 ### Tasarımdan bilinçli farklar
@@ -670,35 +685,33 @@ Bütün paket verisi `pricing/pricingData.ts` içindedir. Kartlar, karşılaşt�
 - Etsy satırındaki "Bağla" butonu durum etiketi oldu. İkinci ve üçüncü adımın tasarımı yok, birinciden türetildi.
 - Ücretsiz paketin butonu beyaz. Tasarımda iki koyu buton var, DESIGN.md bir bölümde en fazla bir ana buton istiyor.
 - Süreç şemasına ince çizgi eklendi, tasarımda yalnız ok var. Tablet ve mobil düzenlerin tasarımı yok.
+- Açık hizmet kartındaki çizimler, bağlantı çizgisi ve 12 ay göstergesi tasarımda yok, hareket çalışmasında eklendi.
 - Pazaryeri listesi, veri saklama, limit yenileme ve iptal sorularında henüz karar verilmediği açıkça yazıyor.
 
 ## Hesap sayfaları
 
-`/giris` ve `/kayit` aynı kabuğu kullanır. Kabuk `app/(auth)/layout.tsx` içindedir, bu yüzden sayfalar arasında geçerken logo, seçici ve sağdaki görsel yerinde kalır ve hareketini yeniden oynatmaz. Form ise yeniden kurulur, yazılan şifre diğer sayfaya geçmez.
+`/giris` ve `/kayit` aynı kabuğu kullanır. Kabuk `app/(auth)/layout.tsx` içindedir. Sayfa değişince logo, başlık, seçici ve ürün görseli yerinde kalır, yalnız form yeniden kurulur. Yazılan şifre diğer sayfaya geçmez.
 
 ```tsx
 // app/(auth)/giris/page.tsx
-<>
-  <AuthHeading
-    title="Tekrar"
-    emphasis="hoş geldin."
-    description="Mağazanın yönetimine kaldığın yerden devam et."
-  />
+<AuthPage name="login">
   <LoginForm />
-</>
+</AuthPage>
 ```
 
 | Parça | Görev | Prop |
 |---|---|---|
-| `AuthShell` | Panel, üst satır, seçici, alt bilgi ve görsel | `children` |
-| `AuthHeading` | Sayfanın tek `h1` başlığı ve açıklaması | `title`, `emphasis`, `description` |
+| `AuthShell` | Üst satır, başlık, seçici, alt bilgi ve görsel | `children` |
+| `AuthStage` | İki sütun, `data-auth` ve hareketin bağlandığı öğe | `children`, `visual` |
+| `AuthPage` | Sayfanın formunu sarar, geçişte sırasını bekler | `name` |
+| `AuthHeading` | Tek `h1` ve açıklama. Metinler `authPages.ts` içinde | Yok |
 | `AuthNavigation` | Giriş yap ve Kayıt ol seçicisi. Sekme değil, iki sayfa linki | `className` |
 | `AuthSwitch` | Form altındaki "Hesabın yok mu?" satırı, `AuthNavigation.tsx` içinde | `question`, `href`, `className` |
 | `LoginForm`, `SignupForm` | Formlar | Yok |
 | `AuthNotice` | İşlem sonucu, gönder düğmesinin üstünde | `notice` |
 | `AuthVisual` | Ana sayfa kartlarından kurulan görsel | `className` |
 
-Tarayıcıda `AuthNavigation` ve formlar çalışır, kalanı Server Component'tir. Kabukta başlık 1., seçici 2., form 3. satırdadır. Yeni bir hesap sayfasının formuna `row-start-3` ver.
+Tarayıcıda `AuthStage`, `AuthHeading`, `AuthNavigation`, `AuthPage` ve formlar çalışır, kalanı Server Component'tir.
 
 ### Form yazma
 
@@ -732,10 +745,34 @@ const form = useAuthForm(rules);
 
 - Form ekrandan uzunsa sayfa doğal olarak kayar, görsel yanında sabit kalır.
 - Formun üst boşluğu ekran yüksekliğine bağlıdır. Dikey ortalama yok, yoksa seçici iki sayfada farklı yerde dururdu.
-- Görselin düzeni kendi genişliğine göre `Auth.module.css` içinde değişir. 620 px altında küçük kartlarda ikon metnin üstüne çıkar. Dairesel yazı ve müşteri kartı yalnız yer varken görünür.
-- Giriş sırası: başlık 0, açıklama 50, seçici 100, alanlar 150–230, ana eylem 280, yardımcı bağlantılar 320 ms. Görselde satış kartı 80, çizgiler 140, küçük kartlar 180 ve 240, çubuklar 300 ms.
+- Görselin düzeni kendi genişliğine göre `AuthVisual.module.css` içinde değişir. 620 px altında küçük kartlarda ikon metnin üstüne çıkar. Dairesel yazı ve müşteri kartı yalnız yer varken görünür.
+- İlk açılış sırası: başlık 0, açıklama 50, seçici 100, alanlar 150–230, ana eylem 280, yardımcı bağlantılar 320 ms. Bu girişler yalnız ilk ziyarette oynar.
 
-**Erişilebilirlik.** Görsel ekran okuyucudan gizlidir. Sayfa değişince Next.js yeni sayfa başlığını duyurur. Form altındaki geçiş linki sayfayla birlikte gittiği için odağı seçiciye taşır.
+### Sayfa geçişi
+
+Tek bir sayı vardır: 0 giriş, 1 kayıt. Panel, form sütunu, kartlar, başlık, seçici ve mobil örtü bu sayıdan ve hızından çizilir. Yön değişince aynı hareket bulunduğu yerden döner.
+
+1. Tıklama veya geri tuşu `crossing.ts` dosyasını başlatır ve `authGate.ts` içindeki kapıyı kapatır. Yeni sayfa hazırlanır ama ekrana gelmez, eski form yerinde kalır. Tıklamada adres de formla birlikte değişir.
+2. Panel (mobilde örtü) formun tamamını kapatınca kapı açılır, React yeni formu yerleştirir. Formun kopyası veya görüntüsü alınmaz.
+3. Sayfa gecikirse hareket formun önünde yavaşlayıp bekler. Kapı en geç 1,5 saniyede açılır.
+4. Hareket bitince satır içi stiller silinir, yerleşimi yalnız CSS tutar. JavaScript yokken ve azaltılmış harekette sayfa doğrudan değişir.
+
+| Dosya | Görev |
+|---|---|
+| `crossing.ts` | Süreler, yön değişimi, kapı, döngü |
+| `panelMotion.ts` | 1024 px ve üstü: panel ile form sütununun yer değiştirmesi |
+| `wipeMotion.ts` | 1023 px ve altı: formun üstünden geçen örtü |
+| `elasticSheet.ts`, `sheetShape.ts`, `SheetArt.tsx` | Esneyen yüzey: kenar, köşe, ışık çizgisi |
+| `deckMotion.ts`, `sealMotion.ts` | Kart destesi, satış kartı, çubuklar, katmanlar, yıldız |
+| `titleMotion.ts`, `pillMotion.ts`, `rowsMotion.ts` | Başlık, seçici, form satırları |
+| `fieldMotion.ts` | Alanlar arası odak halkası, şifre gözü |
+| `lookMotion.ts` | Fareye göre derinlik, ilk açılıştaki sayaç |
+
+- `data-crossing` geçiş sırasında kabukta durur: önce `moving`, sonra `settling`. `data-entered` ilk geçişten sonra kalıcıdır.
+- Katmanlar `data-panel`, `data-stage` gibi adlarla bulunur. Bir öğede `transform` geçişin, `translate` ve `rotate` farenin, içteki öğe giriş animasyonunundur.
+- Satır yer değişimi (hata çıkınca veya kalkınca) `rowsMotion.ts` ile yumuşar. Formun doğrudan çocuklarına kendi `transform` değerini verme.
+
+**Erişilebilirlik.** Görsel ekran okuyucudan gizlidir. Başlığın diğer sayfaya ait satırı `aria-hidden` ve görünmezdir. Tarayıcının odak halkası anında çıkar, akan halka yalnız ona eklenir. Sayfa değişince Next.js yeni sayfa başlığını duyurur. Form altındaki geçiş linki sayfayla birlikte gittiği için odağı seçiciye taşır.
 
 **Tasarımdan bilinçli farklar.** "Daha çok satış" yerine "Sana daha çok zaman". "Canlı" yerine "Örnek". Beni hatırla boş başlar. Gizlilik ve Yardım adresleri olmadığı için düz metin. Satış kartında gün adları var, çünkü ana sayfadaki kartın aynısı. Kayıt ve mobil ekranların tasarımı yok, giriş ekranından türetildi.
 
@@ -746,7 +783,7 @@ const form = useAuthForm(rules);
 | `raise` | `lift` ve opaklıkla beliren gölge. 1 px kenarlık ister, saydam olabilir |
 | `--press-scale` | `press` küçülme oranı, varsayılan 0.98 |
 | `hover-fill` | Linkin arkasında opaklıkla beliren zemin, aktif sayfada çıkmaz. Rengi `--hover-fill`. Link veya kapsayıcısı `isolate` olmalı |
-| `SlidingIndicator` | Tabs, site menüsü ve hesap seçicisinin ortak kayan göstergesi, `components/ui/SlidingIndicator.tsx` |
+| `SlidingIndicator` | Tabs ve site menüsünün ortak kayan göstergesi, `components/ui/SlidingIndicator.tsx` |
 | `useRouteIndicator` | Göstergeyi sayfa değişiminde kaydırır, `components/site/useRouteIndicator.ts`. Link listesi ortak bir layout'ta olmalı |
 | `animate-spin` | Yalnızca yükleme simgesi |
 | `stretched` | Link veya butonun alanını kartına yayar, `CardAction` kullanır |

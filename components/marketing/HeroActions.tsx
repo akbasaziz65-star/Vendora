@@ -63,7 +63,12 @@ function leaveSteps(event: PointerEvent<HTMLAnchorElement>) {
 
 export function HeroActions() {
   return (
-    <div className="mx-auto mt-7 flex max-w-70 animate-fade-up flex-col gap-3 min-[30rem]:max-w-none min-[30rem]:flex-row min-[30rem]:justify-center">
+    <div
+      className={cx(
+        styles.actions,
+        "mx-auto mt-7 flex max-w-70 flex-col gap-3 min-[30rem]:max-w-none min-[30rem]:flex-row min-[30rem]:justify-center",
+      )}
+    >
       <ButtonLink
         href={signupItem.href}
         size="lg"

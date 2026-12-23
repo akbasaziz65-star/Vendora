@@ -15,7 +15,12 @@ const stores: readonly {
   { name: "Etsy", tone: "dark" },
 ];
 
-/** Step 1: how a list of connected stores could look. */
+/**
+ * Step 1: how a list of connected stores could look. Between a store and its
+ * state runs a line: a question goes over, the answer comes back, and only
+ * then the tick is there. For the store that is not connected the question
+ * gets lost half way.
+ */
 export function StorePreview() {
   return (
     <>
@@ -27,13 +32,16 @@ export function StorePreview() {
         {stores.map(({ name, tone, products }, index) => (
           <li
             key={name}
+            data-store=""
             data-connected={products ? "" : undefined}
             {...row(index + 1)}
             className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-md bg-ground p-4 min-[26rem]:grid-cols-[auto_minmax(0,1fr)_auto] min-[32rem]:grid-cols-[auto_auto_minmax(0,1fr)_auto]"
           >
-            <IconBox tone={tone} className="size-11 font-semibold">
-              {name[0]}
-            </IconBox>
+            <span data-letter="" className="grid">
+              <IconBox tone={tone} className="size-11 font-semibold">
+                {name[0]}
+              </IconBox>
+            </span>
             <div className="min-w-0">
               <p translate="no" className="leading-snug font-medium">
                 {name}
@@ -43,10 +51,12 @@ export function StorePreview() {
               </p>
             </div>
             <span data-bridge="" aria-hidden="true" className="max-[32rem]:hidden">
-              {products && <span />}
+              {products && <span data-wire="" />}
+              <span data-signal="out" />
+              {products && <span data-signal="back" />}
             </span>
             {/* On narrow phones the state moves under the name. */}
-            <div className="max-[26rem]:col-start-2">
+            <div data-state="" className="max-[26rem]:col-start-2">
               {products ? (
                 <StatusPill tone="success" icon={<CheckIcon />}>
                   Bağlandı

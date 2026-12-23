@@ -1,0 +1,149 @@
+/* 0.12 shelf and disc · 0.3 boxes fall, 130 ms apart · 1.3 and 1.62 a box is
+   sold, the gauge drops with it · 1.9 the gauge is at the mark: the bell is
+   struck, warning · 3.6 the bell is at rest */
+
+/* Every swing here is a real pendulum: all half turns take the same time, only
+   the width shrinks. That is why the keyframes are evenly spaced and why each
+   one starts and ends softly. */
+
+.shelf, .gauge { animation: appear 420ms var(--ease-vendora) 120ms backwards; }
+
+/* Gravity: faster all the way down, two hops, each time less. */
+.falling {
+  transform-box: view-box;
+  transform-origin: 22px 46px;
+  animation: fall 700ms calc(300ms + var(--i) * 130ms) backwards;
+}
+
+/* Gone in the last frame. The front box makes the way free for the next. */
+.sold {
+  opacity: 0;
+  animation: sell 520ms calc(1940ms - var(--i) * 320ms) both;
+}
+
+/* --------------------------------------------------------- Stock gauge */
+
+.level {
+  stroke: var(--color-warning-ink);
+  stroke-dasharray: 1 4;
+  animation: drain 780ms 1300ms backwards;
+}
+
+/* ----------------------------------------------------------- The price */
+
+.tag {
+  transform-box: view-box;
+  transform-origin: 0 0; /* the knot of the string */
+  rotate: 7deg;
+  animation:
+    appear 300ms ease-out 760ms backwards,
+    sway 1680ms cubic-bezier(.45, 0, .55, 1) 1330ms;
+}
+
+/* ------------------------------------------------------------ The bell */
+
+.disc, .badge {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.disc { animation: pop 620ms var(--spring) 220ms backwards; }
+
+.hook { animation: appear 300ms ease-out 420ms backwards; }
+
+.bell, .clapper {
+  transform-box: view-box;
+  transform-origin: 244px 48px;
+  animation: swing 1700ms cubic-bezier(.45, 0, .55, 1) 1900ms;
+}
+/* It hangs loose inside the bell: late, wider and with a longer way. */
+.clapper {
+  transform-origin: 244px 60px;
+  animation-name: strike;
+  animation-delay: 1965ms;
+}
+
+.sound {
+  transform-box: view-box;
+  transform-origin: 244px 74px;
+  opacity: calc(1 - var(--i) * .45);
+  animation: ring 1500ms calc(1960ms + var(--i) * 90ms) backwards;
+}
+
+.badge { animation: pop 560ms var(--spring) 1990ms backwards; }
+
+@keyframes appear { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.2); } 26% { opacity: 1; } }
+@keyframes fall {
+  0% { opacity: 0; transform: translateY(-70px) rotate(-5deg); animation-timing-function: cubic-bezier(.55, 0, .95, .6); }
+  14% { opacity: 1; }
+  46% { transform: translateY(0) scale(1.07, .88); animation-timing-function: ease-out; }
+  60% { transform: translateY(-7px) scale(.985, 1.03); animation-timing-function: ease-in; }
+  76% { transform: translateY(0) scale(1.025, .965); animation-timing-function: ease-out; }
+  87% { transform: translateY(-1.4px) scale(1, 1); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
+/* Picked up, then away along the row. */
+@keyframes sell {
+  0% { opacity: 1; transform: none; animation-timing-function: ease-in-out; }
+  22% { transform: translate(-3px, -3.5px); animation-timing-function: cubic-bezier(.45, 0, .8, .55); }
+  62% { opacity: 1; }
+  100% { opacity: 0; transform: translate(46px, 18px); }
+}
+/* Three, two, one. The color changes with the last step. */
+@keyframes drain {
+  0% { stroke: var(--color-accent); stroke-dasharray: 3 4; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  38%, 44% { stroke: var(--color-accent); stroke-dasharray: 2 4; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  82% { stroke: var(--color-accent); stroke-dasharray: 1 4; }
+}
+@keyframes swing {
+  0% { transform: rotate(0); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  5% { transform: rotate(24deg); }
+  15% { transform: rotate(-18.5deg); }
+  25% { transform: rotate(14.2deg); }
+  35% { transform: rotate(-10.9deg); }
+  45% { transform: rotate(8.4deg); }
+  55% { transform: rotate(-6.4deg); }
+  65% { transform: rotate(4.7deg); }
+  75% { transform: rotate(-3.3deg); }
+  85% { transform: rotate(1.9deg); }
+  94% { transform: rotate(-.7deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes strike {
+  0% { transform: rotate(0); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  5% { transform: rotate(33deg); }
+  15% { transform: rotate(-27deg); }
+  25% { transform: rotate(21deg); }
+  35% { transform: rotate(-16deg); }
+  45% { transform: rotate(12deg); }
+  55% { transform: rotate(-9deg); }
+  65% { transform: rotate(6.5deg); }
+  75% { transform: rotate(-4.5deg); }
+  85% { transform: rotate(2.6deg); }
+  94% { transform: rotate(-1deg); }
+  100% { transform: rotate(0); }
+}
+/* Two pulls, one for each box that leaves the shelf. */
+@keyframes sway {
+  0% { transform: rotate(0); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  8% { transform: rotate(-9deg); }
+  20% { transform: rotate(9deg); }
+  32% { transform: rotate(-13deg); }
+  44% { transform: rotate(9.5deg); }
+  56% { transform: rotate(-6.8deg); }
+  68% { transform: rotate(4.6deg); }
+  80% { transform: rotate(-2.8deg); }
+  91% { transform: rotate(1.2deg); }
+  100% { transform: rotate(0); }
+}
+/* Leaves the bell with every second swing, weaker each time. */
+@keyframes ring {
+  0% { opacity: 0; transform: scale(.8); animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  24% { opacity: 0; transform: scale(1.1); }
+  25% { opacity: 0; transform: scale(.84); animation-timing-function: ease-out; }
+  37% { opacity: .8; }
+  49% { opacity: 0; transform: scale(1.07); }
+  50% { opacity: 0; transform: scale(.88); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}

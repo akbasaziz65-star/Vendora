@@ -48,7 +48,7 @@ export function SignupForm() {
       noValidate
       onSubmit={handleSubmit}
       {...form.fieldEvents}
-      className="row-start-3 mt-6"
+      className="mt-6"
     >
       <Input
         id="fullName"

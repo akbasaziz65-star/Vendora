@@ -1,9 +1,7 @@
-.headline {
-  display: block;
-  transform-origin: center bottom;
-  animation: expand 450ms var(--ease-vendora) 50ms backwards;
+.plans, .action, .table {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
 }
-@keyframes expand { from { transform: scale(.97, .92); } }
+
 .emphasis {
   display: inline-block;
   transform-origin: left bottom;
@@ -15,13 +13,41 @@
 }
 
 /* --------------------------------------------------------- Billing period
-   The checked radio is the only state. Both prices are in the page and lie in
-   the same cell, so the card keeps its size whichever is shown. */
+   The checked radio is the only state. Everything here follows from it and is
+   complete without JavaScript. periodMotion.ts takes over the way from one
+   state to the other, writes it inline and removes it when it has arrived;
+   until light reaches a card, data-turning keeps its old price in view. */
 
+@media (prefers-reduced-motion: no-preference) {
+  .switcher { animation: open 700ms var(--spring) 150ms backwards; }
+}
+@keyframes open {
+  from { opacity: 0; transform: scale(.62, .8); }
+  28% { opacity: 1; }
+}
 .switcher:focus-within { animation-delay: -1s; }
+.option { cursor: pointer; }
+.discount {
+  position: relative;
+  transform-origin: left center;
+  transition: transform 300ms var(--ease-vendora);
+}
+.option:has(:checked) .discount { animation: tag 620ms var(--spring) 140ms backwards; }
+@keyframes tag { from { transform: translateX(-5px) rotate(-3deg) scale(.86); } }
+
+/* The radio itself is visually hidden, so its option carries the ring. Same
+   look as in globals.css. */
+.option:has(:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+/* Lines from the switch to the paid cards. They are only there while light
+   runs along them. */
 .circuit {
   display: none;
-  opacity: 0;
+  overflow: visible;
   pointer-events: none;
 }
 @media (width >= 64rem) {
@@ -31,75 +57,68 @@
     height: 3rem;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .circuit { visibility: hidden; }
+.circuit g { visibility: hidden; }
+.circuit g[data-on] { visibility: visible; }
+.circuit path {
+  stroke: var(--color-accent);
+  stroke-width: 5px;
+  stroke-linecap: round;
+  opacity: .32;
 }
-.option { cursor: pointer; }
-/* The common indicator reads this duration for its three moving pieces. */
-.option [data-indicator] { transition-duration: .42s; }
-.discount {
-  position: relative;
-  transform-origin: left center;
-  transition: transform 300ms var(--ease-vendora);
+.circuit path + path {
+  stroke-width: 2px;
+  opacity: 1;
 }
-.option:has(:checked) .discount {
-  animation: tag 420ms var(--ease-vendora) 90ms backwards;
+.circuit circle { fill: var(--color-accent); }
+.circuit circle[data-gone] { visibility: hidden; }
+
+/* The same light on the edge of the card that it has reached. */
+.runners {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
 }
-@keyframes tag {
-  from { transform: translateX(-4px) scale(.91); }
-  65% { transform: rotate(2deg) scale(1.06); }
+.runners path {
+  visibility: hidden;
+  stroke: var(--color-accent);
+  stroke-width: 2px;
+  stroke-linecap: round;
 }
 
-/* Reverse the roll when switching back. Both layers keep their grid tracks
-   even while invisible. The free price never enters this transition. */
+/* Monthly and yearly price are neighboring faces of a drum behind this window.
+   Both keep their grid tracks, so the card has one size. The free price never
+   enters this. */
 .window {
+  --drum: 1.85rem;
   overflow: clip;
   overflow-clip-margin: 3px;
 }
-.price[data-period="monthly"] { --offset: -14px; --turn: 32deg; }
-.price[data-period="yearly"] { --offset: 14px; --turn: -32deg; }
-
-.price[data-period="monthly"],
-.plans:has([value="yearly"]:checked) .price[data-period="yearly"] {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: perspective(380px) translateY(0) rotateX(0deg);
-  transition:
-    opacity 300ms var(--ease-vendora) 105ms,
-    transform 420ms var(--ease-vendora) 70ms,
-    visibility 0s;
-}
-
-.price[data-period="yearly"],
-.plans:has([value="yearly"]:checked) .price[data-period="monthly"] {
-  opacity: 0;
+.price {
   visibility: hidden;
-  pointer-events: none;
-  transform: perspective(380px) translateY(var(--offset)) rotateX(var(--turn));
-  transition:
-    opacity 300ms var(--ease-vendora),
-    transform 300ms var(--ease-vendora),
-    visibility 0s 300ms;
+  transition: visibility 0s 300ms;
 }
-.price > span:last-child {
-  transition: transform 360ms var(--ease-vendora) 60ms;
+.price > span {
+  opacity: 0;
+  transform: perspective(420px) translateZ(calc(var(--drum) * -1)) rotateX(var(--away)) translateZ(var(--drum));
+  transition: opacity 260ms var(--ease-vendora), transform 560ms var(--spring);
 }
-.price[data-period="yearly"] > span:last-child,
-.plans:has([value="yearly"]:checked) .price[data-period="monthly"] > span:last-child {
-  transform: translateY(var(--offset));
+.price > span:last-child { transition-delay: 50ms; }
+.price[data-period="monthly"] { --away: 90deg; }
+.price[data-period="yearly"] { --away: -90deg; }
+
+.plans:not(:has([value="yearly"]:checked)) .price[data-period="monthly"],
+.plans:has([value="yearly"]:checked) .price[data-period="yearly"] {
+  visibility: visible;
+  transition-delay: 0s;
 }
-.plans:has([value="yearly"]:checked) .price[data-period="yearly"] > span:last-child {
+.plans:not(:has([value="yearly"]:checked)) .price[data-period="monthly"] > span,
+.plans:has([value="yearly"]:checked) .price[data-period="yearly"] > span {
+  opacity: 1;
   transform: none;
 }
-
-/* The radio itself is visually hidden, so its option carries the ring. Same
-   look as in globals.css. */
-.option:has(:focus-visible) {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--color-ink);
-}
+.plans .card[data-turning] .price { visibility: visible; }
 
 /* One notch for a month, twelve for a year. These sit on the existing
    divider and never change the card's rows. */
@@ -124,11 +143,12 @@
   background: var(--color-ink);
 }
 .months span {
+  --lit: 0;
   width: 4px;
   height: 10px;
   border-radius: var(--radius-full);
   background: var(--track);
-  transform: scaleY(.42);
+  transform: scaleY(calc(.42 + .58 * var(--lit)));
   transition: transform 340ms var(--ease-vendora) calc((11 - var(--month)) * 26ms);
 }
 .months span::after {
@@ -137,31 +157,34 @@
   height: 100%;
   background: var(--active);
   border-radius: inherit;
-  opacity: 0;
+  opacity: var(--lit);
   transition: opacity 300ms var(--ease-vendora);
   transition-delay: inherit;
 }
 .months span:first-child,
 .plans:has([value="yearly"]:checked) .months span {
-  transform: scaleY(1);
+  --lit: 1;
   transition-delay: calc(var(--month) * 26ms);
 }
-.months span:first-child::after,
-.plans:has([value="yearly"]:checked) .months span::after { opacity: 1; }
 @media (48rem <= width < 64rem) {
   .months { top: calc(100% + 1rem); }
 }
 
-/* ----------------------------------------------------------------- Cards */
+/* The script draws every frame itself. */
+.plans[data-live] .price,
+.plans[data-live] .price > span,
+.plans[data-live] .months span,
+.plans[data-live] .months span::after { transition: none; }
+
+/* ----------------------------------------------------------------- Cards
+   Stacked cards rise one by one. In a row the recommended card stands up first
+   and the two others are dealt from behind it. --deal is the place of a card
+   in that order; Reveal adds its own wait when the cards were off screen. */
 
 .card {
-  --enter-delay: 220ms;
-  --side: 0px;
-  animation: deal 450ms var(--ease-vendora) var(--enter-delay) backwards;
-}
-.card[data-featured] {
-  --enter-delay: 180ms;
-  animation-name: featured;
+  --enter-delay: 160ms;
+  --start: calc(var(--enter-delay) + var(--deal, 0ms));
+  animation: rise 700ms var(--spring) var(--start) backwards;
 }
 .card:focus-within { animation-delay: -1s; }
 .card::after {
@@ -175,10 +198,70 @@
   pointer-events: none;
 }
 .card:focus-within::after { opacity: 1; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px) scale(.98); }
+  40% { opacity: 1; }
+}
+
+@media (width >= 64rem) {
+  .deck { perspective: 1400px; }
+  .card[data-featured] {
+    z-index: 1;
+    animation-name: stand;
+    animation-duration: 820ms;
+  }
+  .card:not([data-featured]) {
+    animation-name: deal;
+    animation-duration: 900ms;
+    animation-timing-function: ease-in-out;
+  }
+  .card[data-plan="free"] { --deal: 300ms; --from: calc(100% + 1rem); --lean: 1.5deg; }
+  .card[data-plan="pro"] { --deal: 390ms; --from: calc(-100% - 1rem); --lean: -1.5deg; }
+}
+@keyframes stand {
+  from { opacity: 0; transform: translateY(34px) rotateX(12deg) scale(.93); }
+  35% { opacity: 1; }
+}
+/* Leaves from exactly behind the card in the middle, runs a little too far,
+   and swings into its place. */
+@keyframes deal {
+  0% { opacity: 0; transform: translateX(var(--from)) rotate(0deg) scale(.95); animation-timing-function: cubic-bezier(.45, 0, .35, 1); }
+  4% { opacity: 1; }
+  58% { transform: translateX(calc(var(--from) * -.02)) rotate(var(--lean)) scale(1); }
+  80% { transform: translateX(calc(var(--from) * .005)) rotate(calc(var(--lean) * -.35)) scale(1); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* cardSwing.ts turns the card. Price and mark lie a little above it, so they
+   move a little more. */
+.window { translate: calc(var(--sway, 0) * 1.3px) calc(var(--nod, 0) * -1.3px); }
+.recommended { translate: calc(var(--sway, 0) * .9px) calc(var(--nod, 0) * -.9px); }
+
+/* The prices turn into view once. After the first choice the drum is moved by
+   the script only. */
+.window p > span {
+  animation: turn-in 760ms var(--spring) calc(var(--start) + 260ms) backwards;
+}
+.window p > span:last-child { animation-delay: calc(var(--start) + 330ms); }
+.plans[data-used] .window p > span { animation: none; }
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: perspective(420px) translateZ(calc(var(--drum) * -1)) rotateX(-85deg) translateZ(var(--drum));
+  }
+}
+
+/* A dot lands, opens into the mark, and light passes over it once. */
 .recommended {
+  --opens: calc(var(--start) + 480ms);
   position: relative;
   overflow: clip;
-  animation: tag 420ms var(--ease-vendora) calc(var(--enter-delay) + 130ms) backwards;
+  animation: unfold 760ms var(--opens) backwards;
+}
+.word {
+  display: block;
+  animation: word 340ms ease-out calc(var(--opens) + 420ms) backwards;
 }
 .recommended::after {
   content: "";
@@ -187,20 +270,29 @@
   border-left: .55rem solid var(--color-card);
   opacity: 0;
   pointer-events: none;
-  animation: shine 450ms ease-in-out calc(var(--enter-delay) + 380ms);
+  animation: shine 640ms cubic-bezier(.4, 0, .4, 1) calc(var(--opens) + 860ms);
 }
 .card[data-reveal="waiting"] .recommended::after { animation: none; }
-
-@keyframes deal {
-  from { opacity: 0; transform: translate(var(--side), 12px) scale(.985); }
+@keyframes unfold {
+  0% {
+    opacity: 0;
+    clip-path: inset(calc(50% - 4px) calc(50% - 4px) round 99px);
+    transform: scale(.2);
+    animation-timing-function: cubic-bezier(.3, .8, .4, 1);
+  }
+  20% { opacity: 1; transform: scale(1.8); animation-timing-function: ease-in-out; }
+  38% {
+    clip-path: inset(calc(50% - 4px) calc(50% - 4px) round 99px);
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(.5, 0, .15, 1);
+  }
+  82% { clip-path: inset(0 0 round 99px); transform: scale(1.035, .97); }
+  100% { clip-path: inset(0 0 round 99px); transform: scale(1); }
 }
-@keyframes featured {
-  from { opacity: 0; transform: perspective(900px) translateY(12px) rotateX(5deg) scale(.95); }
-  78% { transform: perspective(900px) translateY(-1px) rotateX(0deg) scale(1.004); }
-}
+@keyframes word { from { opacity: 0; } }
 @keyframes shine {
   from { opacity: 0; transform: translateX(-20%) skewX(-20deg); }
-  45% { opacity: .5; }
+  45% { opacity: .55; }
   to { opacity: 0; transform: translateX(120%) skewX(-20deg); }
 }
 
@@ -225,12 +317,12 @@
     border-top: 0;
   }
 }
+/* It belongs to the whole card, not to one of its cells. */
+.card > .runners { grid-area: auto; }
 
 /* Three columns: the cards share their rows, so prices, buttons and features
    start on the same line even when one text wraps. */
 @media (width >= 64rem) {
-  .card[data-plan="free"] { --side: 12px; --enter-delay: 250ms; }
-  .card[data-plan="pro"] { --side: -12px; --enter-delay: 300ms; }
   .card {
     grid-row: span 5;
     grid-template-rows: subgrid;
@@ -238,78 +330,63 @@
   }
 }
 
-.features li {
-  --beat: calc(var(--enter-delay, 0ms) + 150ms + var(--order) * 55ms);
-}
+/* The circle lands, then the pen draws the sign into it. */
+.features li { --beat: calc(var(--start) + 400ms + var(--order) * 60ms); }
 .features li > span:last-child {
-  animation: line 370ms var(--ease-vendora) calc(var(--beat) + 50ms) backwards;
+  animation: line 420ms var(--ease-vendora) calc(var(--beat) + 60ms) backwards;
 }
-.mark { animation: mark 360ms var(--ease-vendora) var(--beat) backwards; }
-.mark svg {
-  animation: stamp 300ms var(--ease-vendora) calc(var(--beat) + 85ms) backwards;
-}
-@keyframes mark {
-  from { opacity: 0; transform: scale(.5); }
-  70% { transform: scale(1.08); }
-}
-@keyframes stamp { from { opacity: 0; transform: rotate(-18deg) scale(.75); } }
+.mark { animation: mark 560ms var(--spring) var(--beat) backwards; }
+.mark path { animation: ink 320ms cubic-bezier(.4, 0, .3, 1) calc(var(--beat) + 170ms) backwards; }
+@keyframes mark { from { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } }
 @keyframes line { from { opacity: 0; transform: translateX(-8px); } }
+/* Check and cross are shorter than 22 units. */
+@keyframes ink {
+  from { stroke-dasharray: 22 30; stroke-dashoffset: 24; }
+  to { stroke-dasharray: 22 30; stroke-dashoffset: 0; }
+}
 
 /* --------------------------------------------------------- Signup links
-   The button and label keep their dimensions. Only the inner paint moves. */
-.action {
-  --wash: var(--color-accent);
-  isolation: isolate;
-}
-.action[data-tone="primary"] { --wash: var(--color-info-ink); }
-.fill {
+   radialWave.ts opens both layers where the pointer comes in and drains them
+   where it leaves. The upper one carries a copy of the label. */
+.action { isolation: isolate; }
+.wave {
   position: absolute;
-  inset: 0;
-  overflow: clip;
+  inset: -1px;
   border-radius: var(--radius-full);
   pointer-events: none;
+  clip-path: circle(0px at 50% 50%);
 }
-.fill::before {
-  content: "";
-  position: absolute;
-  top: var(--y, 50%);
-  left: var(--x, 50%);
-  width: 220%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--wash);
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0);
-  transition: transform 420ms var(--ease-vendora), opacity 300ms var(--ease-vendora);
+.edge { background: var(--color-info); }
+.action[data-tone="primary"] .edge { background: var(--color-info-ink); }
+.flood {
+  display: grid;
+  place-items: center;
+  padding-inline: calc(1.5rem + 1px); /* as wide as the button's own content */
+  background: var(--color-accent);
+  color: var(--color-ink);
 }
-.action:focus-visible .fill { --x: 50%; --y: 50%; }
 .caption {
   position: relative;
   min-width: 0;
-  transition: transform 360ms var(--ease-vendora);
+  transition: transform 480ms var(--spring);
 }
 .arrow {
   position: absolute;
   top: 50%;
   left: calc(100% + 6px);
-  transform: translate(-6px, -50%);
+  transform: translate(-10px, -50%);
   opacity: 0;
-  transition: transform 360ms var(--ease-vendora), opacity 300ms var(--ease-vendora);
-}
-.action:focus-visible .fill::before,
-.action:active .fill::before {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  transition: transform 480ms var(--spring), opacity 240ms var(--ease-vendora);
 }
 @media (hover: hover) and (pointer: fine) {
   .card:has(.action:hover)::after { opacity: 1; }
-  .action:hover .fill::before {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .action:focus-visible .caption { transform: translateX(-11px); }
+  .action:focus-visible .arrow { opacity: 1; transform: translate(0, -50%); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .action:hover .caption { transform: translateX(-10px); }
+  .action:hover .caption { transform: translateX(-11px); }
   .action:hover .arrow { opacity: 1; transform: translate(0, -50%); }
   .option:not(:has(:checked)):hover .discount { transform: translateY(-1px) rotate(2deg); }
 }
@@ -319,49 +396,64 @@
    in line with the plan names, which stay visible while the table scrolls.
    Changing `display` removes the table roles in some browsers; the component
    therefore sets them explicitly. */
-.column, .value {
-  display: block;
-  position: relative;
+.column, .value { display: block; }
+
+/* Unrolled from the row with the plan names. The bright edge is the roll. */
+.board::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-bottom: 2px solid var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board { animation: unroll 900ms cubic-bezier(.3, .3, .2, 1) var(--enter-delay, 0ms) backwards; }
+  .board::after { animation: roll 900ms cubic-bezier(.3, .3, .2, 1) var(--enter-delay, 0ms); }
+  .board[data-reveal="waiting"]::after { animation: none; }
+}
+@keyframes unroll {
+  from { opacity: 0; clip-path: inset(0 0 calc(100% - 3.5rem) round var(--radius-lg)); }
+  6% { opacity: 1; }
+  to { clip-path: inset(0 0 0 round var(--radius-lg)); }
+}
+@keyframes roll {
+  from { opacity: 1; transform: translateY(calc(-100% + 3.5rem)); }
+  88% { opacity: 1; }
+  to { opacity: 0; transform: none; }
 }
 .value {
-  animation: row 380ms var(--ease-vendora) var(--enter-delay, 0ms) backwards;
+  animation: row 420ms var(--ease-vendora) var(--enter-delay, 0ms) backwards;
 }
 .table td .value { animation-delay: calc(var(--enter-delay, 0ms) + 45ms); }
-.table .value svg {
-  animation: stamp 300ms var(--ease-vendora) calc(var(--enter-delay, 0ms) + 130ms) backwards;
+.table td:nth-child(3) .value { animation-delay: calc(var(--enter-delay, 0ms) + 80ms); }
+.table td:last-child .value { animation-delay: calc(var(--enter-delay, 0ms) + 115ms); }
+.drawn path {
+  animation: ink 340ms cubic-bezier(.4, 0, .3, 1) calc(var(--enter-delay, 0ms) + 260ms) backwards;
 }
 @keyframes row { from { opacity: 0; transform: translateY(10px); } }
 
-/* A quiet crosshair leaves the recommended column's permanent tint intact.
-   On touch devices there is no sticky hover left behind after scrolling. */
-@media (hover: hover) and (pointer: fine) {
-  .table:has([data-plan="free"]:hover) { --free: 1; }
-  .table:has([data-plan="starter"]:hover) { --starter: 1; }
-  .table:has([data-plan="pro"]:hover) { --pro: 1; }
-  .table [data-plan="free"] { --col: var(--free, 0); }
-  .table [data-plan="starter"] { --col: var(--starter, 0); }
-  .table [data-plan="pro"] { --col: var(--pro, 0); }
-  .table tbody tr:hover { --row: 1; }
-  .table :is(th, td):not(.corner) { position: relative; }
-  .table :is(th, td):not(.corner)::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: var(--color-accent);
-    opacity: calc(var(--row, 0) * .16 + var(--col, 0) * .14);
-    transition: opacity 300ms var(--ease-vendora);
-  }
-  .table thead [data-plan]::after {
-    content: "";
-    position: absolute;
-    inset: auto 10% 0;
-    height: 3px;
-    border-radius: var(--radius-full);
-    background: var(--color-accent);
-    transform: scaleX(var(--col));
-    transition: transform 300ms var(--ease-vendora);
-  }
+/* Row and column under the mouse, and the mark below the name of the plan.
+   TableLight.tsx cuts the bands out of three full layers. Multiplied with the
+   table they leave text and the tint of the recommended column readable. */
+.light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.light > span {
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  mix-blend-mode: multiply;
+  opacity: 0;
+}
+@media (width < 48rem) {
+  /* The names are sticky there, a mark at a fixed place would come loose. */
+  .light > span:last-child { visibility: hidden; }
+}
+@media (scripting: none) and (hover: hover) {
+  .table tbody tr:hover { background: var(--color-accent-soft); }
 }
 
 @media (width < 48rem) {
@@ -399,33 +491,4 @@
   .table tbody tr:first-child {
     border-top: 0;
   }
-}
-
-/* --------------------------------------------------------- Payment FAQ */
-.faq li {
-  position: relative;
-  isolation: isolate;
-}
-.faq li::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-float);
-  opacity: 0;
-  transform: scale(.985);
-  transition: opacity 360ms var(--ease-vendora), transform 360ms var(--ease-vendora);
-  pointer-events: none;
-}
-.faq li:has(button[aria-expanded="true"])::before {
-  transform: scale(1);
-  opacity: 1;
-}
-.faq button > span { transition: rotate 420ms var(--ease-vendora), scale 300ms var(--ease-vendora); }
-.faq button[aria-expanded="true"] > span svg { animation: mark 360ms var(--ease-vendora); }
-.faq li > div p { animation: answer 400ms var(--ease-vendora) backwards; }
-@keyframes answer { from { opacity: 0; transform: translateY(-10px); } }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .faq button[aria-expanded="false"]:hover > span { rotate: 90deg; }
 }

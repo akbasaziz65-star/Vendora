@@ -3,6 +3,7 @@
    the length of a link. */
 .flow {
   --gap: 1.75rem;
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
   gap: var(--gap);
 }
 
@@ -14,12 +15,13 @@
   height: var(--gap);
 }
 
-.line {
+.line, .open {
   position: absolute;
   inset: 4px auto 7px calc(50% - 0.5px);
   width: 1px;
   transform-origin: top;
 }
+.open { border-left: 1px dashed currentColor; }
 
 .arrow {
   position: absolute;
@@ -27,6 +29,47 @@
   left: calc(50% - 7px);
   rotate: 90deg;
 }
+
+/* A piece of work on its way. It leaves from the edge of one card and is gone
+   at the edge of the next. */
+.piece {
+  --size: 8px;
+  --dx: 0px;
+  --dy: var(--gap);
+  --stretch: .8, 1.55;
+  position: absolute;
+  top: calc(var(--size) / -2);
+  left: calc(50% - var(--size) / 2 + var(--lane) * 6px);
+  width: var(--size);
+  height: var(--size);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  opacity: 0;
+}
+.step[data-kind="model"] .piece { --size: 6px; }
+/* A page: the finished draft. */
+.step[data-kind="seller"] .piece {
+  --size: 9px;
+  border-radius: 2px;
+  background: var(--color-info-ink);
+}
+.step[data-kind="publish"] .piece { background: var(--color-success-ink); }
+
+/* At rest only the frame of the seller is there. */
+.step[data-kind="agent"] .frame { opacity: 0; }
+
+.mark { position: relative; }
+.mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-accent);
+  border-radius: inherit;
+  opacity: 0;
+}
+.step[data-kind="publish"] .mark::after { border-color: currentColor; }
+/* The flash of the camera. */
+.step[data-kind="photo"] .mark::after { border: 0; background: var(--color-card); }
 
 @media (width >= 64rem) {
   .flow {
@@ -43,11 +86,15 @@
     height: 1.25rem;
   }
 
-  .line {
+  .line, .open {
     inset: calc(50% - 0.5px) 7px auto 4px;
     width: auto;
     height: 1px;
     transform-origin: left;
+  }
+  .open {
+    border-left: 0;
+    border-top: 1px dashed currentColor;
   }
 
   .arrow {
@@ -57,130 +104,189 @@
     left: auto;
     rotate: none;
   }
+
+  .piece {
+    --dx: var(--gap);
+    --dy: 0px;
+    --stretch: 1.55, .8;
+    top: calc(50% - var(--size) / 2 + var(--lane) * 6px);
+    left: calc(var(--size) / -2);
+  }
 }
 
-/* ---------------------------------------------------------------- Motion
-   Reveal starts every step once. In a row they come into view together: each
-   waits for the ones before it, and its link grows just ahead of it. In a
-   column scrolling sets the pace, so the extra wait is dropped. */
+/* -------------------------------------------------------------- Entrance
+   Reveal starts every step once. The diagram stands first, then work moves. */
 
-.step {
-  --wait: calc(80ms + var(--enter-delay, 0ms) + var(--order) * var(--pace, 0ms));
-}
+.step { --wait: calc(80ms + var(--enter-delay, 0ms)); }
 
-.node,
-.line,
-.arrow {
+.node, .line, .open, .arrow, .mark {
   animation-duration: var(--transition-duration-slow);
   animation-timing-function: var(--ease-vendora);
   animation-delay: var(--wait);
   animation-fill-mode: backwards;
 }
-
-.node {
-  animation-name: node;
-}
-
-.step[data-main] .node {
-  animation-name: main-node;
-}
-
-.line {
-  animation-name: grow-down;
-  animation-delay: calc(var(--wait) - 50ms);
-}
-
-.arrow {
-  animation-name: appear;
-}
-
-/* A single signal crosses each link as the next node comes into view. */
-.pulse {
-  --dx: 0px;
-  --dy: calc(var(--gap) - 8px);
-  position: absolute;
-  top: 1px;
-  left: calc(50% - 3px);
-  width: 6px;
-  height: 6px;
-  background: var(--color-accent);
-  border-radius: var(--radius-full);
-  opacity: 0;
-  animation: pass 300ms ease-in-out calc(var(--wait) - 80ms);
-}
+.node { animation-name: node; }
+.step[data-kind="agent"] .node { animation-name: agent-node; }
+.line { animation-name: grow-down; }
+.open, .arrow { animation-name: appear; }
 .mark {
-  position: relative;
-  animation: arrive 420ms var(--ease-vendora) calc(var(--wait) + 90ms) backwards;
+  animation-name: arrive;
+  animation-duration: 620ms;
+  animation-timing-function: var(--spring);
+  animation-delay: calc(var(--wait) + 70ms);
 }
-.step:is([data-main], [data-seller]) .mark::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--color-accent);
-  border-radius: inherit;
-  opacity: 0;
-  animation: signal 450ms ease-out calc(var(--wait) + 240ms);
+
+/* ------------------------------------------------------------------ Work
+   WorkFlow.tsx sets data-work. A step that is still ahead holds its first
+   frame, so the last link stays open and the publish mark gray until it is
+   their turn. All delays count from the moment in which a piece sets off; it
+   arrives 340ms later. An animation that waits stands first in its list, so
+   the entrance is seen over it. */
+
+@media screen {
+  .step[data-work] { --state: running; }
+  .step[data-work="ahead"] { --state: paused; }
+
+  .step[data-work] .piece {
+    animation: pass 400ms calc(var(--turn) * 80ms) var(--state);
+  }
+
+  /* Gives something of itself. */
+  .step[data-work][data-kind="store"] .mark {
+    animation:
+      give 460ms ease-in-out var(--state),
+      arrive 620ms var(--spring) calc(var(--wait) + 70ms) backwards;
+  }
+
+  /* Takes the picture. */
+  .step[data-work][data-kind="photo"] .mark svg {
+    animation: click 420ms ease-in-out 320ms var(--state);
+  }
+  .step[data-work][data-kind="photo"] .mark::after {
+    animation: flash 420ms ease-out 390ms var(--state);
+  }
+
+  /* Takes it in; light runs through the card, and at the other side it leaves
+     in three parts. */
+  .step[data-work][data-kind="agent"] .mark {
+    animation:
+      gulp 380ms ease-in-out 320ms var(--state),
+      arrive 620ms var(--spring) calc(var(--wait) + 70ms) backwards;
+  }
+  .step[data-work][data-kind="agent"] .mark::after {
+    animation: ring 620ms ease-out 400ms var(--state);
+  }
+  .step[data-work][data-kind="agent"] .frame {
+    animation: through-down 680ms cubic-bezier(.45, .05, .4, 1) 330ms var(--state);
+  }
+
+  /* One small bite per part, then it writes. */
+  .step[data-work][data-kind="model"] .mark {
+    animation:
+      bite 80ms ease-in-out 330ms 3 var(--state),
+      arrive 620ms var(--spring) calc(var(--wait) + 70ms) backwards;
+  }
+  .step[data-work][data-kind="model"] .mark svg {
+    animation: think 700ms cubic-bezier(.45, .05, .3, 1) 440ms var(--state);
+  }
+
+  /* Here the way ends for now. The frame closes, the person looks, and the
+     card is pressed like a button before anything goes on. */
+  .step[data-work][data-kind="seller"] .frame {
+    animation: close-down 640ms cubic-bezier(.45, .05, .2, 1) 360ms backwards var(--state);
+  }
+  .step[data-work][data-kind="seller"] .mark svg {
+    animation: nod 620ms ease-in-out 860ms var(--state);
+  }
+  .step[data-work][data-kind="seller"] .node {
+    animation:
+      press 420ms ease-in-out 1380ms var(--state),
+      node var(--transition-duration-slow) var(--ease-vendora) var(--wait) backwards;
+  }
+
+  /* The link closes behind the piece and the mark is stamped. */
+  .step[data-work][data-kind="publish"] .line {
+    animation: grow-down 380ms cubic-bezier(.5, .05, .4, 1) backwards var(--state);
+  }
+  .step[data-work][data-kind="publish"] .arrow {
+    animation:
+      brighten 260ms ease-out 220ms backwards var(--state),
+      appear var(--transition-duration-slow) var(--ease-vendora) var(--wait) backwards;
+  }
+  .step[data-work][data-kind="publish"] .mark {
+    animation:
+      stamp 620ms 320ms backwards var(--state),
+      arrive 620ms var(--spring) calc(var(--wait) + 70ms) backwards;
+  }
+  .step[data-work][data-kind="publish"] .mark svg {
+    animation: tick 340ms cubic-bezier(.4, 0, .3, 1) 540ms backwards var(--state);
+  }
+  .step[data-work][data-kind="publish"] .mark::after {
+    animation: ring 720ms ease-out 560ms var(--state);
+  }
 }
-.step[data-reveal="waiting"] .mark::after { animation: none; }
 
 @media (width >= 64rem) {
-  .step {
-    --pace: 150ms;
-  }
-
-  .line {
-    animation-name: grow-right;
-  }
-  .pulse {
-    --dx: calc(var(--gap) - 8px);
-    --dy: 0px;
-    top: calc(50% - 3px);
-    left: 1px;
-  }
+  .line { animation-name: grow-right; }
+}
+@media screen and (width >= 64rem) {
+  .step[data-work][data-kind="agent"] .frame { animation-name: through-right; }
+  .step[data-work][data-kind="seller"] .frame { animation-name: close-right; }
+  .step[data-work][data-kind="publish"] .line { animation-name: grow-right; }
 }
 
+/* -------------------------------------------------------------- Keyframes */
+
+@keyframes node { from { opacity: 0; transform: translateY(12px); } }
+@keyframes agent-node { from { opacity: 0; transform: scale(.92); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes grow-down { from { transform: scaleY(0); } }
+@keyframes grow-right { from { transform: scaleX(0); } }
+@keyframes arrive { from { opacity: 0; transform: scale(.7) rotate(-8deg); } 30% { opacity: 1; } }
+
+/* Long and thin at full speed, small where it leaves and where it goes in. */
 @keyframes pass {
-  from { opacity: 0; transform: translate(0, 0) scale(.6); }
-  25%, 75% { opacity: 1; }
-  to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.15); }
-}
-@keyframes arrive {
-  from { opacity: 0; transform: scale(.76) rotate(-6deg); }
-  70% { transform: scale(1.07) rotate(1deg); }
-}
-@keyframes signal {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: scale(1.5); }
-}
-
-@keyframes node {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
+  0% { opacity: 0; transform: translate(0, 0) scale(.2, .2); animation-timing-function: cubic-bezier(.5, 0, .8, .6); }
+  14% { opacity: 1; }
+  48% {
+    transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5)) scale(var(--stretch));
+    animation-timing-function: cubic-bezier(.2, .4, .5, 1);
   }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2, .2); }
 }
-
-@keyframes main-node {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
+@keyframes give {
+  28% { transform: scale(1.14, .84); }
+  60% { transform: scale(.94, 1.07); }
 }
-
-@keyframes grow-down {
-  from {
-    transform: scaleY(0);
-  }
+@keyframes click { 35% { transform: scale(.74); } 70% { transform: scale(1.1); } }
+@keyframes flash { from { opacity: .95; } }
+@keyframes gulp {
+  30% { transform: scale(1.16); }
+  64% { transform: scale(.95); }
 }
-
-@keyframes grow-right {
-  from {
-    transform: scaleX(0);
-  }
+@keyframes bite { 50% { transform: scale(1.08); } }
+@keyframes think { 50% { transform: rotate(200deg) scale(1.28); } 100% { transform: rotate(360deg) scale(1); } }
+@keyframes ring { from { opacity: 1; transform: scale(.95); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes nod { 32% { transform: translateY(2px); } 66% { transform: translateY(-1.5px); } }
+@keyframes press { 38% { transform: scale(.965); } 72% { transform: scale(1.012); } }
+@keyframes through-down {
+  0% { opacity: 1; clip-path: inset(0 0 100% 0); }
+  50% { clip-path: inset(0 0 0 0); }
+  100% { opacity: 1; clip-path: inset(100% 0 0 0); }
 }
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
+@keyframes through-right {
+  0% { opacity: 1; clip-path: inset(0 100% 0 0); }
+  50% { clip-path: inset(0 0 0 0); }
+  100% { opacity: 1; clip-path: inset(0 0 0 100%); }
 }
+@keyframes close-down { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes close-right { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes brighten { from { opacity: .4; } }
+@keyframes stamp {
+  0% { background-color: var(--color-track); transform: scale(1); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  34% { background-color: var(--color-track); transform: scale(.76); animation-timing-function: ease-out; }
+  66% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes tick { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

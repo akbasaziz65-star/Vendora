@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ArrowRightIcon } from "@/components/marketing/icons";
 import styles from "@/components/product-pages/how-it-works/HowItWorks.module.css";
 import { PhotoPreview } from "@/components/product-pages/how-it-works/PhotoPreview";
 import { ProcessDiagram } from "@/components/product-pages/how-it-works/ProcessDiagram";
@@ -10,10 +9,11 @@ import type { DemoStep } from "@/components/product-pages/how-it-works/StepDemo"
 import { StorePreview } from "@/components/product-pages/how-it-works/StorePreview";
 import { howItWorksFaq } from "@/components/product-pages/how-it-works/howItWorksFaq";
 import { FAQSection } from "@/components/product-pages/shared/FAQSection";
-import { MarketingPageShell } from "@/components/product-pages/shared/MarketingPageShell";
 import { PageCTA } from "@/components/product-pages/shared/PageCTA";
 import { PageHeading } from "@/components/product-pages/shared/PageHeading";
-import { signupItem } from "@/components/site/navigation";
+import { PageMain } from "@/components/product-pages/shared/PageMain";
+import { SignupWaveLink } from "@/components/product-pages/shared/SignupWaveLink";
+import { HeaderStroke } from "@/components/site/HeaderStroke";
 import { ButtonLink } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
@@ -45,20 +45,17 @@ const steps: readonly DemoStep[] = [
 
 export default function HowItWorksPage() {
   return (
-    <MarketingPageShell>
+    <PageMain>
       <div className="container-page pt-7 pb-section lg:pt-12">
         <PageHeading
           eyebrow="Nasıl çalışır"
-          title={
-            <>
-              Fotoğraftan ilana,{" "}
-              <em className={styles.emphasis}>
-                üç adımda.
-                <span aria-hidden="true" className={styles.underline}>
-                  <span /><span /><span />
-                </span>
-              </em>
-            </>
+          title="Fotoğraftan ilana,"
+          accent="üç adımda."
+          accentClassName={styles.emphasis}
+          mark={
+            <span aria-hidden="true" data-underline="" className={styles.underline}>
+              <span /><span /><span />
+            </span>
           }
           lead="Bir adıma tıkla, o adımda ekranda ne gördüğünü izle. Teknik bilgi gerekmez; kararı sen verirsin."
         />
@@ -71,33 +68,24 @@ export default function HowItWorksPage() {
       </div>
       <ProcessDiagram />
       <SellerControl />
-      <div className={styles.faq}>
-        <FAQSection
-          id="how-faq-title"
-          title={
-            <>
-              Aklına <em className="inline-block">takılanlar.</em>
-            </>
-          }
-          items={howItWorksFaq}
-        />
-      </div>
+      <FAQSection
+        id="how-faq-title"
+        title="Aklına"
+        accent="takılanlar."
+        items={howItWorksFaq}
+      />
       <PageCTA
         id="how-cta-title"
-        title={
-          <>
-            İlk ilanını <em className={styles.emphasis}>birlikte yazalım.</em>
-          </>
-        }
+        title="İlk ilanını"
+        accent="birlikte yazalım."
         text="Bir ürün fotoğrafıyla başla. Ajan taslağı hazırlar, sen onaylarsın."
       >
-        <ButtonLink href={signupItem.href} className={styles.signup} trailingIcon={<ArrowRightIcon />}>
-          {signupItem.label}
-        </ButtonLink>
+        <SignupWaveLink />
         <ButtonLink href="/fiyatlar" variant="secondary" className={styles.pricing}>
           Fiyatları gör
+          <HeaderStroke variant="signup" />
         </ButtonLink>
       </PageCTA>
-    </MarketingPageShell>
+    </PageMain>
   );
 }

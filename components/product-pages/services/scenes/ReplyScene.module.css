@@ -1,0 +1,138 @@
+/* 0.2 the question springs from its tail · 0.92 the agent turns to it · 1.06 a
+   small bubble · 1.18 it thinks, two waves · 2.06 the bubble opens while the
+   dots become lines · 2.7 pencil · 3.2 rest */
+
+/* --------------------------------------------------------- The question */
+
+/* Soft like rubber: every swing trades width for height. */
+.question {
+  transform-box: view-box;
+  transform-origin: 44px 84px; /* the tip of the tail */
+  animation:
+    spring 760ms 200ms backwards,
+    listen 620ms ease-in-out 2080ms;
+}
+
+.mark {
+  transform-box: view-box;
+  transform-origin: 52px 41px;
+  animation: turn 560ms var(--spring) 470ms backwards;
+}
+
+.words {
+  stroke-width: 3.6;
+  stroke-dasharray: 1 2;
+  animation: write 320ms cubic-bezier(.3, .6, .3, 1) calc(560ms + var(--i) * 110ms) backwards;
+}
+.words + .words { stroke: var(--color-decor); }
+
+/* ----------------------------------------------------------- The answer */
+
+.breath {
+  position: absolute;
+  inset: 0;
+  transform-origin: 87% 93%; /* the tip of the tail */
+  animation:
+    arrive 460ms var(--spring) 1060ms backwards,
+    stretch 660ms ease-in-out 2060ms;
+}
+
+/* One surface from the first dot to the last line. The clip keeps true round
+   corners while it lets the bubble grow, wider first and then taller. */
+.bubble { animation: grow 640ms 2060ms backwards; }
+
+.line {
+  stroke: var(--color-white);
+  stroke-width: 4.4;
+  stroke-dasharray: 1 2;
+  animation:
+    wave 400ms ease-in-out calc(1180ms + var(--i) * 95ms) 2,
+    speak 700ms calc(2060ms + var(--i) * 55ms) backwards;
+}
+.line:nth-of-type(n + 2) { stroke: var(--color-on-dark-muted); }
+
+.agent {
+  transform-box: view-box;
+  transform-origin: 299px 148px;
+  animation:
+    turn 620ms var(--spring) 920ms backwards,
+    nod 560ms ease-in-out 2040ms;
+}
+
+.pencil {
+  transform-box: view-box;
+  transform-origin: 277px 82px;
+  animation: turn 520ms var(--spring) 2700ms backwards;
+}
+.nib {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: scribble 460ms ease-in-out 2920ms;
+}
+
+@keyframes spring {
+  0% { opacity: 0; transform: scale(.08, .04) rotate(-16deg); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  14% { opacity: 1; }
+  34% { transform: scale(.94, 1.12) rotate(3.4deg); animation-timing-function: ease-in-out; }
+  52% { transform: scale(1.07, .93) rotate(-1.8deg); animation-timing-function: ease-in-out; }
+  69% { transform: scale(.98, 1.03) rotate(.8deg); animation-timing-function: ease-in-out; }
+  84% { transform: scale(1.01, .99) rotate(-.3deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+/* The question leans toward the answer while it opens. */
+@keyframes listen {
+  36% { transform: scale(1.015, .985) rotate(1.4deg); }
+  70% { transform: scale(.997, 1.004) rotate(-.5deg); }
+}
+@keyframes turn { from { opacity: 0; transform: rotate(-140deg) scale(.1); } 26% { opacity: 1; } }
+@keyframes write { 0% { opacity: 0; stroke-dashoffset: .995; } 2% { opacity: 1; } 100% { stroke-dashoffset: 0; } }
+@keyframes arrive { from { opacity: 0; transform: scale(.1); } 24% { opacity: 1; } }
+/* Pressed together before it opens, then a little too tall, then at rest. */
+@keyframes stretch {
+  18% { transform: scale(1.04, .93); }
+  52% { transform: scale(.985, 1.035); }
+  78% { transform: scale(1.006, .992); }
+}
+@keyframes grow {
+  0% {
+    clip-path: inset(63.9% 12.5% 15.1% 65% round 5.63cqw);
+    animation-timing-function: cubic-bezier(.5, .02, .25, 1);
+  }
+  54% {
+    clip-path: inset(60.5% 12.5% 15.1% 38.8% round 5.63cqw);
+    animation-timing-function: cubic-bezier(.4, 0, .2, 1);
+  }
+  100% { clip-path: inset(45% 11.8% 14.4% 38.4% round 5.9cqw); }
+}
+@keyframes wave {
+  0%, 100% { translate: 0 0; }
+  38% { translate: 0 -6px; }
+  72% { translate: 0 1px; }
+}
+/* First the dot travels to the start of its line, then it is drawn out. */
+@keyframes speak {
+  0% {
+    transform: translate(var(--x), var(--y));
+    stroke: var(--color-accent);
+    stroke-width: 7.4;
+    stroke-dashoffset: .995;
+    animation-timing-function: cubic-bezier(.5, .02, .25, 1);
+  }
+  52% {
+    transform: none;
+    stroke: var(--color-accent);
+    stroke-width: 6;
+    stroke-dashoffset: .96;
+    animation-timing-function: cubic-bezier(.3, .3, .2, 1);
+  }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes nod {
+  30% { transform: translateY(2px) scale(1.06, .92); }
+  62% { transform: translateY(-3px) scale(.98, 1.04); }
+}
+@keyframes scribble {
+  22% { transform: rotate(-13deg) translateX(-1.5px); }
+  46% { transform: rotate(9deg) translateX(2px); }
+  70% { transform: rotate(-6deg) translateX(3px); }
+}

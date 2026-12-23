@@ -5,6 +5,7 @@ import { HeaderStroke } from "./HeaderStroke";
 import strokeStyles from "./HeaderStroke.module.css";
 import { LogoLink } from "./Logo";
 import { MobileNavigation } from "./MobileNavigation";
+import styles from "./SiteHeader.module.css";
 import { SignupLink } from "./SignupLink";
 import { SiteNavigation } from "./SiteNavigation";
 import { loginItem, mainNavigation } from "./navigation";
@@ -13,7 +14,7 @@ export type SiteHeaderProps = Omit<
   ComponentPropsWithRef<"header">,
   "children"
 > & {
-  /** Logo, menu and actions fade up once, 50ms apart. */
+  /** Logo, menu and actions open once, when the site is loaded. */
   entrance?: boolean;
 };
 
@@ -24,7 +25,7 @@ export type SiteHeaderProps = Omit<
 export function SiteHeader({ entrance, className, ...props }: SiteHeaderProps) {
   // Set on the actions one by one: a transform on their group would become the
   // reference box of the mobile panel.
-  const enter = entrance && "animate-fade-up";
+  const enter = entrance && styles.hang;
 
   return (
     <header
@@ -39,12 +40,11 @@ export function SiteHeader({ entrance, className, ...props }: SiteHeaderProps) {
           "container-page relative flex items-center justify-between gap-3 py-4",
           // Equal outer columns keep the menu on the true center of the page.
           "lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6 lg:py-7",
-          entrance && "stagger",
         )}
       >
         <LogoLink className={cx("justify-self-start", enter)} />
-        <SiteNavigation className={cx("max-lg:hidden", enter)} />
-        <div className="flex items-center gap-2 justify-self-end">
+        <SiteNavigation className={cx("max-lg:hidden", entrance && styles.menu)} />
+        <div className={cx(styles.actions, "flex items-center gap-2 justify-self-end")}>
           <Link
             href={loginItem.href}
             className={cx(

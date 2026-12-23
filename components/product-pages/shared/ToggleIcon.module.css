@@ -1,0 +1,6 @@
+/* The dark copy opens out of the crossing of the plus. */
+.fill {
+  clip-path: circle(0 at 50% 50%);
+  transition: clip-path 380ms cubic-bezier(.4, 0, .2, 1);
+}
+.open .fill { clip-path: circle(71% at 50% 50%); }

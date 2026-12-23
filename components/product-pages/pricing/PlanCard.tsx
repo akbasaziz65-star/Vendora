@@ -15,7 +15,8 @@ export function changesWithPeriod({ prices: { monthly, yearly } }: Plan) {
 
 /**
  * Card of one plan. Its five children are the five rows that the cards share
- * from 1024px on: name, audience, price, button, features.
+ * from 1024px on: name, audience, price, button, features. The drawing after
+ * them lies over the card and takes no row.
  */
 export function PlanCard({ plan }: { plan: Plan }) {
   const { id, name, audience, action, featured } = plan;
@@ -44,7 +45,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
         <h2 className="text-title font-semibold">{name}</h2>
         {featured && (
           <span className={cx(styles.recommended, "rounded-full bg-accent px-3 py-1 text-2xs font-medium text-ink")}>
-            Önerilen
+            <span className={styles.word}>Önerilen</span>
           </span>
         )}
       </div>
@@ -60,7 +61,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
       <div className="relative mt-6 self-start">
         <PlanLink label={action} variant={variant} fullWidth />
         {changesWithPeriod(plan) && (
-          <span className={styles.months} aria-hidden="true">
+          <span className={styles.months} aria-hidden="true" data-months="">
             {Array.from({ length: 12 }, (_, month) => (
               <span key={month} style={{ "--month": month } as CSSProperties} />
             ))}
@@ -105,6 +106,13 @@ export function PlanCard({ plan }: { plan: Plan }) {
           </li>
         ))}
       </ul>
+      {changesWithPeriod(plan) && (
+        // Light that runs down both edges when a new period arrives.
+        <svg aria-hidden="true" fill="none" className={styles.runners}>
+          <path data-runner="" />
+          <path data-runner="" />
+        </svg>
+      )}
     </Reveal>
   );
 }

@@ -127,6 +127,12 @@ export function createLiquidLens(lens: HTMLElement) {
         loop.start();
       }
     },
+    /** Gone at once. The next link starts with a new drop. */
+    clear() {
+      loop.stop();
+      open = false;
+      hide();
+    },
     destroy() {
       loop.stop();
       hide();

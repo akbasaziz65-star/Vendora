@@ -1,0 +1,69 @@
+/* A row is a paper with a heading and an answer on it. faqMotion.ts moves the
+   three while another question opens; at rest this is plain layout. The accent
+   thread belongs to the paper, so it always is as long as the paper is tall. */
+
+.row {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+  position: relative;
+  isolation: isolate;
+  transform-origin: 50% 0;
+}
+.head { position: relative; }
+
+.paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  pointer-events: none;
+}
+.paper::before {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  bottom: 1.25rem;
+  left: 0;
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 520ms var(--spring);
+}
+.paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.open .paper::before { transform: scaleY(1); }
+.open .paper::after { opacity: 1; }
+
+.question { transition: translate 480ms var(--spring); }
+.toggle { transition: rotate 620ms var(--spring), scale 320ms var(--ease-vendora); }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* The thread looks out a little, the plus gets ready to turn. */
+  .row:not(.open):has(button:hover) .paper::before { transform: scaleY(.42); }
+  .row:not(.open) button:hover .question { translate: 4px 0; }
+  .row:not(.open) button:hover .toggle { rotate: 90deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row:not(.open):has(button:focus-visible) .paper::before { transform: scaleY(.42); }
+
+  /* Hinged at its upper edge, each row swings down from the one above it. */
+  .row { animation: swing 820ms var(--enter-delay, 0ms) backwards; }
+  .row:focus-within { animation-delay: -1s; }
+}
+
+@keyframes swing {
+  0% { opacity: 0; transform: perspective(900px) translateY(-14px) rotateX(-52deg); animation-timing-function: cubic-bezier(.3, .4, .3, 1); }
+  26% { opacity: 1; }
+  52% { transform: perspective(900px) translateY(0) rotateX(9deg); animation-timing-function: ease-in-out; }
+  78% { transform: perspective(900px) translateY(0) rotateX(-3deg); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(900px) translateY(0) rotateX(0deg); }
+}

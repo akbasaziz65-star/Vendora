@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ComponentPropsWithRef } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ComponentPropsWithRef,
+} from "react";
 import { SlidingIndicator } from "@/components/ui/SlidingIndicator";
 import { cx } from "@/lib/cx";
 import { createLiquidLens } from "./liquidLens";
@@ -30,6 +35,12 @@ export function SiteNavigation({
       lens.current = null;
     };
   }, []);
+
+  // The header stays when the page changes. The dark pill then takes over from
+  // the lens; on top of each other the two would cancel out.
+  useLayoutEffect(() => {
+    lens.current?.clear();
+  }, [pathname]);
 
   return (
     <nav

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Fragment } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { row } from "./demoRow";
 
@@ -22,6 +23,25 @@ export function PreviewHeader({
         {title}
       </h3>
     </div>
+  );
+}
+
+/**
+ * A sentence in words, so that each one can be written at its own moment. The
+ * spaces stay real, so it reads, wraps and copies like plain text.
+ */
+export function Words({ children }: { children: string }) {
+  return (
+    <>
+      {children.split(" ").map((word, index) => (
+        <Fragment key={index}>
+          {index > 0 && " "}
+          <span data-word="" style={{ "--word": index } as CSSProperties}>
+            {word}
+          </span>
+        </Fragment>
+      ))}
+    </>
   );
 }
 

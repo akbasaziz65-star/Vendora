@@ -1,0 +1,189 @@
+/* 0.2 the photo falls and settles · 0.74 the finder closes in · 0.9 scan, each
+   point answers as the line passes · 1.36 the draft swings open · 1.56 the
+   points fly over · 2.0 each one writes its line · 2.4 star and empty ring ·
+   2.9 rest */
+
+/* ------------------------------------------------------------ The photo */
+
+.photo {
+  --rest: perspective(700px) translate3d(0, 0, 0) rotateX(0deg) rotateZ(0deg);
+  transform: var(--rest);
+  transform-origin: 28.75% 46.5%;
+  animation: drop 720ms 200ms backwards;
+}
+
+/* The shadow waits on the ground: wide and faint while the print is high. */
+.photoShadow {
+  transform-origin: 28.75% 46.5%;
+  animation: ground 720ms 200ms backwards;
+}
+
+/* The print gives way a little when the draft swings out of it. */
+.recoil {
+  transform-box: view-box;
+  transform-origin: 60px 140px;
+  animation: recoil 640ms ease-in-out 1370ms;
+}
+
+.corner {
+  stroke: var(--color-info-ink);
+  animation: aim 460ms 740ms backwards;
+}
+
+.scan {
+  opacity: 0;
+  animation: scan 620ms linear 900ms;
+}
+
+.point {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 380ms var(--spring) var(--found) backwards;
+}
+
+.echo {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: echo 520ms ease-out var(--found);
+}
+
+/* ------------------------------------------------------------- The draft */
+
+.draft {
+  --rest: perspective(640px) rotateY(0deg) scale(1);
+  transform: var(--rest);
+  transform-origin: 53.75% 50%; /* its left edge, next to the photo */
+  animation: open 700ms 1360ms backwards;
+}
+
+.draftShadow {
+  transform-origin: 53.75% 50%;
+  animation: spread 700ms ease-out 1420ms backwards;
+}
+
+/* A surface that turns toward the reader catches the light on its way. */
+.shade {
+  opacity: 0;
+  animation: shade 620ms ease-out 1360ms backwards;
+}
+
+.picture {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 520ms var(--spring) 1780ms backwards;
+}
+
+.flying {
+  opacity: 0;
+  fill: var(--color-accent);
+  stroke: none;
+  animation: fly 460ms calc(1560ms + var(--i) * 110ms);
+}
+
+/* A line leaves the point that has just landed at its beginning. */
+.line {
+  stroke: var(--color-on-dark-muted);
+  stroke-width: 3.4;
+  stroke-dasharray: 1 2;
+  animation: write 340ms cubic-bezier(.3, .6, .3, 1) var(--at) backwards;
+}
+.title {
+  stroke: var(--color-white);
+  stroke-width: 5;
+}
+
+.category {
+  transform-box: fill-box;
+  transform-origin: 20% 50%;
+  animation: pop 480ms var(--spring) 2230ms backwards;
+}
+
+.approval {
+  transform-box: fill-box;
+  transform-origin: center;
+  stroke-dasharray: .06 .065;
+  animation: invite 760ms ease-in-out 2420ms backwards;
+}
+
+.star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: arrive 620ms var(--spring) 2340ms backwards;
+}
+
+@keyframes drop {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translate3d(-5%, -46%, 150px) rotateX(-46deg) rotateZ(-22deg);
+    animation-timing-function: cubic-bezier(.5, .02, .86, .56);
+  }
+  18% { opacity: 1; }
+  52% {
+    transform: perspective(700px) translate3d(0, 1%, 0) rotateX(5deg) rotateZ(3.2deg);
+    animation-timing-function: cubic-bezier(.3, .2, .4, 1);
+  }
+  74% {
+    transform: perspective(700px) translate3d(0, -.4%, 6px) rotateX(-2deg) rotateZ(-1.4deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% { transform: var(--rest); }
+}
+@keyframes ground {
+  0% { opacity: 0; transform: translate(6%, 12%) scale(1.16); animation-timing-function: cubic-bezier(.5, .02, .86, .56); }
+  52% { opacity: 1; transform: translate(0, 0) scale(.99); }
+  74% { opacity: .82; transform: translate(.4%, .8%) scale(1.02); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes recoil {
+  22% { transform: translateX(-3px) rotate(-2.2deg); }
+  58% { transform: translateX(.8px) rotate(.7deg); }
+}
+/* Overshoots inwards once, like a lens that hunts for its focus. */
+@keyframes aim {
+  0% { opacity: 0; transform: translate(var(--x), var(--y)); animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
+  45% { opacity: 1; transform: translate(calc(var(--x) * -.34), calc(var(--y) * -.34)); animation-timing-function: ease-in-out; }
+  74% { transform: translate(calc(var(--x) * .14), calc(var(--y) * .14)); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes scan {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 1; transform: translateY(84px); }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(.2); }
+  30% { opacity: 1; }
+}
+@keyframes echo { from { opacity: .9; transform: scale(.7); } to { opacity: 0; transform: scale(3); } }
+@keyframes open {
+  0% {
+    opacity: 0;
+    transform: perspective(640px) rotateY(-94deg) scale(.95);
+    animation-timing-function: cubic-bezier(.35, .1, .3, 1);
+  }
+  8% { opacity: 1; }
+  58% { transform: perspective(640px) rotateY(13deg) scale(1.01); animation-timing-function: ease-in-out; }
+  82% { transform: perspective(640px) rotateY(-4deg) scale(1); animation-timing-function: ease-in-out; }
+  100% { transform: var(--rest); }
+}
+@keyframes spread { from { opacity: 0; transform: scaleX(.2); } }
+@keyframes shade { from { opacity: .42; } }
+/* The point stretches along its way and is round again when it lands. */
+@keyframes fly {
+  0% { opacity: 1; offset-distance: 0%; transform: scale(1); animation-timing-function: cubic-bezier(.5, 0, .32, 1); }
+  42% { transform: scale(2, .66); }
+  92% { transform: scale(1.1, .95); }
+  100% { opacity: 1; offset-distance: 100%; transform: scale(1); }
+}
+@keyframes write {
+  0% { opacity: 0; stroke-dashoffset: .995; }
+  2% { opacity: 1; }
+  100% { stroke-dashoffset: 0; }
+}
+/* Turns up like a question and stays open. */
+@keyframes invite {
+  0% { opacity: 0; transform: rotate(-160deg) scale(.4); }
+  60% { opacity: 1; transform: rotate(10deg) scale(1.18); }
+  100% { transform: none; }
+}
+@keyframes arrive { from { opacity: 0; transform: rotate(-150deg) scale(.1); } 30% { opacity: 1; } }

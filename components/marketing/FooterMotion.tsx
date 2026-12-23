@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import styles from "./FooterMotion.module.css";
 import { watchFooter } from "./footerScene";
 
-/** Client shell around the shared footer. Only the home page uses it. */
+/** Client shell around the shared footer, in app/(site)/layout.tsx. */
 export function FooterMotion({ children }: { children: ReactNode }) {
   return (
     <div className={styles.footer} ref={watchFooter}>

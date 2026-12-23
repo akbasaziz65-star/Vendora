@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AuthHeading } from "@/components/auth/AuthHeading";
+import { AuthPage } from "@/components/auth/AuthPage";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 export const metadata: Metadata = {
@@ -9,13 +9,8 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <>
-      <AuthHeading
-        title="Tekrar"
-        emphasis="hoş geldin."
-        description="Mağazanın yönetimine kaldığın yerden devam et."
-      />
+    <AuthPage name="login">
       <LoginForm />
-    </>
+    </AuthPage>
   );
 }

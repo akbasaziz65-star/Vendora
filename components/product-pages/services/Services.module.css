@@ -4,6 +4,8 @@
    After the open card the grid stays as designed: three, then the rest. */
 
 .grid {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+  --scene-width: clamp(15rem, 24vw, 19rem);
   overflow-anchor: none; /* useKeepInPlace holds the pressed card */
 }
 
@@ -45,8 +47,38 @@
   }
 }
 
-/* The white layer opens independently of the text and the focus ring. */
-.paper, .outline {
+@media (prefers-reduced-motion: no-preference) {
+  .item {
+    transform-origin: 50% 0;
+    animation: tip 860ms var(--enter-delay, 0ms) backwards;
+  }
+  .item:focus-within { animation-delay: -1s; }
+}
+@keyframes tip {
+  0% { opacity: 0; transform: perspective(1200px) translateY(30px) rotateX(-24deg) scale(.97); animation-timing-function: cubic-bezier(.3, .45, .3, 1); }
+  24% { opacity: 1; }
+  56% { transform: perspective(1200px) translateY(-2px) rotateX(3.4deg) scale(1); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(1200px) translateY(0) rotateX(0deg) scale(1); }
+}
+
+/* ------------------------------------------------------------------ Card
+   Surface, line and content are three layers. gridMotion.ts moves them while
+   the cards change places; at rest everything here is plain layout. */
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* A closed card is as tall as its row, and all of it reacts. */
+.head { flex: 1 0 auto; }
+
+.paper, .outline, .focus {
   position: absolute;
   pointer-events: none;
 }
@@ -56,115 +88,194 @@
   border: 1px solid var(--color-line);
   background: var(--color-card);
   border-radius: inherit;
+  transition: box-shadow 420ms ease;
 }
 .open .paper { box-shadow: var(--shadow-float); }
+
+/* The line around the card, see cardOutline.ts. The rect is the state at rest:
+   a full ink line around the open card. */
 .outline {
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
-  stroke: var(--color-accent);
   stroke-width: 2;
   stroke-linecap: round;
 }
 .outline rect {
+  stroke: var(--color-ink);
   stroke-dasharray: 100 104;
-  stroke-dashoffset: 102;
-  transition: stroke-dashoffset 380ms ease-in-out;
+  visibility: hidden;
 }
-.open .outline { stroke: var(--color-ink); }
+.outline path { visibility: hidden; }
+.outline [data-line="hover"] { stroke: var(--color-accent); }
+.outline [data-line="open"] { stroke: var(--color-ink); }
 .open .outline rect {
-  stroke-dashoffset: 0;
-  animation: borderIn 740ms ease-in-out 100ms backwards;
+  visibility: visible;
+  animation: borderIn 900ms ease-in-out 200ms backwards;
 }
-@keyframes borderIn { from { stroke-dashoffset: 102; } }
+.outline[data-live] rect { visibility: hidden; }
 
-.head {
-  overflow: clip;
-  overflow-clip-margin: 7px;
+/* While the surface moves, the ring of the button would stay behind. */
+.focus { display: none; border-radius: var(--radius-xl); }
+.grid[data-moving] .card:has(h2 button:focus-visible) .focus {
+  display: block;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-ink);
 }
+.grid[data-moving] .head button:focus-visible::after {
+  outline-color: transparent;
+  box-shadow: none;
+}
+.grid[data-moving] .card::after { opacity: 0; }
+
+/* The details of a card that is closing: frozen, on their way out. */
+.card[data-leaving] .body *,
+.card[data-leaving] .body *::before,
+.card[data-leaving] .body *::after {
+  animation-play-state: paused !important;
+}
+
 @media (width >= 52rem) {
-  .open .head :is(h2, p) { max-width: calc(100% - 20rem); }
+  /* Room for the scene: its width, the toggle and the gaps beside it. */
+  .open .head :is(h2, p) { max-width: calc(100% - var(--scene-width) - 5.25rem); }
 }
 .head button::after { z-index: 1; }
-.head [data-end] { position: relative; }
-.toggle { transition: rotate 540ms cubic-bezier(.2,1.3,.38,1), scale 320ms var(--ease-vendora); }
+
+/* ------------------------------------------------------- Toggle and icon */
+
+.toggle {
+  position: relative;
+  transition: rotate 620ms var(--spring), scale 320ms var(--ease-vendora);
+}
 .toggle::before {
   content: "";
   position: absolute;
   inset: 0;
-  border: 1px solid var(--color-accent);
+  border: 1.5px solid var(--color-accent);
   border-radius: inherit;
   opacity: 0;
 }
-.open .toggle::before { animation: ripple 570ms ease-out; }
+.open .toggle::before { animation: ripple 620ms ease-out; }
+
 .icon { position: relative; }
-.typing {
-  position: absolute;
-  inset: 0 0 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.5px;
-  opacity: 0;
-}
-.typing i {
-  width: 2px;
-  height: 2px;
-  background: white;
-  border-radius: 50%;
-}
-
-.icon svg {
-  transform-origin: var(--origin, center);
-  transition: transform var(--transition-duration-base) var(--ease-vendora);
-}
-
-.icon[data-motion="focus"] {
-  --pose: scale(1.14);
-}
-
-.icon[data-motion="nudge"] {
-  --pose: scale(1.12);
-}
-
-.icon[data-motion="ring"] {
-  --pose: rotate(14deg);
-  --origin: 50% 12%;
-}
-
-.icon[data-motion="grow"] {
-  --pose: scaleY(1.18);
-  --origin: 50% 84%;
-}
-
-.icon[data-motion="turn"] {
-  --pose: rotate(60deg);
-}
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .item:not(.open) .head:hover .icon svg {
-    transform: var(--pose);
-  }
-  .item:not(.open):hover .outline rect { stroke-dashoffset: 0; transition-duration: 580ms; }
-  .item:not(.open) .head:hover .toggle > span { opacity: 1; }
+  .item:not(.open) .head:hover .icon { --on: 1; }
+  .item:not(.open) .head:hover .toggle > span { clip-path: circle(71% at 50% 50%); }
   .item:not(.open) .head:hover .toggle { rotate: 90deg; }
 }
-
-.open .icon svg {
-  animation-name: settle;
-  animation-duration: var(--transition-duration-slow);
-  animation-timing-function: var(--ease-vendora);
-  animation-fill-mode: backwards;
+@media (prefers-reduced-motion: no-preference) {
+  .item:not(.open) .head:has(button:focus-visible) .icon { --on: 1; }
 }
-
-@keyframes settle {
-  from {
-    transform: var(--pose);
+/* Without movement the accent line is there at once. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .item:not(.open) .card:hover .outline rect {
+    stroke: var(--color-accent);
+    visibility: visible;
   }
 }
 
-/* Intro and the hand-drawn underline. */
+/* ---------------------------------------------- Steps and the difference
+   One accent thread ties both halves together. It leaves the first heading,
+   bends into a rail between the columns and meets every row in a knot, while
+   the steps on the other side are joined by a rail of their own. On narrow
+   screens it runs on from the last step down to the second heading. */
+
+.steps > li { position: relative; }
+.steps > li::before {
+  content: "";
+  position: absolute;
+  width: 2px;
+  top: 2rem;
+  bottom: -1rem;
+  left: calc(1rem - 1px);
+  background: var(--color-accent);
+  transform-origin: top;
+}
+.steps > li > :first-child { position: relative; }
+
+.difference { position: relative; }
+.difference::before { content: ""; position: absolute; }
+
+.comparison > li { position: relative; }
+.comparison > li > p { transition: translate 380ms var(--ease-vendora), box-shadow 300ms ease; }
+.comparison > li > p:last-child { transform-origin: 50% 0; }
+
+.knot { display: none; }
+
+@media (width < 64rem) {
+  .steps > li:last-child::before { bottom: -1.25rem; }
+  .difference::before {
+    top: -.75rem;
+    left: calc(1rem - 4px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+}
+
+@media (width >= 64rem) {
+  .steps > li:last-child::before { display: none; }
+
+  /* The rail runs in the middle of the 28px between the columns. */
+  .flowTitle { display: flex; align-items: center; gap: .75rem; }
+  .flowTitle::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    margin-right: -4px;
+    background: var(--color-accent);
+    transform-origin: left;
+  }
+  .difference::before {
+    top: calc(.5625rem - 1px);
+    left: -25px;
+    width: 12px;
+    height: .75rem;
+    border: 2px solid var(--color-accent);
+    border-width: 2px 2px 0 0;
+    border-top-right-radius: 10px;
+  }
+
+  .comparison > li::before,
+  .comparison > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: -15px;
+    width: 2px;
+    background: var(--color-accent);
+    transform-origin: top;
+  }
+  .comparison > li::before { top: -1rem; bottom: 50%; }
+  .comparison > li::after { top: 50%; bottom: 0; }
+  /* From the bend down to the first row: headings and labels lie between. */
+  .comparison > li:first-child::before { top: calc(-2.4375rem - 1px); }
+
+  .knot {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    top: calc(50% - 5px);
+    left: -19px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--color-card);
+    border-radius: 50%;
+    background: var(--color-ink);
+    box-shadow: 0 0 0 2px var(--color-accent);
+    transition: scale 420ms var(--spring), background-color 200ms ease;
+  }
+}
+
+@media (width >= 40rem) {
+  .comparison > li > p:last-child { transform-origin: 0 50%; }
+}
+
+/* --------------------------------------------- Intro, why and last section */
+
 .emphasis {
   display: inline-block;
   position: relative;
@@ -181,90 +292,81 @@
   pointer-events: none;
 }
 .emphasis path { stroke-dasharray: 1; }
-.steps > li { position: relative; }
-.steps > li:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  width: 2px;
-  top: 2rem;
-  bottom: -1rem;
-  left: calc(1rem - 1px);
-  background: var(--color-accent);
-  transform-origin: top;
-}
-.steps > li > :first-child { position: relative; }
-.comparison > li > p {
-  transition: translate 380ms var(--ease-vendora), box-shadow 300ms ease;
-}
 .number { transform-origin: left bottom; }
 
 @media (prefers-reduced-motion: no-preference) {
   .emphasis { animation: unfold 680ms var(--ease-vendora) 100ms backwards; }
   .emphasis path { animation: ink 860ms ease-in-out 510ms backwards; }
 
-  /* Each service has one gesture, played on its own icon. */
-  .item:is(.open, :has(:focus-visible)) .icon[data-motion="focus"] circle {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: shutter 620ms ease-in-out 270ms;
-  }
-  .open .typing { animation: conversation 1600ms ease 290ms; }
-  .open .typing i { animation: bounce 540ms ease 420ms 2; }
-  .open .typing i:nth-child(2) { animation-delay: 510ms; }
-  .open .typing i:last-child { animation-delay: 600ms; }
-  .open .icon[data-motion="ring"] svg { animation: bell 760ms ease-in-out 220ms; }
-  .open .icon[data-motion="grow"] path {
-    transform-origin: 50% 83.33%;
-    stroke-dasharray: 16 16;
-    animation: chart 540ms var(--ease-vendora) 220ms backwards;
-  }
-  .open .icon[data-motion="turn"] svg { animation: sync 940ms var(--ease-vendora) 120ms; }
-
-  /* Keep the reading order even when the comparison stacks on a phone. */
-  .panel > div { animation: detail 510ms var(--ease-vendora) 110ms backwards; }
   /* Tabbing into a panel must not leave the focused action invisible. */
-  .panel:focus-within *, .panel:focus-within *::before { animation-delay: -2s !important; }
-  .steps > li::before { animation: connect 320ms ease-out calc(var(--enter-delay) + 160ms) backwards; }
-  .steps > li > :first-child { animation: pin 480ms var(--ease-vendora) var(--enter-delay) backwards; }
+  .panel:focus-within *, .panel:focus-within *::before, .panel:focus-within *::after {
+    animation-delay: -2s !important;
+  }
+
+  .steps > li > :first-child { animation: pin 520ms var(--spring) var(--enter-delay) backwards; }
+  .steps > li::before { animation: connect 260ms ease-in-out calc(var(--enter-delay) + 130ms) backwards; }
+
+  .comparison > li > p:first-of-type {
+    animation: offer 420ms var(--ease-vendora) calc(var(--enter-delay) + 20ms) backwards;
+  }
+  /* Vendora's side opens like a page from the edge of the classic side. */
   .comparison > li > p:last-child {
-    animation: answer 450ms var(--ease-vendora) calc(var(--enter-delay) + 100ms) backwards;
+    animation: unfoldDown 620ms calc(var(--enter-delay) + 130ms) backwards;
   }
   .comparison > li > p:last-child svg path {
     stroke-dasharray: 24;
-    animation: tick 390ms ease-out calc(var(--enter-delay) + 280ms) backwards;
+    animation: tick 360ms ease-out calc(var(--enter-delay) + 420ms) backwards;
   }
-  .benefit p > svg { animation: pin 540ms var(--ease-vendora) 650ms backwards; }
-  .number { animation: unfold 540ms var(--ease-vendora) var(--enter-delay, 0ms) backwards; }
-  .why li:nth-child(2) .number { animation-delay: 110ms; }
-  .why li:nth-child(3) .number { animation-delay: 200ms; }
-  .why h2 em { transform-origin: left bottom; animation: unfold 640ms var(--ease-vendora) 150ms backwards; }
+  .benefit p > svg { animation: pin 560ms var(--spring) 780ms backwards; }
+
+  /* Lands when its card has swung open, see PointCards.module.css. */
+  .number { animation: unfold 620ms var(--spring, ease-out) calc(var(--enter-delay, 0ms) + var(--turn, 0) * 90ms + 300ms) backwards; }
+}
+
+@media (width < 64rem) and (prefers-reduced-motion: no-preference) {
+  .difference::before { animation: pin 420ms var(--spring) 620ms backwards; }
+}
+@media (width >= 40rem) and (prefers-reduced-motion: no-preference) {
+  .comparison > li > p:last-child { animation-name: unfoldRight; }
+}
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  /* The thread at one even speed: line, bend, then half a row at a time. */
+  .flowTitle::after { animation: draw 230ms linear 40ms backwards; }
+  .difference::before { animation: bend 50ms linear 265ms backwards; }
+  .comparison > li::before { animation: connect 85ms linear var(--enter-delay) backwards; }
+  .comparison > li::after { animation: connect 70ms linear calc(var(--enter-delay) + 82ms) backwards; }
+  .knot { animation: pin 520ms var(--spring) calc(var(--enter-delay) + 70ms) backwards; }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .comparison > li:hover p:first-child { translate: 2px 0; }
+  .comparison > li:hover p:first-of-type { translate: 2px 0; }
   .comparison > li:hover p:last-child { translate: -2px 0; box-shadow: inset 0 0 0 1px var(--color-accent); }
+  .comparison > li:hover .knot { scale: 1.3; background-color: var(--color-accent); }
   .benefit a { transition-property: translate, scale, background-color; }
   .benefit a:hover { background: var(--color-accent); }
-  .home svg { transition: translate 350ms var(--ease-vendora); }
-  .home:hover svg { translate: -4px 0; }
-  .signup:hover svg { animation: arrow 530ms ease-in-out; }
+  .home svg:first-of-type { transition: translate 350ms var(--ease-vendora); }
+  .home:hover svg:first-of-type { translate: -4px 0; }
 }
 
+@keyframes borderIn { from { stroke-dashoffset: 102; } }
 @keyframes unfold { from { opacity: 0; transform: scale(.9,.68) translateY(6px); } }
 @keyframes ink { from { stroke-dashoffset: 1; } }
-@keyframes ripple { from { scale: .85; opacity: 1; } to { scale: 1.48; opacity: 0; } }
-@keyframes shutter { 40% { scale: .15; } 75% { scale: 1.15; } }
-@keyframes conversation { 15%, 85% { opacity: 1; } }
-@keyframes bounce { 50% { translate: 0 -2px; } }
-@keyframes bell { 20% { rotate: -18deg; } 40% { rotate: 14deg; } 60% { rotate: -8deg; } 80% { rotate: 4deg; } }
-@keyframes chart {
-  from { stroke-dashoffset: 15; scale: 1 .6; }
-  70% { stroke-dashoffset: 0; scale: 1 1.08; }
-}
-@keyframes sync { from { rotate: -180deg; } 74% { rotate: 6deg; } }
-@keyframes detail { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes ripple { from { scale: .85; opacity: 1; } to { scale: 1.55; opacity: 0; } }
 @keyframes connect { from { scale: 1 0; } }
-@keyframes pin { from { opacity: 0; scale: .48; } 70% { scale: 1.08; } }
-@keyframes answer { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes draw { from { scale: 0 1; } }
+@keyframes bend { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes pin { from { opacity: 0; scale: .3; } 30% { opacity: 1; } }
+@keyframes offer { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes unfoldRight {
+  0% { opacity: 0; transform: perspective(700px) rotateY(-78deg); animation-timing-function: cubic-bezier(.3, .3, .25, 1); }
+  25% { opacity: 1; }
+  62% { transform: perspective(700px) rotateY(7deg); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(700px) rotateY(0deg); }
+}
+@keyframes unfoldDown {
+  0% { opacity: 0; transform: perspective(700px) rotateX(78deg); animation-timing-function: cubic-bezier(.3, .3, .25, 1); }
+  25% { opacity: 1; }
+  62% { transform: perspective(700px) rotateX(-9deg); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(700px) rotateX(0deg); }
+}
 @keyframes tick { from { stroke-dashoffset: 24; } }
-@keyframes arrow { 40% { translate: 5px 0; opacity: 0; } 41% { translate: -5px 0; opacity: 0; } }

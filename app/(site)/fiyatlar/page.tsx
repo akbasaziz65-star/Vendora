@@ -5,9 +5,9 @@ import styles from "@/components/product-pages/pricing/Pricing.module.css";
 import { PricingPlans } from "@/components/product-pages/pricing/PricingPlans";
 import { paymentFaq } from "@/components/product-pages/pricing/paymentFaq";
 import { FAQSection } from "@/components/product-pages/shared/FAQSection";
-import { MarketingPageShell } from "@/components/product-pages/shared/MarketingPageShell";
 import { PageCTA } from "@/components/product-pages/shared/PageCTA";
 import { PageHeading } from "@/components/product-pages/shared/PageHeading";
+import { PageMain } from "@/components/product-pages/shared/PageMain";
 
 export const metadata: Metadata = {
   title: "Fiyatlar — Vendora",
@@ -17,44 +17,34 @@ export const metadata: Metadata = {
 
 export default function PricingPage() {
   return (
-    <MarketingPageShell>
+    <PageMain>
       <div className="container-page pt-7 pb-section lg:pt-12">
         <PageHeading
           align="center"
           eyebrow="Fiyatlar"
-          title={
-            <span className={styles.headline}>
-              Satışın büyüdükçe <em>büyüyen paket.</em>
-            </span>
-          }
+          title="Satışın büyüdükçe"
+          accent="büyüyen paket."
+          accentClassName={styles.emphasis}
           lead="Ücretsiz başla. Ajanın senin için yazdığı ilan ve cevap sayısı arttıkça paketini yükselt."
         />
         <PricingPlans />
       </div>
       <PlanComparison />
-      <div className={styles.faq}>
-        <FAQSection
-          id="payment-faq-title"
-          title={
-            <>
-              Ödeme <em className={styles.emphasis}>hakkında.</em>
-            </>
-          }
-          items={paymentFaq}
-        />
-      </div>
+      <FAQSection
+        id="payment-faq-title"
+        title="Ödeme"
+        accent="hakkında."
+        items={paymentFaq}
+      />
       <PageCTA
         id="pricing-cta-title"
         tone="dark"
-        title={
-          <>
-            Önce dene, <em className={styles.emphasis}>sonra karar ver.</em>
-          </>
-        }
+        title="Önce dene,"
+        accent="sonra karar ver."
         text="Ücretsiz pakette kart bilgisi istenmez."
       >
         <PlanLink variant="onDark" />
       </PageCTA>
-    </MarketingPageShell>
+    </PageMain>
   );
 }

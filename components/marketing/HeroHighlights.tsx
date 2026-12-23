@@ -53,7 +53,7 @@ function HighlightCard({
 }) {
   return (
     <li className={className}>
-      <Card variant="elevated" padding="sm" className={`${styles.highlight} h-full animate-fade-up`}>
+      <Card variant="elevated" padding="sm" className={`${styles.highlight} h-full`}>
         {media}
         <p className="mt-5 leading-snug font-medium">{title}</p>
         <p className="mt-2 text-xs text-muted">{text}</p>

@@ -20,23 +20,6 @@ function Icon(props: ComponentPropsWithRef<"svg">) {
   );
 }
 
-export function BellIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 1h-15zM10.5 21.5h3" />
-    </Icon>
-  );
-}
-
-export function SyncIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M4 4v5h5M4.6 9A8 8 0 0 1 20 11" />
-      <path d="M20 20v-5h-5M19.4 15A8 8 0 0 1 4 13" />
-    </Icon>
-  );
-}
-
 export function BoltIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -61,10 +44,12 @@ export function SparkIcon(props: IconProps) {
   );
 }
 
+/** Two parts, so the shackle can close on its own. */
 export function LockIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3" />
+      <path d="M5 11h14v10H5z" />
+      <path data-shackle="" d="M8 11V8a4 4 0 0 1 8 0v3" />
     </Icon>
   );
 }
@@ -80,7 +65,7 @@ export function PencilIcon(props: IconProps) {
 export function ShieldIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="m12 3 8 3v6c0 5-3.6 8-8 9.5C7.6 20 4 17 4 12V6z" />
+      <path pathLength={1} d="m12 3 8 3v6c0 5-3.6 8-8 9.5C7.6 20 4 17 4 12V6z" />
     </Icon>
   );
 }

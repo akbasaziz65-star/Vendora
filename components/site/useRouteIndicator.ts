@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
-import { slideIndicator } from "@/components/ui/SlidingIndicator";
+import { showIndicator, slideIndicator } from "@/components/ui/SlidingIndicator";
 
 /**
  * Slides the indicator from the link of the last page to that of the new one.
- * Put the returned ref on the list of links. It only moves when the list
- * outlives the route change (shared layout) and both pages are in it.
+ * Coming from a page that is not in the list it opens in its place. Put the
+ * returned ref on the list of links. It only moves when the list outlives the
+ * route change (shared layout).
  */
 export function useRouteIndicator(pathname: string) {
   const list = useRef<HTMLUListElement>(null);
@@ -19,6 +20,8 @@ export function useRouteIndicator(pathname: string) {
     const from = links.find((link) => link.getAttribute("href") === last);
     const to = links.find((link) => link.getAttribute("href") === pathname);
     if (from && to) slideIndicator(from, to);
+    // Under the pointer the link is dark already, see liquidLens.ts.
+    else if (to && !to.matches(":hover")) showIndicator(to);
   }, [pathname]);
 
   return list;

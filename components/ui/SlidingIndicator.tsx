@@ -68,6 +68,21 @@ export function slideIndicator(from: HTMLElement, to: HTMLElement) {
   );
 }
 
+/** Opens the indicator in its place, when there is none to come from. */
+export function showIndicator(to: HTMLElement) {
+  const target = to.querySelector<HTMLElement>("[data-indicator]");
+  // 0s when reduced motion is on.
+  if (!target || !parseFloat(getComputedStyle(target).transitionDuration)) return;
+  target.animate(
+    [
+      { opacity: 0, scale: ".5 .7", easing: "cubic-bezier(.3, .6, .3, 1)" },
+      { opacity: 1, scale: "1.04 1.03", offset: 0.6, easing: "ease-in-out" },
+      { opacity: 1, scale: "1" },
+    ],
+    { duration: 420 },
+  );
+}
+
 function capRects(indicator: HTMLElement) {
   return {
     left: indicator.children[0].getBoundingClientRect(),

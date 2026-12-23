@@ -7,6 +7,7 @@ import { CrossIcon } from "../shared/icons";
 import { enterDelay } from "../shared/enterDelay";
 import { SectionHeading } from "../shared/SectionHeading";
 import styles from "./Pricing.module.css";
+import { TableLight } from "./TableLight";
 import { features, formatLimit, plans } from "./pricingData";
 import type { FeatureValue } from "./pricingData";
 
@@ -20,17 +21,17 @@ export function PlanComparison() {
         <SectionHeading
           id="comparison-title"
           eyebrow="Karşılaştır"
-          title={
-            <>
-              Paketler <em className={styles.emphasis}>yan yana.</em>
-            </>
-          }
+          title="Paketler"
+          accent="yan yana."
         />
         {/* `clip` rounds the corners and, unlike `hidden`, keeps the sticky
             plan names working on phones. */}
         <Reveal
           delay={50}
-          className="mt-10 animate-fade-up overflow-clip rounded-lg bg-card lg:mt-12"
+          className={cx(
+            styles.board,
+            "relative mt-10 overflow-clip rounded-lg bg-card lg:mt-12",
+          )}
         >
           <table
             role="table"
@@ -107,6 +108,7 @@ export function PlanComparison() {
               ))}
             </tbody>
           </table>
+          <TableLight />
         </Reveal>
       </div>
     </section>
@@ -120,14 +122,16 @@ function Value({ value }: { value: FeatureValue }): ReactNode {
   switch (value) {
     case true:
       return (
-        <State icon={<CheckIcon className="size-4 text-success-ink" />}>
+        <State
+          icon={<CheckIcon className={cx(styles.drawn, "size-4 text-success-ink")} />}
+        >
           Var
         </State>
       );
     case false:
       return (
         <State
-          icon={<CrossIcon className="size-4" />}
+          icon={<CrossIcon className={cx(styles.drawn, "size-4")} />}
           className="font-normal text-body"
         >
           Yok

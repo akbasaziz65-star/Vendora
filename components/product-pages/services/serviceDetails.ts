@@ -1,17 +1,8 @@
-import type { ComponentType } from "react";
-import {
-  BarsIcon,
-  CameraIcon,
-  ChatIcon,
-} from "@/components/marketing/icons";
-import type { IconProps } from "@/components/marketing/icons";
 import type { IconBoxTone } from "../shared/IconBox";
-import { BellIcon, SyncIcon } from "../shared/icons";
 
 export type ServiceDetails = {
-  icon: ComponentType<IconProps>;
   tone: IconBoxTone;
-  /** Small move of the icon, see Services.module.css. */
+  /** Chooses the icon with its gesture (ServiceIcon) and the scene (scenes/). */
   motion: "focus" | "nudge" | "ring" | "grow" | "turn";
   steps: readonly string[];
   comparison: readonly { classic: string; vendora: string }[];
@@ -25,7 +16,6 @@ export type ServiceDetails = {
  */
 export const serviceDetails: Partial<Record<string, ServiceDetails>> = {
   "product-listing": {
-    icon: CameraIcon,
     tone: "accent",
     motion: "focus",
     steps: [
@@ -49,7 +39,6 @@ export const serviceDetails: Partial<Record<string, ServiceDetails>> = {
     ],
   },
   "customer-questions": {
-    icon: ChatIcon,
     tone: "dark",
     motion: "nudge",
     steps: [
@@ -73,7 +62,6 @@ export const serviceDetails: Partial<Record<string, ServiceDetails>> = {
     ],
   },
   "stock-price-alerts": {
-    icon: BellIcon,
     tone: "success",
     motion: "ring",
     steps: [
@@ -97,7 +85,6 @@ export const serviceDetails: Partial<Record<string, ServiceDetails>> = {
     ],
   },
   "weekly-summary": {
-    icon: BarsIcon,
     tone: "warning",
     motion: "grow",
     steps: [
@@ -121,7 +108,6 @@ export const serviceDetails: Partial<Record<string, ServiceDetails>> = {
     ],
   },
   "stock-sync": {
-    icon: SyncIcon,
     tone: "neutral",
     motion: "turn",
     steps: [

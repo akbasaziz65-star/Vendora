@@ -204,10 +204,14 @@
 
 .highlightLeft {
   --enter-delay: 350ms;
+  --swing: 58deg;
+  --hinge: 0%;
 }
 
 .highlightRight {
-  --enter-delay: 400ms;
+  --enter-delay: 460ms;
+  --swing: -58deg;
+  --hinge: 100%;
 }
 
 /* A soft spring: 5% past the end, then back. */
@@ -348,6 +352,21 @@
   isolation: isolate;
   position: relative;
   transition: scale 700ms var(--ease-vendora);
+}
+
+/* They open like the covers of a book, each from its outer edge. */
+@media (prefers-reduced-motion: no-preference) {
+  .highlight {
+    transform-origin: var(--hinge) 50%;
+    animation: cover 980ms var(--enter-delay) backwards;
+  }
+}
+@keyframes cover {
+  0% { opacity: 0; transform: perspective(900px) rotateY(var(--swing)); animation-timing-function: cubic-bezier(.3, .35, .35, 1); }
+  22% { opacity: 1; }
+  50% { transform: perspective(900px) rotateY(calc(var(--swing) * -.17)); animation-timing-function: ease-in-out; }
+  76% { transform: perspective(900px) rotateY(calc(var(--swing) * .06)); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(900px) rotateY(0deg); }
 }
 
 .highlight::before,
@@ -650,13 +669,15 @@
    bars 2000 · idle once each card has landed.
    Keep the server's static composition when scripting or motion is off. */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .stage[data-phase="waiting"] {
+  .stage[data-phase="waiting"],
+  .stage[data-phase="waiting"] ~ .notes {
     opacity: 0;
     /* Leave a visible fallback if hydration fails entirely. */
     animation: present 300ms ease 3s forwards;
   }
 
-  .stage[data-observed][data-phase="waiting"] {
+  .stage[data-observed][data-phase="waiting"],
+  .stage[data-observed][data-phase="waiting"] ~ .notes {
     animation: none;
   }
 
@@ -753,10 +774,23 @@
     animation-play-state: running, paused;
   }
 
-  .notes span[aria-hidden] {
+  /* The corner notes follow the stage: a line is drawn and the text is
+     written behind it, first on the left and then on the right. */
+  .notes p + p {
+    --wait: 420ms;
+  }
+
+  .stage[data-phase="playing"] ~ .notes span[aria-hidden] {
     transform-origin: left;
-    animation: spread var(--transition-duration-slow) var(--ease-vendora)
-      450ms backwards;
+    animation: draw 520ms cubic-bezier(.5, 0, .2, 1) calc(1700ms + var(--wait, 0ms)) backwards;
+  }
+
+  /* Inline like .written, so one edge writes both lines in turn. */
+  .stage[data-phase="playing"] ~ .notes .note {
+    background: linear-gradient(90deg, var(--color-body) 46%, transparent 54%) 0 0 / 220% 100% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: note 950ms cubic-bezier(.4, .2, .5, 1) calc(1960ms + var(--wait, 0ms)) backwards;
   }
 }
 
@@ -806,11 +840,16 @@
   35% { opacity: 0.7; }
 }
 
-@keyframes spread {
+@keyframes draw {
+  from { transform: scaleX(0); }
+}
+
+@keyframes note {
   from {
-    opacity: 0;
-    transform: scaleX(0.8);
+    color: transparent;
+    background-position: 100% 0;
   }
+  99% { color: transparent; }
 }
 
 /* The item ends in its own skew, the last value is left to the element. The

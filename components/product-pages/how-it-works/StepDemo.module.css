@@ -1,16 +1,45 @@
 /* ----------------------------------------------------------------- Steps
-   One dark surface slides behind the steps. All steps are equally tall, so
-   its place follows from the step number and nothing has to be measured. */
+   One dark surface slides behind the steps. All steps are equally tall, so its
+   place follows from the step number. useStepIndicator.ts stretches it on the
+   way; the transition below only serves until that code runs. */
 
 .steps {
   --gap: 0.75rem;
   gap: var(--gap);
 }
 
+.steps, .stage, .controls {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+}
+
 .indicator {
   height: calc((100% - var(--gap) * (var(--count) - 1)) / var(--count));
   transform: translateY(calc((100% + var(--gap)) * var(--step)));
   transition: transform 420ms var(--ease-vendora);
+}
+
+/* First visit: the steps slide in along the way the reader will take. The
+   surface moves by `transform`, so its entrance uses the other properties. */
+@media (prefers-reduced-motion: no-preference) {
+  .steps [role="tab"] { animation: step-in 640ms var(--spring) 130ms backwards; }
+  .steps [role="tab"]:nth-child(3) { animation-delay: 215ms; }
+  .steps [role="tab"]:nth-child(4) { animation-delay: 300ms; }
+  .indicator { animation: surface-in 520ms var(--ease-vendora) 190ms backwards; }
+  .stage {
+    transform-origin: 50% 0;
+    animation: tip 900ms var(--enter-delay) backwards;
+  }
+}
+@keyframes step-in {
+  from { opacity: 0; transform: translateX(-26px) rotate(-1.5deg); }
+  30% { opacity: 1; }
+}
+@keyframes surface-in { from { opacity: 0; scale: .94 .8; } }
+@keyframes tip {
+  0% { opacity: 0; transform: perspective(1400px) translateY(28px) rotateX(-16deg); animation-timing-function: cubic-bezier(.3, .45, .3, 1); }
+  24% { opacity: 1; }
+  58% { transform: perspective(1400px) translateY(-2px) rotateX(2.4deg); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(1400px) translateY(0) rotateX(0deg); }
 }
 
 .badge { position: relative; }
@@ -23,13 +52,13 @@
   opacity: 0;
 }
 .steps [aria-selected="true"] [aria-hidden="true"] > .badge::before {
-  animation: echo 450ms ease-out 160ms;
+  animation: echo 520ms ease-out 200ms;
 }
 .steps [aria-selected="true"] [aria-hidden="true"] > .badge {
-  animation: pop 420ms var(--ease-vendora) 90ms backwards;
+  animation: pop 560ms var(--spring) 90ms backwards;
 }
-.digit { animation: count 300ms var(--ease-vendora); }
-.controls button svg { transition: transform 300ms var(--ease-vendora); }
+.digit { animation: count 420ms var(--spring); }
+.controls button svg { transition: transform 420ms var(--spring); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .controls button:first-child:hover:not([aria-disabled="true"]) svg { transform: translateX(-3px); }
   .controls button:nth-child(2):hover:not([aria-disabled="true"]) svg { transform: translateX(3px); }
@@ -58,7 +87,7 @@
 }
 
 .preview:has(~ [data-active]) { --entry: -12px; }
-.preview[data-scene="store"] { --pace: 105ms; }
+.preview[data-scene="store"] { --pace: 120ms; }
 .preview[data-scene="photo"] { --pace: 80ms; }
 .preview[data-scene="review"] { --pace: 75ms; }
 
@@ -115,59 +144,104 @@
     transition: none;
   }
 }
+/* motion.css holds back elements only. These would otherwise play unseen. */
+.stage[data-reveal="waiting"] .preview *::before,
+.stage[data-reveal="waiting"] .preview *::after { animation: none !important; }
 .preview:focus-visible, .preview:focus-visible [data-row] { transition: none; }
 
-.flight {
+/* ------------------------------------------------- The product on its way
+   cupFlight.ts moves the copy and its shadow. While it does, both drawings in
+   the previews are hidden, so there is always exactly one cup. */
+
+.flight, .flightShadow {
   position: absolute;
   top: 0;
   left: 0;
-  width: 10rem;
   z-index: 1;
   visibility: hidden;
   pointer-events: none;
+}
+.flight {
+  width: 10rem;
   transform-origin: top left;
 }
-.stage [data-transfer] .flight { visibility: visible; }
+.flight svg { transform-origin: 45.6% 87.1%; /* the foot of the cup */ }
+.flight ellipse:first-child { visibility: hidden; /* it has a shadow of its own */ }
+.flight [data-steam] { transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* As large as the shadow in the drawing and, multiplied with the picture under
+   it, of the same color. */
+.flightShadow {
+  width: 7rem;
+  height: 0.75rem;
+  margin: -0.375rem 0 0 -3.5rem;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  mix-blend-mode: multiply;
+}
+.stage [data-transfer] :is(.flight, .flightShadow) { visibility: visible; }
 .stage [data-transfer] [data-cup] { opacity: 0; }
 
-/* Store initials settle first, then only connected stores receive a tick. */
+/* ---------------------------------------------------------- Step 1: stores
+   --sent is the moment in which the question leaves. It arrives 460ms later,
+   the tick lands on it, and the answer runs back to the letter. */
+
+.preview [data-store] { --sent: calc(var(--delay) + 260ms); }
+
 .preview [data-bridge] {
   position: relative;
   border-top: 1px dashed var(--color-line);
 }
-.preview [data-connected] [data-bridge] { border-top-style: solid; }
-.preview [data-bridge] span {
+.preview [data-wire] {
   position: absolute;
-  inset: -1px 0 auto;
+  inset: -1.5px 0 auto;
   height: 2px;
-  transform-origin: left;
+  border-radius: 1px;
   background: var(--color-accent);
+  transform-origin: left;
+}
+/* As wide as the bridge, with the dot at its left end. Moved by its own width
+   the dot is exactly at the other end, whatever the width is. */
+.preview [data-signal] {
+  position: absolute;
+  inset: -4.5px 0 auto;
+  height: 8px;
   opacity: 0;
 }
-.preview [data-bridge] span::after {
+.preview [data-signal]::before {
   content: "";
   position: absolute;
-  top: -2px;
-  right: 0;
-  width: 6px;
-  height: 6px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: inherit;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-ground);
 }
-.preview[data-active] [data-bridge] span {
-  animation: link 380ms var(--ease-vendora) calc(var(--delay) + 100ms);
+.preview [data-signal="back"]::before { background: var(--color-success-ink); }
+.preview [data-store]:not([data-connected]) [data-signal]::before { background: var(--color-decor); }
+
+.preview[data-active] [data-letter] {
+  animation: stamp 620ms var(--spring) calc(var(--delay) + 40ms) backwards;
 }
-@keyframes link {
-  from { opacity: 0; transform: scaleX(.05); }
-  30%, 70% { opacity: 1; }
-  to { opacity: 0; transform: scaleX(1); }
+.preview[data-active] [data-wire] {
+  animation: draw 460ms cubic-bezier(.5, .05, .3, 1) var(--sent) backwards;
 }
-.preview[data-active][data-scene="store"] li > span {
-  animation: stamp 410ms var(--ease-vendora) calc(var(--delay) + 50ms) backwards;
+.preview[data-active] [data-signal="out"] {
+  animation: send 460ms cubic-bezier(.5, .05, .3, 1) var(--sent);
+}
+.preview[data-active] [data-store]:not([data-connected]) [data-signal="out"] {
+  animation: lose 980ms var(--sent);
+}
+.preview[data-active] [data-signal="back"] {
+  animation: reply 400ms cubic-bezier(.4, .05, .3, 1) calc(var(--sent) + 640ms);
+}
+.preview[data-active] [data-connected] [data-state] {
+  animation: confirm 620ms var(--spring) calc(var(--sent) + 430ms) backwards;
 }
 .preview[data-active] [data-connected] [data-settle] {
   position: relative;
-  animation: pop 400ms var(--ease-vendora) calc(var(--delay) + 290ms) backwards;
+  animation: tick 520ms calc(var(--sent) + 450ms) backwards;
 }
 .preview[data-active] [data-connected] [data-settle]::before {
   content: "";
@@ -176,105 +250,316 @@
   border-radius: 50%;
   background: currentColor;
   opacity: 0;
-  animation: ping 450ms ease-out calc(var(--delay) + 350ms);
+  animation: ping 560ms ease-out calc(var(--sent) + 600ms);
+}
+/* The answer is home. */
+.preview[data-active] [data-connected] [data-letter] > span {
+  animation: receive 460ms ease-in-out calc(var(--sent) + 1010ms);
+}
+/* Narrow phones have no line between letter and state, so nothing is sent. */
+@media (width < 32rem) {
+  .preview [data-store] { --sent: calc(var(--delay) - 140ms); }
 }
 
-/* Hide the decorative layer by default, including with reduced motion. */
-.preview [data-scan] {
+/* ----------------------------------------------------------- Step 2: photo
+   0.12s the finder and the two halves of the drawing hunt together, 0.79s they
+   are sharp and the corners lock, --scan-start one line passes. What follows
+   hangs on --found, the share of the scan after which the line reaches a
+   feature: the point on the cup, then the words of the field it leads to. */
+
+.preview[data-scene="photo"] {
+  --scan-start: 880ms;
+  --scan-time: 900ms;
+}
+.stage [data-return-photo] .preview[data-scene="photo"] {
+  --scan-start: 420ms;
+  --scan-time: 360ms;
+}
+
+.preview :is([data-scan], [data-sketch], [data-ghost], [data-beam]) {
   position: absolute;
   inset: 0;
-  overflow: clip;
   pointer-events: none;
 }
-.preview [data-shutter] {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  background: var(--color-accent-soft);
-  transform: translateY(100%);
-}
-.preview [data-outline] :is(ellipse, path) {
+.preview :is([data-ghost], [data-beam], [data-point]) { opacity: 0; }
+
+.preview [data-sketch] { background: var(--color-accent-soft); }
+.preview [data-sketch] :is(ellipse, path) {
   stroke: var(--color-info-ink);
   stroke-width: 1.4px;
   fill: var(--color-accent-soft);
 }
-.preview [data-outline] ellipse:first-child { stroke-dasharray: 3 4; }
-.preview [data-shutter]::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: var(--color-accent);
-  box-shadow: 0 2px 6px var(--color-accent);
+.preview [data-sketch] ellipse:first-child { stroke-dasharray: 3 4; }
+.preview [data-ghost] { --side: 1; }
+.preview [data-ghost] + [data-ghost] { --side: -1; }
+.preview [data-ghost] :is(ellipse, path) {
+  stroke: var(--color-accent);
+  stroke-width: 2px;
+  fill: none;
 }
-.stage :is([data-transfer], [data-return-photo]) [data-scan] { visibility: hidden; }
-.preview[data-active] [data-shutter] { animation: scan 450ms ease-in-out 440ms backwards; }
-.preview[data-active] [data-outline] { animation: counter 450ms ease-in-out 440ms backwards; }
-.preview[data-active] [data-viewfinder] { animation: frame 450ms var(--ease-vendora) 220ms backwards; }
-.preview[data-active] [data-cup] [data-steam] { animation: steam 450ms ease-out 500ms; }
-.preview[data-active][data-scene="photo"] [data-settle] svg {
-  animation: sparkle 450ms var(--ease-vendora) 420ms backwards;
-}
-.preview[data-active] [data-keywords] li {
-  animation: pop 380ms var(--ease-vendora) 830ms backwards;
-}
-.preview[data-active] [data-keywords] li:nth-child(2) { animation-delay: 890ms; }
-.preview[data-active] [data-keywords] li:nth-child(3) { animation-delay: 950ms; }
 
-/* The seller's edit and the approval stop remain distinct from publication. */
-.preview[data-active] ins {
-  animation: note 430ms var(--ease-vendora) 400ms backwards;
-}
-.preview[data-active] [data-edited] svg {
-  animation: edit 450ms ease-in-out 470ms;
-}
-@keyframes edit {
-  20% { transform: translate(-3px, 1px) rotate(-12deg); }
-  45% { transform: translate(0, -2px) rotate(5deg); }
-  70% { transform: translate(3px, 1px) rotate(-10deg); }
-}
-.preview[data-active] [data-decision] li { --arrival: 510ms; }
-.preview[data-active] [data-decision] li:nth-child(2) { --arrival: 680ms; }
-.preview[data-active] [data-decision] li:last-child { --arrival: 850ms; }
-.preview[data-active] [data-connector] {
-  transform-origin: left;
-  animation: connect 300ms var(--ease-vendora) calc(var(--arrival) - 100ms) backwards;
-}
-.preview[data-active] [data-stop] {
-  position: relative;
-  animation: pop 360ms var(--ease-vendora) var(--arrival) backwards;
-}
-.preview[data-active] li:nth-child(2) [data-stop]::before {
+/* The sketch ends where the line begins. All three are cut by the same
+   property on the same clock, so color and line cannot drift apart. At rest
+   everything is cut away and only the photo is left. */
+.preview [data-beam] { inset-inline: -9%; }
+.preview [data-beam]::before,
+.preview [data-beam]::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  border: 1px solid var(--color-accent);
-  opacity: 0;
-  animation: echo 450ms ease-out 880ms;
+}
+.preview [data-beam]::before { background: var(--color-info-ink); }
+.preview [data-beam]::after { background: var(--color-accent); opacity: .26; }
+.preview [data-sketch],
+.preview [data-beam]::before,
+.preview [data-beam]::after { clip-path: inset(100% 0 0); }
+
+.preview [data-point] {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--color-card);
+  border-radius: 50%;
+  background: var(--color-info-ink);
+}
+.preview [data-point]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1.5px solid var(--color-card);
+  border-radius: 50%;
 }
 
-@keyframes count { from { opacity: 0; transform: translateY(6px); } }
-@keyframes pop {
-  from { opacity: 0; transform: scale(.78); }
-  70% { transform: scale(1.06); }
+.preview[data-active] [data-viewfinder] { animation: hunt 760ms 120ms backwards; }
+.preview[data-active] [data-viewfinder] > span { animation: lock 480ms var(--spring) 780ms; }
+.preview[data-active] [data-ghost] { animation: focus 760ms 120ms; }
+.preview[data-active] [data-sketch] {
+  animation: uncover var(--scan-time) linear var(--scan-start) backwards;
 }
+.preview[data-active] [data-sketch] svg { animation: sharpen 700ms ease-in 120ms backwards; }
+.preview[data-active] [data-beam] { animation: light var(--scan-time) linear var(--scan-start); }
+.preview[data-active] [data-beam]::before {
+  animation: line var(--scan-time) linear var(--scan-start);
+}
+.preview[data-active] [data-beam]::after {
+  animation: band var(--scan-time) linear var(--scan-start);
+}
+.preview[data-active] [data-point] {
+  animation: spot 1150ms calc(var(--scan-start) + var(--scan-time) * var(--found));
+}
+.preview[data-active] [data-point]::after {
+  animation: ping 620ms ease-out calc(var(--scan-start) + var(--scan-time) * var(--found)) both;
+}
+/* The finished photo comes alive. */
+.preview[data-active][data-scene="photo"] [data-cup] [data-steam] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: steam 900ms ease-out calc(var(--scan-start) + var(--scan-time) - 60ms) backwards;
+}
+.preview[data-active] figcaption [data-settle] { animation: click 460ms ease-in-out 740ms; }
+.preview[data-active][data-scene="photo"] [data-settle] svg {
+  animation: think calc(var(--scan-time) + 300ms) cubic-bezier(.45, .05, .3, 1) var(--scan-start);
+}
+
+/* A product that has just flown in is already in color. */
+.stage :is([data-transfer], [data-return-photo]) [data-scan] *,
+.stage :is([data-transfer], [data-return-photo]) [data-scan] *::before,
+.stage :is([data-transfer], [data-return-photo]) [data-scan] *::after,
+.stage :is([data-transfer], [data-return-photo]) [data-cup] [data-steam] {
+  animation: none !important;
+}
+
+/* A bar of light sets every word: it covers the place first and leaves the
+   word behind when it moves on. */
+.preview [data-word] {
+  position: relative;
+  display: inline-block;
+}
+.preview [data-written] {
+  --at: calc(var(--scan-start) + var(--scan-time) * var(--found) + 170ms);
+}
+.preview [data-written] [data-word]::before {
+  content: "";
+  position: absolute;
+  inset: .16em -.14em .12em;
+  background: var(--color-info);
+  clip-path: inset(0 0 0 100%);
+}
+.preview dl > :first-child [data-written] [data-word]::before { background: var(--color-accent); }
+.preview[data-active] [data-written] [data-word] {
+  animation: conceal 170ms step-end calc(var(--at) + var(--word) * 36ms) backwards;
+}
+.preview[data-active] [data-written] [data-word]::before {
+  animation: wipe 360ms cubic-bezier(.45, .05, .3, 1) calc(var(--at) + var(--word) * 36ms);
+}
+
+/* Keywords are tags: they open from their left end and swing on it. */
+.preview [data-keywords] li { transform-origin: 14px 0; }
+.preview[data-active] [data-keywords] li {
+  animation: tag 1100ms ease-in-out
+    calc(var(--scan-start) + var(--scan-time) + 160ms + var(--tag) * 110ms) backwards;
+}
+
+/* ---------------------------------------------------------- Step 3: review
+   pencilMotion.ts writes the note. The bead on the decision bar waits for it,
+   runs to "Karar sende" and stays there: nothing is published. */
+
+.preview[data-active] [data-note] { animation: ground 420ms ease-out 1180ms backwards; }
+
+.preview [data-decision] { --told: 2650ms; }
+.preview[data-active] [data-decision] li { --arrival: 510ms; }
+.preview[data-active] [data-decision] li:nth-child(2) { --arrival: 640ms; }
+.preview[data-active] [data-decision] li:last-child { --arrival: 770ms; }
+
+.preview [data-connector="open"] { transform-origin: left; }
+.preview [data-fill] {
+  position: absolute;
+  inset: -0.5px 0;
+  background: var(--color-accent);
+  transform-origin: left;
+}
+/* Same idea as [data-signal]: full width, the bead at its left end. */
+.preview [data-bead] {
+  position: absolute;
+  inset: -3.5px 0 auto;
+  height: 8px;
+  opacity: 0;
+}
+.preview [data-bead]::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.preview[data-active] [data-fill] {
+  animation: draw 560ms cubic-bezier(.5, .05, .3, 1) var(--told) backwards;
+}
+.preview[data-active] [data-bead] {
+  animation: hand-over 620ms cubic-bezier(.5, .05, .3, 1) var(--told);
+}
+.preview[data-active] [data-connector="open"] {
+  animation: draw 420ms var(--ease-vendora) var(--arrival) backwards;
+}
+
+.preview [data-stop] { position: relative; }
+.preview[data-active] [data-stop] { animation: pop 560ms var(--spring) var(--arrival) backwards; }
+.preview [data-decision] li:nth-child(2) [data-stop]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--color-accent);
+  border-radius: inherit;
+  opacity: 0;
+}
+/* It is the seller's turn: two calm rings, then it waits. */
+.preview[data-active] [data-decision] li:nth-child(2) [data-stop]::before {
+  animation: echo 900ms ease-out calc(var(--told) + 520ms) 2;
+}
+.preview[data-active] [data-decision] li:nth-child(2) [data-stop] svg {
+  animation: nod 560ms ease-in-out calc(var(--told) + 500ms);
+}
+.preview [data-decision] [data-shackle] { transform-box: fill-box; transform-origin: 100% 100%; }
+.preview[data-active] [data-decision] [data-shackle] {
+  animation: shut 620ms calc(var(--told) + 420ms) backwards;
+}
+.preview[data-active] [data-decision] li:last-child [data-stop] svg {
+  animation: click 360ms ease-in-out calc(var(--told) + 700ms);
+}
+
+/* -------------------------------------------------------------- Keyframes */
+
+@keyframes count { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.5); } 30% { opacity: 1; } }
 @keyframes stamp {
-  from { opacity: 0; transform: translateX(-8px) rotate(-8deg) scale(.85); }
-  68% { transform: rotate(3deg); }
+  from { opacity: 0; transform: translateX(-10px) rotate(-14deg) scale(.7); }
+  30% { opacity: 1; }
 }
-@keyframes echo { from { opacity: 1; transform: scale(.92); } to { opacity: 0; transform: scale(1.42); } }
-@keyframes ping { from { opacity: .3; transform: scale(.6); } to { opacity: 0; transform: scale(1.7); } }
-@keyframes frame {
-  from { opacity: 0; transform: scale(1.08); }
-  65% { transform: scale(.94); }
+@keyframes echo { from { opacity: 1; transform: scale(.92); } to { opacity: 0; transform: scale(1.5); } }
+@keyframes ping { from { opacity: .45; transform: scale(.6); } to { opacity: 0; transform: scale(1.9); } }
+@keyframes draw { from { transform: scaleX(0); } }
+
+/* Stores */
+@keyframes send { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(100%); } }
+@keyframes reply { from { opacity: 1; transform: translateX(100%); } to { opacity: 1; transform: none; } }
+/* Slows down, finds nobody and drops. */
+@keyframes lose {
+  0% { opacity: 1; transform: translate(0, 0); animation-timing-function: cubic-bezier(.4, .1, .3, 1); }
+  52% { opacity: 1; transform: translate(54%, 0); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  100% { opacity: 0; transform: translate(56%, 12px); }
 }
-@keyframes scan { from { transform: translateY(0); } to { transform: translateY(100%); } }
-@keyframes counter { from { transform: translateY(0); } to { transform: translateY(-100%); } }
-@keyframes steam { from { opacity: 0; transform: translateY(5px); } }
-@keyframes sparkle { from { transform: rotate(-100deg) scale(.65); } }
-@keyframes note { from { opacity: .15; } }
-@keyframes connect { from { transform: scaleX(0); } }
+@keyframes confirm { from { opacity: .4; transform: scale(.92); } }
+@keyframes tick {
+  0% { opacity: 0; transform: scale(2.1) rotate(-18deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  42% { opacity: 1; transform: scale(.84) rotate(0); animation-timing-function: ease-out; }
+  72% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes receive { 34% { transform: scale(1.07, .91); } 68% { transform: scale(.98, 1.04); } }
+
+/* Photo. Finder and halves share their rhythm: too far, back, sharp. */
+@keyframes hunt {
+  0% { opacity: 0; transform: scale(1.18); animation-timing-function: ease-out; }
+  45% { opacity: 1; transform: scale(.92); animation-timing-function: ease-in-out; }
+  70% { transform: scale(1.03); animation-timing-function: ease-in-out; }
+  88%, 100% { transform: scale(1); }
+}
+@keyframes focus {
+  0% { opacity: 0; transform: translateX(calc(var(--side) * 13px)); animation-timing-function: ease-out; }
+  12% { opacity: .85; }
+  45% { transform: translateX(calc(var(--side) * -5px)); animation-timing-function: ease-in-out; }
+  70% { transform: translateX(calc(var(--side) * 2px)); animation-timing-function: ease-in-out; }
+  88% { opacity: .85; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(0); }
+}
+@keyframes sharpen { from { opacity: 0; } }
+@keyframes lock { from { border-color: var(--color-accent); scale: 1.4; } }
+@keyframes light { 0%, 100% { opacity: 0; } 4%, 97% { opacity: 1; } }
+@keyframes uncover { from { clip-path: inset(0 0 0); } to { clip-path: inset(100% 0 0); } }
+@keyframes line { from { clip-path: inset(0 0 calc(100% - 2px)); } to { clip-path: inset(100% 0 -2px); } }
+@keyframes band { from { clip-path: inset(0 4% 80%); } to { clip-path: inset(100% 4% -20%); } }
+@keyframes spot {
+  0% { opacity: 0; transform: scale(.2); animation-timing-function: ease-out; }
+  14% { opacity: 1; transform: scale(1.35); animation-timing-function: ease-in-out; }
+  28%, 78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.3); }
+}
+@keyframes steam { from { opacity: 0; transform: translateY(5px) scaleY(.3); } }
+@keyframes click { 35% { transform: scale(.76); } 70% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@keyframes think { 50% { transform: rotate(200deg) scale(1.3); } 100% { transform: rotate(360deg) scale(1); } }
+@keyframes conceal { from { color: transparent; } }
+@keyframes wipe {
+  0% { clip-path: inset(0 100% 0 0 round 4px); }
+  50% { clip-path: inset(0 0 0 0 round 4px); }
+  100% { clip-path: inset(0 0 0 100% round 4px); }
+}
+@keyframes tag {
+  0% { opacity: 0; clip-path: inset(30% 84% 30% 4% round 99px); transform: rotate(-20deg); }
+  6% { opacity: 1; }
+  26% { clip-path: inset(-20% -10% -20% -10% round 99px); transform: rotate(9deg); }
+  44% { transform: rotate(-5.5deg); }
+  62% { transform: rotate(3.2deg); }
+  80% { transform: rotate(-1.5deg); }
+  100% { clip-path: inset(-20% -10% -20% -10% round 99px); transform: rotate(0); }
+}
+
+/* Review */
+@keyframes ground { from { background-color: transparent; } }
+@keyframes hand-over {
+  from { opacity: 1; transform: none; }
+  84% { opacity: 1; }
+  to { opacity: 0; transform: translateX(calc(100% + 8px)); }
+}
+@keyframes nod { 35% { transform: translateY(2px); } 68% { transform: translateY(-1.5px); } }
+@keyframes shut {
+  0% { transform: translateY(-3px) rotate(18deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  52% { transform: translateY(.8px) rotate(0); animation-timing-function: ease-out; }
+  76% { transform: translateY(-.7px); }
+  100% { transform: none; }
+}
 
 /* Without JavaScript nothing can be selected, so every preview is shown. */
 @media (scripting: none) {

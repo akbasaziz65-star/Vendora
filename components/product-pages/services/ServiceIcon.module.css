@@ -1,0 +1,106 @@
+/* On hover the parts take a pose with a transition, so a quick visit turns
+   around wherever it is. Opening the card plays the whole gesture once. */
+
+.icon {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+  --lag: 0ms;
+  overflow: visible;
+}
+
+.icon :is(.camera, .lens, .flash, .bubble, .dot, .bell, .clapper, .bar, .arrows, .over, .under) {
+  transform-box: view-box;
+  transition:
+    transform 560ms var(--spring) var(--lag),
+    opacity 220ms ease-out var(--lag);
+}
+
+.part1 { --lag: 55ms; }
+.part2 { --lag: 110ms; }
+
+/* Camera: looks up, the lens opens. */
+.icon .camera { transform-origin: 12px 19px; transform: scaleY(calc(1 - var(--on, 0) * .04)); }
+.icon .lens { transform-origin: 12px 13px; transform: scale(calc(1 + var(--on, 0) * .3)); }
+.icon .flash { opacity: 0; transform-origin: 17px 7px; transform: scale(.4); }
+
+/* Bubble: tilts on its tail while three dots come up. */
+.icon .bubble {
+  transform-origin: 4px 20px;
+  transform: rotate(calc(var(--on, 0) * -5deg)) scale(calc(1 + var(--on, 0) * .06));
+}
+.icon .dot {
+  transform-origin: 12px 10.5px;
+  opacity: var(--on, 0);
+  transform: translateY(calc((1 - var(--on, 0)) * 3px));
+}
+
+/* Bell: swings out, the clapper is late and lags on the other side. */
+.icon .bell { transform-origin: 12px 4px; transform: rotate(calc(var(--on, 0) * 15deg)); }
+.icon .clapper {
+  --lag: 70ms;
+  transform-origin: 12px 4px;
+  transform: rotate(calc(var(--on, 0) * 24deg));
+}
+
+/* Bars: a new order. */
+.icon .bar { transform-origin: 12px 20px; transform: scaleY(calc(1 + var(--on, 0) * .3)); }
+.icon .bar.part1 { transform: scaleY(calc(1 - var(--on, 0) * .24)); }
+.icon .bar.part2 { transform: scaleY(calc(1 + var(--on, 0) * .85)); }
+
+/* Arrows: a good part of a turn, both ends pulled apart a little. */
+.icon .arrows { transform-origin: 12px 12px; transform: rotate(calc(var(--on, 0) * 90deg)); }
+.icon .over { transform: translateY(calc(var(--on, 0) * -.7px)); }
+.icon .under { transform: translateY(calc(var(--on, 0) * .7px)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon[data-open] .camera { animation: click 520ms ease-in-out 240ms; }
+  .icon[data-open] .lens { animation: shutter 640ms ease-in-out 240ms; }
+  .icon[data-open] .flash { animation: flash 560ms ease-out 400ms; }
+
+  .icon[data-open] .bubble { animation: speak 720ms ease-in-out 200ms; }
+  .icon[data-open] .dot { animation: hop 1180ms ease-in-out calc(300ms + 1.6 * var(--lag)); }
+
+  .icon[data-open] .bell { animation: swing 1300ms cubic-bezier(.45, 0, .55, 1) 220ms; }
+  .icon[data-open] .clapper { animation: strike 1300ms cubic-bezier(.45, 0, .55, 1) 285ms; }
+
+  .icon[data-open] .bar { animation: grow 700ms calc(200ms + 1.4 * var(--lag)) backwards; }
+
+  .icon[data-open] .arrows { animation: revolve 1100ms cubic-bezier(.5, .05, .2, 1) 160ms; }
+}
+
+@keyframes click { 26% { transform: translateY(1px) scaleY(.93); } 62% { transform: translateY(-.6px) scaleY(1.02); } }
+@keyframes shutter { 26% { transform: scale(.12); } 58% { transform: scale(1.28); } 80% { transform: scale(.95); } }
+@keyframes flash { 0% { opacity: 1; transform: scale(.3); } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes speak {
+  24% { transform: rotate(-7deg) scale(.94, 1.08); }
+  52% { transform: rotate(3deg) scale(1.05, .95); }
+  78% { transform: rotate(-1deg) scale(.99, 1.01); }
+}
+@keyframes hop {
+  0% { opacity: 0; transform: translateY(3px); }
+  16% { opacity: 1; transform: translateY(0); }
+  34% { transform: translateY(-2.4px); }
+  50% { transform: translateY(0); }
+  66% { transform: translateY(-1.6px); }
+  82% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+/* Evenly spaced half turns that only get narrower, like a real bell. */
+@keyframes swing {
+  7% { transform: rotate(21deg); } 21% { transform: rotate(-15deg); }
+  35% { transform: rotate(11deg); } 49% { transform: rotate(-7.6deg); }
+  63% { transform: rotate(5deg); } 77% { transform: rotate(-2.8deg); }
+  91% { transform: rotate(1deg); }
+}
+@keyframes strike {
+  7% { transform: rotate(29deg); } 21% { transform: rotate(-23deg); }
+  35% { transform: rotate(17deg); } 49% { transform: rotate(-12deg); }
+  63% { transform: rotate(8deg); } 77% { transform: rotate(-4.6deg); }
+  91% { transform: rotate(1.6deg); }
+}
+@keyframes grow {
+  0% { transform: scaleY(.1); animation-timing-function: cubic-bezier(.3, .3, .3, 1); }
+  48% { transform: scaleY(1.2); animation-timing-function: ease-in-out; }
+  76% { transform: scaleY(.94); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes revolve { 0% { transform: rotate(-180deg); } 72% { transform: rotate(9deg); } }

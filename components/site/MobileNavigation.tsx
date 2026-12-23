@@ -5,13 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { cx } from "@/lib/cx";
+import styles from "./MobileNavigation.module.css";
 import { SignupLink } from "./SignupLink";
 import { loginItem, mainNavigation } from "./navigation";
 
 /** Tailwind's `lg`, where SiteNavigation takes over. */
 const desktopQuery = "(min-width: 64rem)";
-
-const menuLine = "origin-center transition-motion [transform-box:fill-box]";
 
 /**
  * Menu button and the panel under the header, below `lg`. The panel is placed
@@ -64,16 +63,10 @@ export function MobileNavigation({
     return () => controller.abort();
   }, [open]);
 
-  // Rows follow the panel in, but leave together with it.
-  const row = cx(
-    "transition-motion",
-    open ? "delay-(--enter-delay)" : "-translate-y-2 opacity-0",
-  );
-
   return (
     <div
       ref={root}
-      className="lg:hidden"
+      className={cx(styles.menu, open && styles.open, "lg:hidden")}
       // Tabbing past the last link must not leave the page under an open menu.
       onBlur={(event) => {
         const next = event.relatedTarget;
@@ -102,14 +95,8 @@ export function MobileNavigation({
         >
           {/* Each line sits 3 units from the center: it moves there and turns,
               so both states share the same middle point. */}
-          <path
-            d="M4 9h16"
-            className={cx(menuLine, open && "translate-y-[3px] rotate-45")}
-          />
-          <path
-            d="M4 15h16"
-            className={cx(menuLine, open && "-translate-y-[3px] -rotate-45")}
-          />
+          <path d="M4 9h16" className={styles.line} />
+          <path d="M4 15h16" className={styles.line} />
         </svg>
       </Button>
 
@@ -122,15 +109,15 @@ export function MobileNavigation({
           toggle.current?.focus({ preventScroll: true });
         }}
         className={cx(
+          styles.panel,
           // 22px corners minus 8px padding equal the 14px corners of the rows.
-          "absolute inset-x-gutter top-full isolate z-overlay -mt-2 ml-auto max-w-sm rounded-lg border bg-card p-2 shadow-float transition-motion [--enter-delay:0ms]",
-          !open && "pointer-events-none -translate-y-3 opacity-0",
+          "absolute inset-x-gutter top-full isolate z-overlay -mt-2 ml-auto max-w-sm rounded-lg border bg-card p-2 shadow-float [--enter-delay:0ms]",
         )}
       >
         <nav aria-label="Ana menü">
           <ul className="stagger flex flex-col gap-1">
             {mainNavigation.map(({ label, href }) => (
-              <li key={href} className={row}>
+              <li key={href} className={styles.row}>
                 <Link
                   href={href}
                   aria-current={pathname === href ? "page" : undefined}
@@ -144,8 +131,8 @@ export function MobileNavigation({
         </nav>
         <div
           className={cx(
+            styles.actions,
             "mt-2 flex flex-wrap gap-2 border-t pt-2 [--enter-delay:150ms]",
-            row,
           )}
         >
           <ButtonLink

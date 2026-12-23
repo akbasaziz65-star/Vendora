@@ -84,3 +84,75 @@
     translate: 3px 0;
   }
 }
+
+/* ---------------------------------------------------------------- Entrance
+   The first button lands, the second one slides out from behind it: downwards
+   while they are stacked, to the right when they stand side by side. */
+.actions {
+  --across: 0;
+  --down: 1;
+  isolation: isolate;
+}
+
+/* A flex item takes this without a position of its own. */
+.actions > :first-child {
+  z-index: 1;
+}
+
+@media (width >= 30rem) {
+  .actions {
+    --across: 1;
+    --down: 0;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .actions > :first-child {
+    animation: land 820ms 140ms backwards;
+  }
+
+  .actions > :last-child {
+    animation: comeOut 900ms 330ms backwards;
+  }
+
+  /* The keyboard never waits for an entrance. */
+  .actions > :focus-visible {
+    animation-delay: -1s;
+  }
+}
+
+@keyframes land {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(.7, .55);
+    animation-timing-function: cubic-bezier(.3, .5, .3, 1);
+  }
+  20% { opacity: 1; }
+  48% {
+    transform: translateY(-2px) scale(1.035, 1.07);
+    animation-timing-function: ease-in-out;
+  }
+  74% {
+    transform: translateY(.5px) scale(.992, .98);
+    animation-timing-function: ease-in-out;
+  }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes comeOut {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--across) * -76%), calc(var(--down) * -84%)) scale(.92);
+    animation-timing-function: cubic-bezier(.35, .4, .25, 1);
+  }
+  16% { opacity: 1; }
+  54% {
+    transform: translate(calc(var(--across) * 6px), calc(var(--down) * 3px)) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    transform: translate(calc(var(--across) * -2px), calc(var(--down) * -1px)) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  100% { transform: translate(0, 0) scale(1); }
+}

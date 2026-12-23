@@ -1,7 +1,6 @@
 "use client";
 
 import type { MouseEvent, SubmitEvent } from "react";
-import { MailIcon } from "@/components/marketing/icons";
 import { signupItem } from "@/components/site/navigation";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -12,6 +11,8 @@ import { anyPassword, validEmail } from "@/lib/authValidation";
 import { AuthSwitch } from "./AuthNavigation";
 import { AuthNotice } from "./AuthNotice";
 import { AuthSubmit } from "./AuthSubmit";
+import { EnvelopeIcon } from "./EnvelopeIcon";
+import styles from "./Auth.module.css";
 import { inputOf, useAuthForm } from "./useAuthForm";
 
 const rules = { email: validEmail, password: anyPassword };
@@ -52,7 +53,7 @@ export function LoginForm() {
       noValidate
       onSubmit={handleSubmit}
       {...form.fieldEvents}
-      className="row-start-3 mt-6"
+      className="mt-6"
     >
       <Input
         id="email"
@@ -80,9 +81,9 @@ export function LoginForm() {
               handleEmailRequest(event, "requestPasswordReset")
             }
             // The area is 44px high and ends where the field below begins.
-            className="relative rounded-sm text-xs text-body underline underline-offset-3 after:absolute after:-inset-x-2 after:-top-4.5 after:-bottom-2 hover:text-ink"
+            className="relative rounded-sm text-xs text-body after:absolute after:-inset-x-2 after:-top-4.5 after:-bottom-2 hover:text-ink"
           >
-            Şifremi unuttum
+            <span className={styles.underlined}>Şifremi unuttum</span>
           </button>
         }
         className="mt-5 animate-fade-up [--enter-delay:190ms]"
@@ -108,7 +109,7 @@ export function LoginForm() {
           variant="secondary"
           fullWidth
           loading={form.pending === "requestOneTimeCode"}
-          leadingIcon={<MailIcon />}
+          leadingIcon={<EnvelopeIcon />}
           onClick={(event) => handleEmailRequest(event, "requestOneTimeCode")}
           // One line on a 375px phone; below that the text wraps.
           className="max-[30rem]:px-3 max-[30rem]:text-ui"

@@ -27,7 +27,7 @@ export function ServiceComparison({
       {/* Each cell already names its side to screen readers. */}
       <div
         aria-hidden="true"
-        className="mt-3 grid animate-fade-up grid-cols-2 gap-3 px-4 text-xs font-medium [--enter-delay:150ms] max-sm:hidden"
+        className="mt-3 grid animate-fade-up grid-cols-2 gap-3 px-4 text-xs font-medium [--enter-delay:260ms] max-sm:hidden"
       >
         <span className="text-muted">{classicLabel}</span>
         <span className="pl-2">{vendoraLabel}</span>
@@ -36,9 +36,11 @@ export function ServiceComparison({
         {comparison.map(({ classic, vendora }, index) => (
           <li
             key={classic}
-            style={enterDelay(140 + index * 120)}
-            className="grid animate-fade-up gap-1 sm:grid-cols-2 sm:gap-3"
+            style={enterDelay(300 + index * 150)}
+            className="grid gap-1 sm:grid-cols-2 sm:gap-3"
           >
+            {/* Where the rail from the steps meets this row. */}
+            <span aria-hidden="true" className={styles.knot} />
             <Cell
               label={classicLabel}
               icon={<CrossIcon className="mt-0.5 size-4 text-danger-ink" />}

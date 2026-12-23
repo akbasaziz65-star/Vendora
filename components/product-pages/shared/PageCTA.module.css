@@ -1,0 +1,80 @@
+/* The entrance of the panel, in ms:
+     0 the panel tips up · 180 first half, word by word · 380 italics, and the
+     star comes down on its thread · 520 text · 600 buttons
+   ctaMotion.ts moves the star and the outline. */
+
+.panel {
+  --pad: clamp(48px, 5.6vw, 80px);
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--pad);
+  transform-origin: 50% 100%;
+}
+
+/* Ends above the title at every size. Only the upper edge cuts it off. */
+.pendant {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: -1;
+  height: calc(var(--pad) * .8);
+  aspect-ratio: 96 / 64;
+  translate: -50% 0;
+  overflow: visible;
+  clip-path: inset(0 -3rem -3rem);
+  fill: none;
+  pointer-events: none;
+}
+
+.stroke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Tall enough that neither the entrance nor the wave touches the mask. */
+.first [data-word] {
+  vertical-align: top; /* a clipped box may lose its baseline */
+  overflow: clip;
+  padding: .3em .06em .24em;
+  margin: -.3em -.06em -.24em;
+}
+.first [data-word] > span { transform-origin: 0 100%; }
+.second { transform-origin: 50% 100%; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .panel[data-scene="waiting"] { opacity: 0; }
+  .panel[data-scene="playing"] { animation: tip 900ms backwards; }
+
+  /* The letters are measured when the pointer comes in, see letterWave.ts. */
+  .panel[data-scene="playing"] h2 { animation: hold 1.2s; }
+  .panel[data-scene="playing"] .first [data-word] > span {
+    animation: lift 700ms cubic-bezier(.2, .8, .2, 1) calc(180ms + var(--i) * 75ms) backwards;
+  }
+  .panel[data-scene="playing"] .second { animation: unfold 800ms 380ms backwards; }
+  .panel[data-scene="playing"] > p { animation: arrive 480ms var(--ease-vendora) 520ms backwards; }
+  .panel[data-scene="playing"] > [data-actions] { animation: arrive 480ms var(--ease-vendora) 600ms backwards; }
+}
+
+@keyframes tip {
+  0% { opacity: 0; transform: perspective(1400px) translateY(36px) rotateX(-16deg) scale(.96); animation-timing-function: cubic-bezier(.3, .5, .3, 1); }
+  24% { opacity: 1; }
+  60% { transform: perspective(1400px) translateY(-2px) rotateX(2.4deg) scale(1.002); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(1400px) translateY(0) rotateX(0deg) scale(1); }
+}
+@keyframes hold { from, to { pointer-events: none; } }
+@keyframes lift { from { transform: translateY(150%) rotate(4deg); } }
+@keyframes unfold {
+  0% { opacity: 0; transform: translateY(.18em) scale(.6, .18); animation-timing-function: cubic-bezier(.25, .7, .3, 1); }
+  28% { opacity: 1; }
+  54% { transform: translateY(-.03em) scale(1.02, 1.07); animation-timing-function: ease-in-out; }
+  78% { transform: scale(.996, .985); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes arrive { from { opacity: 0; transform: translateY(12px); } }

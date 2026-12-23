@@ -1,0 +1,81 @@
+/* The panel opens out of the menu button: its left and lower edge run away
+   from it, a little too far, and come back. Rows follow the edge. Everything is
+   a transition, so a second press turns around from where the panel is. */
+
+.menu {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+}
+
+/* ---------------------------------------------------------------- Button
+   Two lines meet in the middle first and turn then; on the way back they turn
+   first and part then. */
+.line {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: translate 220ms var(--ease-vendora) 170ms, rotate 240ms cubic-bezier(.4, 0, .6, 1);
+}
+.menu.open .line {
+  translate: 0 3px;
+  rotate: 45deg;
+  transition: translate 190ms cubic-bezier(.4, 0, .6, 1), rotate 560ms var(--spring) 150ms;
+}
+.menu.open .line + .line { translate: 0 -3px; rotate: -45deg; }
+
+/* ----------------------------------------------------------------- Panel */
+.panel {
+  /* As large as the button above it and in line with it. */
+  clip-path: inset(0 0 calc(100% - 2.75rem) calc(100% - 2.75rem) round 22px);
+  translate: 0 -.75rem;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    clip-path 340ms cubic-bezier(.5, 0, .3, 1),
+    translate 340ms cubic-bezier(.5, 0, .3, 1),
+    opacity 150ms ease-in 190ms;
+}
+.open .panel {
+  /* Outside of the box, so the shadow is not cut off. */
+  clip-path: inset(-1rem -2rem -5rem -2rem round 22px);
+  translate: 0 0;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    clip-path 640ms cubic-bezier(.3, .9, .3, 1),
+    translate 640ms var(--spring),
+    opacity 100ms ease-out;
+}
+
+.row, .actions {
+  translate: 18px -8px;
+  rotate: 2deg;
+  opacity: 0;
+  transform-origin: 100% 0;
+  transition: translate 200ms ease-in, rotate 200ms ease-in, opacity 160ms ease-in;
+}
+.open :is(.row, .actions) {
+  translate: 0 0;
+  rotate: 0deg;
+  opacity: 1;
+  transition:
+    translate 600ms var(--spring) calc(90ms + var(--enter-delay, 0ms)),
+    rotate 600ms var(--spring) calc(90ms + var(--enter-delay, 0ms)),
+    opacity 200ms ease-out calc(90ms + var(--enter-delay, 0ms));
+}
+
+/* A short thread in front of the page that the finger or the focus is on. */
+.row a:not([aria-current="page"])::after {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 0;
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transform: scaleY(0);
+  transition: transform 420ms var(--spring);
+}
+.row a:is(:active, :focus-visible)::after { transform: scaleY(1); }
+@media (hover: hover) and (pointer: fine) {
+  .row a:hover::after { transform: scaleY(1); }
+}

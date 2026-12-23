@@ -27,8 +27,12 @@ export function ServicePanel({
       {details ? (
         <div className="grid gap-7 lg:grid-cols-[minmax(0,17fr)_minmax(0,25fr)]">
           <div>
-            <h3 className="eyebrow animate-fade-up [--enter-delay:0ms]">
-              {planned ? "Nasıl çalışacak" : "Nasıl çalışır"}
+            {/* An accent line leaves this heading, turns into the rail beside
+                the comparison and passes every row. See Services.module.css. */}
+            <h3 className={`${styles.flowTitle} eyebrow`}>
+              <span className="animate-fade-up [--enter-delay:0ms]">
+                {planned ? "Nasıl çalışacak" : "Nasıl çalışır"}
+              </span>
             </h3>
             <ol role="list" className={`${styles.steps} mt-4 grid gap-4`}>
               {details.steps.map((step, index) => (
@@ -49,8 +53,8 @@ export function ServicePanel({
               ))}
             </ol>
           </div>
-          <div>
-            <h3 className="eyebrow animate-fade-up [--enter-delay:100ms]">
+          <div className={styles.difference}>
+            <h3 className="eyebrow animate-fade-up [--enter-delay:180ms]">
               Klasik araçlardan farkı
             </h3>
             <ServiceComparison
@@ -65,7 +69,7 @@ export function ServicePanel({
         </p>
       )}
 
-      <div className={`${styles.benefit} mt-6 flex animate-fade-up flex-col gap-4 rounded-md bg-ink p-4 text-white [--enter-delay:470ms] sm:min-h-19 sm:flex-row sm:items-center sm:justify-between sm:pl-6`}>
+      <div className={`${styles.benefit} mt-6 flex animate-fade-up flex-col gap-4 rounded-md bg-ink p-4 text-white [--enter-delay:560ms] sm:min-h-19 sm:flex-row sm:items-center sm:justify-between sm:pl-6`}>
         <p className="flex gap-3 text-md font-medium">
           <ActionIcon className="mt-1 size-4.5 text-accent" />
           <span className="min-w-0 text-pretty">{service.benefit}</span>

@@ -1,0 +1,38 @@
+/* The header opens once, when the site is loaded, and then stays for every
+   page, see app/(site)/layout.tsx. In ms:
+     0 logo · 60 the menu opens out of its middle, words from the inside out
+     · 200 actions, 70 apart
+   Logo and actions hang on their upper edge and swing until they are still. */
+
+/* Two of them are shown at a time: 1 and 2 on desktop, 3 and 4 below it. */
+.actions { --start: 200ms; }
+.actions > :nth-child(even) { --start: 270ms; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .hang { animation: hang 900ms var(--start, 0ms) backwards; }
+
+  .menu { animation: open 760ms 60ms backwards; }
+  .menu li { animation: word 600ms cubic-bezier(.2, .8, .2, 1) 340ms backwards; }
+  .menu li:nth-child(2) { animation-delay: 240ms; }
+
+  /* The keyboard never waits for an entrance. */
+  .hang:focus-visible, .menu:focus-within, .menu:focus-within li { animation-delay: -1s; }
+}
+
+/* The origin is part of the entrance only: a press still shrinks to the middle. */
+@keyframes hang {
+  0% { opacity: 0; transform-origin: 50% 0; transform: perspective(600px) translateY(-8px) rotateX(-76deg); animation-timing-function: cubic-bezier(.3, .35, .35, 1); }
+  20% { opacity: 1; }
+  46% { transform: perspective(600px) translateY(0) rotateX(18deg); animation-timing-function: ease-in-out; }
+  70% { transform: perspective(600px) translateY(0) rotateX(-8deg); animation-timing-function: ease-in-out; }
+  88% { transform: perspective(600px) translateY(0) rotateX(3deg); animation-timing-function: ease-in-out; }
+  100% { transform-origin: 50% 0; transform: perspective(600px) translateY(0) rotateX(0deg); }
+}
+/* A round drop first, then the whole pill. */
+@keyframes open {
+  0% { opacity: 0; clip-path: inset(0 calc(50% - 1.45rem) round 999px); transform: scale(.6); animation-timing-function: cubic-bezier(.3, .6, .3, 1); }
+  18% { opacity: 1; }
+  30% { clip-path: inset(0 calc(50% - 1.45rem) round 999px); transform: scale(1); animation-timing-function: cubic-bezier(.5, 0, .15, 1); }
+  100% { clip-path: inset(0 0 round 999px); transform: scale(1); }
+}
+@keyframes word { from { opacity: 0; transform: translateY(80%); } }

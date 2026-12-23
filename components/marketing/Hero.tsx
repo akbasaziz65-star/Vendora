@@ -101,19 +101,24 @@ export function Hero() {
 /** Two short lines beside the foot of the sales card, on wide screens only. */
 function CornerNotes() {
   return (
-    <div className={cx(styles.notes, "animate-fade-in text-ui text-body [--enter-delay:400ms] max-lg:hidden")}>
+    <div className={cx(styles.notes, "text-ui text-body max-lg:hidden")}>
       <p className="absolute bottom-0 left-0">
         <span aria-hidden="true" className="mb-3 block h-px w-9 bg-decor" />
-        Tekrar eden işleri
-        <br />
-        yapay zekâ üstlenir.
+        <span className={styles.note}>
+          Tekrar eden işleri
+          <br />
+          yapay zekâ üstlenir.
+        </span>
       </p>
       <p className="absolute right-0 bottom-0 flex gap-4">
         <span aria-hidden="true" className="mt-2.5 h-px w-9 bg-decor" />
+        {/* The inner one has to stay inline, see .note. */}
         <span>
-          Daha az kaos.
-          <br />
-          Mağazana daha çok zaman.
+          <span className={styles.note}>
+            Daha az kaos.
+            <br />
+            Mağazana daha çok zaman.
+          </span>
         </span>
       </p>
     </div>

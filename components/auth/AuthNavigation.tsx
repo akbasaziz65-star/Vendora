@@ -3,34 +3,43 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { authNavigation } from "@/components/site/navigation";
-import { useRouteIndicator } from "@/components/site/useRouteIndicator";
-import { SlidingIndicator } from "@/components/ui/SlidingIndicator";
 import { cx } from "@/lib/cx";
+import styles from "./Auth.module.css";
 
-/** Looks like Tabs, but these are links to two pages. */
+/**
+ * Looks like Tabs, but these are links to two pages. The pill rests where the
+ * stylesheet puts it for the page; pillMotion.ts moves it during a change.
+ */
 export function AuthNavigation({ className }: { className?: string }) {
   const pathname = usePathname();
-  const list = useRouteIndicator(pathname);
 
   return (
-    <nav aria-label="Hesap" className={className}>
-      <ul ref={list} className="isolate flex rounded-xl bg-track p-1">
-        {authNavigation.map(({ label, href }) => (
-          <li key={href} className="flex-1">
-            <Link
-              id={linkId(href)}
-              href={href}
-              aria-current={pathname === href ? "page" : undefined}
-              className="group/auth relative flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-center text-sm leading-snug font-medium text-body hover:text-ink aria-[current=page]:text-ink forced-colors:aria-[current=page]:underline"
-            >
-              <SlidingIndicator className="text-card [filter:drop-shadow(var(--shadow-tab))] group-aria-[current=page]/auth:visible" />
-              <span className="transition-motion motion-safe:group-active/auth:scale-95">
-                {label}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <nav aria-label="Hesap" data-switch="" className={className}>
+      <div className="relative isolate rounded-xl bg-track p-1">
+        {/* The clip would cut a shadow of the pill itself. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-1 [filter:drop-shadow(var(--shadow-tab))]"
+        >
+          <span data-pill="" className={styles.pill} />
+        </span>
+        <ul className="relative flex">
+          {authNavigation.map(({ label, href }) => (
+            <li key={href} className="flex-1">
+              <Link
+                id={linkId(href)}
+                href={href}
+                aria-current={pathname === href ? "page" : undefined}
+                className="group/auth flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-center text-sm leading-snug font-medium text-body hover:text-ink aria-[current=page]:text-ink forced-colors:aria-[current=page]:underline"
+              >
+                <span className="transition-motion motion-safe:group-active/auth:scale-95">
+                  {label}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }
@@ -62,9 +71,9 @@ export function AuthSwitch({
         onNavigate={() =>
           document.getElementById(linkId(href))?.focus({ preventScroll: true })
         }
-        className="flex min-h-11 items-center rounded-sm px-1 font-semibold text-ink underline underline-offset-3"
+        className="flex min-h-11 items-center rounded-sm px-1 font-semibold text-ink"
       >
-        {label}
+        <span className={styles.underlined}>{label}</span>
       </Link>
     </p>
   );
