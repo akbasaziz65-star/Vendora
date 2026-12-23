@@ -1,0 +1,148 @@
+/* The entrance of the panel, in ms:
+     0 first line, word by word · 150 envelope · 260 italics · 380 parcel, it
+     lands at about 900 · 430 text · 520 form · 640 brush
+   The envelope, the parcel and the outline are moved by closingScene.ts. */
+
+.signup {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.signup h2 { text-wrap: balance; }
+
+/* ------------------------------------------------------------- Heading */
+
+/* Tall enough that neither the reveal nor the wave touches the mask. */
+.first [data-word] {
+  vertical-align: top; /* a clipped box may lose its baseline */
+  overflow: clip;
+  padding: .3em .06em .24em;
+  margin: -.3em -.06em -.24em;
+}
+.first [data-word] > span { transform-origin: 0 100%; }
+.second { transform-origin: 50% 100%; }
+.brush {
+  position: absolute;
+  top: 98%;
+  left: 0;
+  width: 100%;
+  height: .28em;
+  overflow: visible;
+  fill: var(--color-accent);
+  pointer-events: none;
+  transform-origin: 50% 0;
+}
+.brush mask path {
+  fill: none;
+  stroke: white;
+  stroke-width: 10;
+  stroke-dasharray: 1;
+}
+.brush mask + mask path { stroke-width: 7; }
+
+/* ------------------------------------------------------------ Drawings */
+
+/* Small and above the heading. The box reaches up to the edges of the panel,
+   so both come in from outside and are cut off exactly there. */
+.art {
+  z-index: -1;
+  display: flex;
+  justify-content: center;
+  gap: .75rem;
+  margin: calc(-1 * var(--spacing-section)) -1.25rem .5rem;
+  padding-top: 1.25rem;
+  overflow: clip;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  pointer-events: none;
+}
+.envelope, .parcel { width: 7rem; overflow: visible; }
+
+@media (width >= 48rem) {
+  .art { margin-inline: -1.75rem; }
+}
+/* Room on both sides of the text: one drawing on each. */
+@container (width >= 51rem) {
+  .signup h2 { margin-inline: auto; max-width: 56cqi; }
+  .art {
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0 2cqi;
+    border-radius: inherit;
+  }
+  .envelope, .parcel { width: 18cqi; }
+}
+
+.stroke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- Form */
+
+.mail { overflow: visible; }
+.mailFlap { transform-box: view-box; transform-origin: 12px 5.5px; }
+.mailLines { opacity: 0; }
+.signup input:focus + span .mailFlap { transform: scaleY(-.82); }
+.signup input:focus + span .mailLines { opacity: 1; }
+/* Not over the browser's autofill, whose tint is covered by a shadow. */
+.signup input:focus:not(:autofill) { --tw-shadow: 0 10px 24px rgb(28 28 30 / .07); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mailFlap { transition: transform 300ms cubic-bezier(.4, 0, .3, 1) 60ms; }
+  .mailLines { transition: opacity 120ms ease-out; }
+  .signup input:focus + span .mailFlap { transition: transform 460ms cubic-bezier(.3, 1.45, .5, 1); }
+  .signup input:focus + span .mailLines { transition: opacity 260ms ease-out 200ms; }
+
+  .signup input { transition: border-color 220ms ease, box-shadow 360ms ease; }
+  .signup form > :first-child > :has(> input) { transition: translate 480ms cubic-bezier(.3, 1.4, .5, 1); }
+  .signup form > :first-child > :has(> input:focus) { translate: 0 -2px; }
+
+  /* The line itself fades in once (Input). Its sign follows, without shaking. */
+  .signup form p > svg { animation: mark 460ms cubic-bezier(.3, 1.5, .5, 1) 90ms backwards; }
+
+  .signup form button { --press-scale: .965; }
+}
+
+/* ------------------------------------------------------------ Entrance */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .signup[data-scene="waiting"] h2,
+  .signup[data-scene="waiting"] > p,
+  .signup[data-scene="waiting"] form { opacity: 0; }
+
+  /* letterWave.ts measures the letters when the pointer comes in, so it has
+     to wait until they stand in their place. */
+  .signup[data-scene="playing"] h2 { animation: hold 1.1s; }
+
+  .signup[data-scene="playing"] .first [data-word] > span {
+    animation: lift 700ms cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 75ms) backwards;
+  }
+  .signup[data-scene="playing"] .second { animation: unfold 800ms 260ms backwards; }
+  .signup[data-scene="playing"] .brush mask path { animation: brush 540ms cubic-bezier(.45, .05, .3, 1) 640ms backwards; }
+  .signup[data-scene="playing"] .brush mask + mask path { animation: brush 260ms cubic-bezier(.3, .1, .3, 1) 1160ms backwards; }
+  .signup[data-scene="playing"] > p { animation: arrive 480ms var(--ease-vendora) 430ms backwards; }
+  .signup[data-scene="playing"] form { animation: arrive 480ms var(--ease-vendora) 520ms backwards; }
+}
+
+@keyframes hold { from, to { pointer-events: none; } }
+@keyframes lift { from { transform: translateY(150%) rotate(4deg); } }
+@keyframes unfold {
+  0% { opacity: 0; transform: translateY(.18em) scale(.6, .18); animation-timing-function: cubic-bezier(.25, .7, .3, 1); }
+  28% { opacity: 1; }
+  54% { transform: translateY(-.03em) scale(1.02, 1.07); animation-timing-function: ease-in-out; }
+  78% { transform: scale(.996, .985); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes brush { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
+@keyframes mark { from { opacity: 0; transform: scale(.3); } }

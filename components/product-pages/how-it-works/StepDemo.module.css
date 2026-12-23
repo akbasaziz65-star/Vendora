@@ -1,0 +1,292 @@
+/* ----------------------------------------------------------------- Steps
+   One dark surface slides behind the steps. All steps are equally tall, so
+   its place follows from the step number and nothing has to be measured. */
+
+.steps {
+  --gap: 0.75rem;
+  gap: var(--gap);
+}
+
+.indicator {
+  height: calc((100% - var(--gap) * (var(--count) - 1)) / var(--count));
+  transform: translateY(calc((100% + var(--gap)) * var(--step)));
+  transition: transform 420ms var(--ease-vendora);
+}
+
+.badge { position: relative; }
+.badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-accent);
+  border-radius: inherit;
+  opacity: 0;
+}
+.steps [aria-selected="true"] [aria-hidden="true"] > .badge::before {
+  animation: echo 450ms ease-out 160ms;
+}
+.steps [aria-selected="true"] [aria-hidden="true"] > .badge {
+  animation: pop 420ms var(--ease-vendora) 90ms backwards;
+}
+.digit { animation: count 300ms var(--ease-vendora); }
+.controls button svg { transition: transform 300ms var(--ease-vendora); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .controls button:first-child:hover:not([aria-disabled="true"]) svg { transform: translateX(-3px); }
+  .controls button:nth-child(2):hover:not([aria-disabled="true"]) svg { transform: translateX(3px); }
+  .steps [role="tab"][aria-selected="false"]:hover .badge { translate: 2px 0; }
+}
+
+/* --------------------------------------------------------------- Previews
+   All previews share one cell, so the tallest sets the height and nothing
+   jumps. The panels and their rows use transitions so a quick change of mind
+   turns around from the current state. Only the accents use keyframes.
+
+   Leaving:  the preview fades out as a whole. Its rows go back to their start
+             only after that, when nobody sees it.
+   Entering: the preview appears once the old one has mostly gone, then its
+             rows enter one after another. */
+
+.stage:focus-within, .steps:focus-within, .controls:focus-within { animation-delay: -1s; }
+.preview {
+  --entry: 12px;
+  --pace: 55ms;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--transition-duration-base) var(--ease-vendora),
+    visibility 0s var(--transition-duration-base);
+}
+
+.preview:has(~ [data-active]) { --entry: -12px; }
+.preview[data-scene="store"] { --pace: 105ms; }
+.preview[data-scene="photo"] { --pace: 80ms; }
+.preview[data-scene="review"] { --pace: 75ms; }
+
+.preview[data-active] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 100ms, 0s;
+}
+
+.preview [data-row] {
+  --delay: calc(100ms + var(--row) * var(--pace));
+  --offset: translateX(var(--entry));
+  opacity: 0;
+  transform: var(--offset);
+  transition:
+    opacity 0s var(--transition-duration-base),
+    transform 0s var(--transition-duration-base);
+}
+
+/* Keep both landing positions measurable throughout the crossfade. */
+.preview [data-row]:has([data-cup]) { --offset: none; }
+.preview[data-scene="photo"] dl [data-row] {
+  --delay: calc(320ms + var(--row) * var(--pace));
+  --offset: translateY(10px);
+}
+.preview [data-settle] {
+  transform: scale(0.6);
+  transform-box: border-box;
+  transform-origin: center;
+  transition: transform 0s var(--transition-duration-base);
+}
+
+.preview[data-active] :is([data-row], [data-settle]) {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--transition-duration-slow);
+  transition-timing-function: var(--ease-vendora);
+  transition-delay: var(--delay);
+}
+
+/* Small marks land a little after the row they belong to. */
+.preview[data-active] [data-settle] {
+  transition-delay: calc(var(--delay) + 120ms);
+}
+
+/* Use the same entrance on the first load and on subsequent tab changes. */
+@starting-style {
+  .preview[data-active] [data-row] { opacity: 0; transform: var(--offset); }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .stage[data-reveal="waiting"]:not(:focus-within) .preview[data-active] [data-row] {
+    opacity: 0;
+    transform: var(--offset);
+    transition: none;
+  }
+}
+.preview:focus-visible, .preview:focus-visible [data-row] { transition: none; }
+
+.flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 10rem;
+  z-index: 1;
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: top left;
+}
+.stage [data-transfer] .flight { visibility: visible; }
+.stage [data-transfer] [data-cup] { opacity: 0; }
+
+/* Store initials settle first, then only connected stores receive a tick. */
+.preview [data-bridge] {
+  position: relative;
+  border-top: 1px dashed var(--color-line);
+}
+.preview [data-connected] [data-bridge] { border-top-style: solid; }
+.preview [data-bridge] span {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  transform-origin: left;
+  background: var(--color-accent);
+  opacity: 0;
+}
+.preview [data-bridge] span::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: inherit;
+}
+.preview[data-active] [data-bridge] span {
+  animation: link 380ms var(--ease-vendora) calc(var(--delay) + 100ms);
+}
+@keyframes link {
+  from { opacity: 0; transform: scaleX(.05); }
+  30%, 70% { opacity: 1; }
+  to { opacity: 0; transform: scaleX(1); }
+}
+.preview[data-active][data-scene="store"] li > span {
+  animation: stamp 410ms var(--ease-vendora) calc(var(--delay) + 50ms) backwards;
+}
+.preview[data-active] [data-connected] [data-settle] {
+  position: relative;
+  animation: pop 400ms var(--ease-vendora) calc(var(--delay) + 290ms) backwards;
+}
+.preview[data-active] [data-connected] [data-settle]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  animation: ping 450ms ease-out calc(var(--delay) + 350ms);
+}
+
+/* Hide the decorative layer by default, including with reduced motion. */
+.preview [data-scan] {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.preview [data-shutter] {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: var(--color-accent-soft);
+  transform: translateY(100%);
+}
+.preview [data-outline] :is(ellipse, path) {
+  stroke: var(--color-info-ink);
+  stroke-width: 1.4px;
+  fill: var(--color-accent-soft);
+}
+.preview [data-outline] ellipse:first-child { stroke-dasharray: 3 4; }
+.preview [data-shutter]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--color-accent);
+  box-shadow: 0 2px 6px var(--color-accent);
+}
+.stage :is([data-transfer], [data-return-photo]) [data-scan] { visibility: hidden; }
+.preview[data-active] [data-shutter] { animation: scan 450ms ease-in-out 440ms backwards; }
+.preview[data-active] [data-outline] { animation: counter 450ms ease-in-out 440ms backwards; }
+.preview[data-active] [data-viewfinder] { animation: frame 450ms var(--ease-vendora) 220ms backwards; }
+.preview[data-active] [data-cup] [data-steam] { animation: steam 450ms ease-out 500ms; }
+.preview[data-active][data-scene="photo"] [data-settle] svg {
+  animation: sparkle 450ms var(--ease-vendora) 420ms backwards;
+}
+.preview[data-active] [data-keywords] li {
+  animation: pop 380ms var(--ease-vendora) 830ms backwards;
+}
+.preview[data-active] [data-keywords] li:nth-child(2) { animation-delay: 890ms; }
+.preview[data-active] [data-keywords] li:nth-child(3) { animation-delay: 950ms; }
+
+/* The seller's edit and the approval stop remain distinct from publication. */
+.preview[data-active] ins {
+  animation: note 430ms var(--ease-vendora) 400ms backwards;
+}
+.preview[data-active] [data-edited] svg {
+  animation: edit 450ms ease-in-out 470ms;
+}
+@keyframes edit {
+  20% { transform: translate(-3px, 1px) rotate(-12deg); }
+  45% { transform: translate(0, -2px) rotate(5deg); }
+  70% { transform: translate(3px, 1px) rotate(-10deg); }
+}
+.preview[data-active] [data-decision] li { --arrival: 510ms; }
+.preview[data-active] [data-decision] li:nth-child(2) { --arrival: 680ms; }
+.preview[data-active] [data-decision] li:last-child { --arrival: 850ms; }
+.preview[data-active] [data-connector] {
+  transform-origin: left;
+  animation: connect 300ms var(--ease-vendora) calc(var(--arrival) - 100ms) backwards;
+}
+.preview[data-active] [data-stop] {
+  position: relative;
+  animation: pop 360ms var(--ease-vendora) var(--arrival) backwards;
+}
+.preview[data-active] li:nth-child(2) [data-stop]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid var(--color-accent);
+  opacity: 0;
+  animation: echo 450ms ease-out 880ms;
+}
+
+@keyframes count { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop {
+  from { opacity: 0; transform: scale(.78); }
+  70% { transform: scale(1.06); }
+}
+@keyframes stamp {
+  from { opacity: 0; transform: translateX(-8px) rotate(-8deg) scale(.85); }
+  68% { transform: rotate(3deg); }
+}
+@keyframes echo { from { opacity: 1; transform: scale(.92); } to { opacity: 0; transform: scale(1.42); } }
+@keyframes ping { from { opacity: .3; transform: scale(.6); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes frame {
+  from { opacity: 0; transform: scale(1.08); }
+  65% { transform: scale(.94); }
+}
+@keyframes scan { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes counter { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+@keyframes steam { from { opacity: 0; transform: translateY(5px); } }
+@keyframes sparkle { from { transform: rotate(-100deg) scale(.65); } }
+@keyframes note { from { opacity: .15; } }
+@keyframes connect { from { transform: scaleX(0); } }
+
+/* Without JavaScript nothing can be selected, so every preview is shown. */
+@media (scripting: none) {
+  .preview,
+  .preview [data-row] {
+    grid-area: auto;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  .preview [data-settle] {
+    transform: none;
+  }
+}

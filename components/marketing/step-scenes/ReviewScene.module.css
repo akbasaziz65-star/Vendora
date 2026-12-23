@@ -1,0 +1,139 @@
+/* In ms.
+   enter: 160 the empty sheet stands up · 420 the copy slides out behind it
+   act:   40 picture · 120 text, line by line · 440 the seller comes, presses at
+          880 · 940 the seal rises, strikes at 1570 · 1620 the check is signed */
+
+.scene { display: block; width: 100%; overflow: visible; }
+.scene * { transform-box: view-box; }
+
+.copyDepth { transform: translate(calc(var(--lean-x, 0) * -4px), calc(var(--lean-y, 0) * -3px)); }
+.sheetDepth { transform: translate(calc(var(--lean-x, 0) * 4px), calc(var(--lean-y, 0) * 3px)); }
+.stampDepth { transform: translate(calc(var(--lean-x, 0) * 8px), calc(var(--lean-y, 0) * 6px)); }
+
+.copy { transform-origin: 134px 140px; }
+/* The seal comes down on the right, so the paper gives way around its left. */
+.copyHit, .sheet { transform-origin: 70px 84px; }
+.thumb { transform-origin: 101px 61px; }
+.line, .tag { transform-box: fill-box; transform-origin: 0 50%; }
+.stamp { transform-origin: 0 0; transform: rotate(-8deg); }
+.ripple { transform-origin: 0 0; opacity: 0; }
+.check { stroke-dasharray: 1; }
+
+/* 236, 122 in the drawing. --u is one unit of it on the screen. */
+.seller {
+  --u: calc(100cqi / 320);
+  position: absolute;
+  top: 69.32%;
+  left: 73.75%;
+  transform: translate(calc(var(--lean-x, 0) * 10px), calc(var(--lean-y, 0) * 8px));
+}
+.hand { display: block; position: relative; }
+.hand svg { width: 1.375rem; height: 1.375rem; margin: -.1875rem 0 0 -.1875rem; transform-origin: 0 0; }
+.name {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  padding: .125rem .5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-white);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  line-height: 1.35;
+  transform-origin: 0 0;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is([data-step="enter"], [data-step="act"]) .scene { animation: stand 760ms calc(var(--wait, 0ms) + 160ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .copy { animation: fan 640ms calc(var(--wait, 0ms) + 440ms) backwards; }
+
+  /* An empty form until the draft arrives. */
+  :is([data-step="waiting"], [data-step="enter"]) .thumb,
+  :is([data-step="waiting"], [data-step="enter"]) .line,
+  :is([data-step="waiting"], [data-step="enter"]) .tag,
+  :is([data-step="waiting"], [data-step="enter"]) .stamp,
+  :is([data-step="waiting"], [data-step="enter"]) .hand { opacity: 0; }
+
+  [data-step="act"] .thumb { animation: pop 520ms 40ms backwards; }
+  [data-step="act"] .line { animation: write 280ms cubic-bezier(.35, .2, .4, 1) calc(120ms + var(--i) * 75ms) backwards; }
+  [data-step="act"] .tag { animation: pop 420ms calc(700ms + var(--i) * 80ms) backwards; }
+  [data-step="act"] .hand { animation: approve 1300ms 440ms backwards; }
+  [data-step="act"] .hand svg { animation: press 260ms ease-out 880ms; }
+  [data-step="act"] .name { animation: badge 420ms cubic-bezier(.3, 1.5, .5, 1) 520ms backwards; }
+  [data-step="act"] .stamp { animation: strike 900ms 940ms backwards; }
+  [data-step="act"] .sheet { animation: hit 520ms ease-out 1565ms; }
+  [data-step="act"] .copyHit { animation: hit 520ms ease-out 1610ms; }
+  [data-step="act"] .ripple { animation: ring 720ms ease-out 1575ms; }
+  [data-step="act"] .check { animation: sign 360ms cubic-bezier(.5, .1, .3, 1) 1620ms backwards; }
+
+  [data-echo] .sheet { animation: forward 680ms; }
+  [data-echo] .hand svg { animation: press 260ms ease-out 60ms; }
+  [data-echo] .stamp { animation: push 680ms 100ms; }
+  [data-echo] .check { animation: sign 420ms cubic-bezier(.5, .1, .3, 1) 260ms backwards; }
+  [data-echo] .ripple { animation: ring 720ms ease-out 200ms; }
+}
+
+/* A sheet that lies on the table and is tilted up toward the reader. */
+@keyframes stand {
+  0% { opacity: 0; transform: perspective(640px) translateY(30px) rotateX(60deg) rotate(-8deg) scale(.88); animation-timing-function: cubic-bezier(.3, .6, .35, 1); }
+  22% { opacity: 1; }
+  62% { transform: perspective(640px) translateY(-3px) rotateX(-8deg) rotate(.9deg) scale(1.012); animation-timing-function: ease-in-out; }
+  82% { transform: perspective(640px) translateY(1px) rotateX(2deg) rotate(-.2deg) scale(.998); animation-timing-function: ease-in-out; }
+  100% { transform: perspective(640px) translateY(0) rotateX(0deg) rotate(0deg) scale(1); }
+}
+@keyframes fan {
+  0% { opacity: 0; transform: rotate(-8deg); animation-timing-function: cubic-bezier(.3, .4, .35, 1); }
+  15% { opacity: 1; }
+  58% { transform: rotate(2.6deg); animation-timing-function: ease-in-out; }
+  82% { transform: rotate(-.7deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+
+@keyframes pop {
+  0% { opacity: 0; transform: scale(.35) rotate(-10deg); animation-timing-function: cubic-bezier(.3, .6, .35, 1); }
+  25% { opacity: 1; }
+  56% { transform: scale(1.09) rotate(2deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes write { from { opacity: 0; transform: scaleX(0); } 10% { opacity: 1; } }
+
+/* From outside to the middle of the seal, then out of its way. */
+@keyframes approve {
+  0% { opacity: 0; transform: translate(calc(var(--u) * 56), calc(var(--u) * 46)); animation-timing-function: cubic-bezier(.3, .3, .2, 1); }
+  14% { opacity: 1; }
+  34%, 42% { transform: translate(calc(var(--u) * -30), calc(var(--u) * 6)); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
+  78% { transform: translate(calc(var(--u) * 3), calc(var(--u) * 1.5)); animation-timing-function: ease-in-out; }
+  100% { transform: translate(0, 0); }
+}
+@keyframes press { 40% { transform: scale(.8); } }
+@keyframes badge { from { opacity: 0; transform: scale(.4); } }
+
+/* Grows from under the finger, hangs in the air for a moment, comes down. */
+@keyframes strike {
+  0% { opacity: 0; transform: translateY(6px) rotate(-70deg) scale(0); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  9% { opacity: 1; }
+  46% { transform: translate(-2px, -21px) rotate(-15deg) scale(1.38); animation-timing-function: ease-in-out; }
+  56% { transform: translate(-2px, -24px) rotate(-12deg) scale(1.42); animation-timing-function: cubic-bezier(.7, 0, .95, .6); }
+  70% { transform: rotate(-8deg) scale(1.05, .9); animation-timing-function: ease-out; }
+  84% { transform: rotate(-8deg) scale(.99, 1.04); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(-8deg) scale(1); }
+}
+@keyframes hit {
+  20% { transform: translate(1px, 2.6px) rotate(1.1deg) scale(.985); }
+  54% { transform: translate(0, -1px) rotate(-.35deg) scale(1.003); }
+  80% { transform: rotate(.1deg); }
+}
+@keyframes sign { from { opacity: 0; stroke-dashoffset: 1; } 10% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ring { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.75); } }
+
+@keyframes forward {
+  38% { transform: translateY(-5px) rotate(-1deg) scale(1.025); animation-timing-function: ease-in-out; }
+  74% { transform: translateY(1px) rotate(.3deg) scale(.998); }
+}
+@keyframes push {
+  0% { transform: rotate(-8deg); }
+  22% { transform: rotate(-14deg) scale(.86); animation-timing-function: cubic-bezier(.3, .4, .4, 1); }
+  54% { transform: rotate(-4deg) scale(1.1); animation-timing-function: ease-in-out; }
+  78% { transform: rotate(-9deg) scale(.975); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(-8deg) scale(1); }
+}

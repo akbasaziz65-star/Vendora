@@ -1,0 +1,351 @@
+/* Composition of the visual, measured on page 14 of the design. Sizes follow
+   the surface itself (container queries), not the screen.
+
+   Heights are fixed on purpose: headline and stage take about 530px, so the
+   conditions below can rely on what is left around them. */
+
+.shell {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  container-type: inline-size;
+}
+
+.account main { position: relative; }
+
+/* The page itself owns the resting positions. Direct visits to /kayit,
+   back/forward restores and reduced motion need no starter animation. */
+@media (width >= 64rem) {
+  .account { --auth-destination: calc(100cqi * 728 / 1411); }
+  .surface { --auth-destination: calc(var(--spacing-frame) - 100cqi * 683 / 1411); }
+  .shell[data-auth="signup"] > :is(.account, .surface) {
+    translate: var(--auth-destination) 0;
+  }
+}
+
+.surface {
+  z-index: 1;
+  isolation: isolate;
+  container-type: inline-size;
+  position: sticky; /* stays beside a form that is taller than the screen */
+  top: calc(2 * var(--spacing-frame));
+  align-self: start;
+  height: calc(100svh - 4 * var(--spacing-frame));
+  min-height: 38.75rem;
+  margin: var(--spacing-frame) var(--spacing-frame) var(--spacing-frame) 0;
+}
+
+.shutter {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--color-info);
+  border-inline: 4px solid var(--color-accent);
+  border-radius: inherit;
+  transform: translateX(-105%);
+  opacity: .58;
+  z-index: -1;
+}
+
+/* Absolute grid placement covers only the form, not the account switch.
+   Its height follows the destination form, including long consent lines. */
+.wipe {
+  display: none;
+  pointer-events: none;
+}
+@media (width < 64rem) {
+  .wipe {
+    position: absolute;
+    display: block;
+    grid-area: 3 / 1 / 4 / 2;
+    inset: 1.25rem -.5rem -.25rem;
+    z-index: 2;
+    background-color: var(--color-accent-soft);
+    clip-path: inset(0 100% 0 0 round 22px);
+  }
+  .wipe span {
+    display: block;
+    height: 100%;
+    border-block: 2px solid var(--color-accent);
+    border-radius: var(--radius-lg);
+  }
+}
+
+.headline {
+  font-size: clamp(2.375rem, 7.3cqi, 3.25rem); /* 38 to 52 */
+  line-height: 1.02;
+  letter-spacing: -1px;
+}
+
+/* As wide as the surface; the cards hang on the center line. Layers inside:
+   lines, small cards, sales card. */
+.stage {
+  --card: 14.5rem;
+  --tuck: 0.75rem; /* part of a small card that lies under the sales card */
+
+  position: relative;
+  isolation: isolate;
+  width: 100cqi;
+  margin-top: 3rem;
+}
+
+.salesCard {
+  position: relative;
+  z-index: 1;
+  width: var(--card);
+  margin-inline: auto;
+}
+
+.orbits {
+  position: absolute;
+  top: 3.75rem;
+  left: 50%;
+  width: min(100%, 44.625rem);
+  height: 15.75rem;
+  overflow: visible;
+  translate: -50%; /* `transform` belongs to the entrance */
+}
+
+/* Below 620px of width icon and text stand on top of each other, which keeps
+   all words clear of the sales card. */
+.topLeft,
+.topRight,
+.bottomLeft,
+.bottomRight {
+  position: absolute;
+  width: 8.75rem;
+}
+
+.topLeft,
+.bottomLeft {
+  right: calc(50% + var(--card) / 2 - var(--tuck));
+}
+
+.topRight,
+.bottomRight {
+  left: calc(50% + var(--card) / 2 - var(--tuck));
+}
+
+/* The skew tilts only the horizontals toward the sales card, as in the hero. */
+.topLeft {
+  --enter-delay: 180ms;
+
+  top: 1.75rem;
+  transform: skewY(2deg);
+}
+
+.topRight {
+  --enter-delay: 180ms;
+
+  top: 2.75rem;
+  transform: skewY(-2deg);
+}
+
+.bottomLeft {
+  --enter-delay: 240ms;
+
+  top: 12.75rem;
+  transform: skewY(-1.5deg);
+}
+
+.bottomRight {
+  --enter-delay: 240ms;
+
+  top: 13.75rem;
+  transform: skewY(1.5deg);
+}
+
+.stage li > * {
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: 1rem;
+}
+
+.topLeft > *,
+.bottomLeft > * {
+  padding-right: calc(var(--tuck) + 0.75rem);
+}
+
+.topRight > *,
+.bottomRight > * {
+  padding-left: calc(var(--tuck) + 0.5rem);
+}
+
+.seal,
+.customers {
+  display: none;
+}
+
+.customers {
+  position: absolute;
+  bottom: 1.75rem;
+  left: 1.75rem;
+}
+
+@container (width >= 38.75rem) {
+  .stage {
+    --card: 15rem;
+    --tuck: 1rem;
+  }
+
+  .topLeft,
+  .topRight,
+  .bottomLeft,
+  .bottomRight {
+    width: 12.5rem;
+  }
+
+  .stage li > * {
+    flex-direction: row;
+    align-items: center;
+    padding-block: 1.25rem;
+  }
+
+  .topLeft {
+    top: 2.25rem;
+  }
+
+  .topRight {
+    top: 3.5rem;
+  }
+
+  .bottomLeft {
+    top: 15rem;
+  }
+
+  .bottomRight {
+    top: 16rem;
+  }
+}
+
+/* The two extras only appear where they cannot touch the group. */
+@media (height >= 48rem) {
+  @container (width >= 38.75rem) {
+    .seal {
+      display: block;
+    }
+  }
+}
+
+@media (height >= 50rem) {
+  @container (width >= 48rem) {
+    .customers {
+      display: block;
+    }
+  }
+}
+
+@media (height >= 56rem) {
+  @container (width >= 38.75rem) {
+    .customers {
+      display: block;
+    }
+  }
+}
+
+/* Entry and field work stay on the actual page. A tab change moves the
+   shared shell first, then lets the new fields arrive along the same axis. */
+.shell { --entry-x: -12px; }
+.shell[data-auth="signup"] { --entry-x: 12px; }
+.heading em { transform-origin: left bottom; }
+.account nav a { transition: color 280ms ease; }
+.account form input:not([type="checkbox"]) {
+  transition: border-color 240ms ease, background-color 240ms ease;
+}
+.account form label[for] {
+  transform-origin: left;
+  transition: translate 360ms var(--ease-vendora);
+}
+.account form input[type="checkbox"] + svg path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 280ms var(--ease-vendora);
+}
+.account form input:checked + svg path { stroke-dashoffset: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell[data-crossing="start"] {
+    --heading-wait: 110ms;
+    --form-wait: 100ms;
+  }
+  @media (width >= 64rem) {
+    .shell[data-crossing="start"] {
+      --heading-wait: 420ms;
+      --form-wait: 320ms;
+    }
+  }
+  .heading > * {
+    animation-delay: calc(var(--heading-wait, 0ms) + var(--enter-delay, 0ms));
+  }
+  .heading em {
+    animation: welcome 560ms var(--ease-vendora) calc(var(--heading-wait, 0ms) + 50ms) backwards;
+  }
+  .account form > :not([role="status"]) {
+    animation-name: fieldIn;
+    animation-duration: 380ms;
+    animation-delay: calc(var(--form-wait, 0ms) + var(--enter-delay, 0ms));
+    animation-timing-function: var(--ease-vendora);
+    animation-fill-mode: backwards;
+  }
+  /* Focus, validation and a quick reversal always beat the entrance. */
+  .account form:focus-within > :not([role="status"]),
+  .shell[data-crossing="return"] .account form > :not([role="status"]),
+  .shell[data-crossing="return"] .heading :is(h1, em, p),
+  .account nav:focus-within { animation-delay: -2s; }
+
+  .account form > div:has(input:focus) label[for] { translate: 2px -1px; }
+  .account form button[aria-controls="password"]:active svg { rotate: -8deg; }
+  .account form button[aria-controls="password"] circle {
+    transform-origin: center;
+    transition: scale 300ms var(--ease-vendora);
+  }
+  .account form button[aria-controls="password"]:hover circle { scale: 1.24; }
+  .account form [role="status"] svg { animation: noticeIn 360ms var(--ease-vendora); }
+
+  .headline em {
+    transform-origin: center bottom;
+    animation: welcome 680ms var(--ease-vendora) 120ms backwards;
+  }
+  .orbits ellipse {
+    stroke-dasharray: 1;
+    animation: traceOrbit 1370ms var(--ease-vendora) 170ms backwards;
+  }
+  .orbits ellipse + ellipse { --draw-from: -1; animation-delay: 280ms; }
+  .salesCard { animation: arrive 740ms var(--ease-vendora) 90ms backwards; }
+  .stage li > * {
+    animation: fanOut 820ms cubic-bezier(.19,.8,.23,1) calc(var(--enter-delay) + 140ms) backwards;
+  }
+  .topLeft, .bottomLeft { --tucked: 86%; }
+  .topRight, .bottomRight { --tucked: -86%; }
+  .bottomLeft, .bottomRight { --enter-delay: 330ms; }
+  .seal > path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: twinkle 800ms var(--ease-vendora) 460ms backwards;
+  }
+}
+
+@keyframes welcome {
+  from { opacity: 0; transform: translateY(5px) scale(.92,.72); }
+}
+@keyframes fieldIn {
+  from { opacity: 0; transform: translate(var(--entry-x), 6px); }
+}
+@keyframes noticeIn {
+  from { opacity: 0; transform: scale(.7); }
+}
+@keyframes traceOrbit {
+  from { stroke-dashoffset: var(--draw-from, 1); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: perspective(900px) translateY(14px) rotateX(9deg) scale(.9); }
+}
+@keyframes fanOut {
+  from { opacity: 0; transform: translateX(var(--tucked)) scale(.9); }
+  74% { transform: translateX(calc(var(--tucked) * -.025)) scale(1.012); }
+}
+@keyframes twinkle {
+  from { scale: .25; rotate: -135deg; }
+  70% { scale: 1.1; }
+}

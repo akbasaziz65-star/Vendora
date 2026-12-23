@@ -1,0 +1,177 @@
+/* In ms.
+   enter: 100 shop · 330 roof, 400 awning · 480 door, sign, window · 660 the
+          valances swing after it · 420 the hub, its symbol still in two parts
+   act:   0 cable · 260 three packets · 1080 the symbol closes · 1240 ring */
+
+.scene { display: block; width: 100%; overflow: visible; }
+.scene * { transform-box: view-box; }
+
+/* Near things follow the tilt of the card less than far ones. */
+.near { transform: translate(calc(var(--lean-x, 0) * 2px), calc(var(--lean-y, 0) * 1.5px)); }
+.between { transform: translate(calc(var(--lean-x, 0) * 4px), calc(var(--lean-y, 0) * 3px)); }
+.far { transform: translate(calc(var(--lean-x, 0) * 6px), calc(var(--lean-y, 0) * 4.5px)); }
+
+.ground { transform-origin: 84px 150px; }
+.shop { transform-origin: 84px 150px; }
+.roof { transform-origin: 84px 53px; }
+.strip { transform-origin: 84px 56px; }
+.valance { transform-origin: 84px 82px; }
+.sign { transform-origin: 84px 50px; }
+.door { transform-origin: 34px 124px; }
+.window { transform-origin: 107px 132px; }
+.plant { transform-origin: 11px 150px; }
+.leaf { transform-origin: 11px 136px; }
+.under { transform-origin: 260px 150px; }
+.hub, .gulp, .ripple { transform-origin: 260px 100px; }
+.socket { transform-origin: 146px 122px; }
+.packet { transform-origin: 148px 122px; opacity: 0; }
+.ripple { opacity: 0; }
+.cable { stroke-dasharray: 1; }
+
+/* Units of the symbol: the tip turns around its own middle. */
+.tip { transform-origin: 4.5px 2.5px; }
+.half { transform-origin: 13px 12px; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is([data-step="enter"], [data-step="act"]) .ground { animation: spread 460ms ease-out calc(var(--wait, 0ms) + 80ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .shop { animation: build 600ms calc(var(--wait, 0ms) + 100ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .roof { animation: spread 320ms cubic-bezier(.3, .9, .3, 1) calc(var(--wait, 0ms) + 330ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .strip { animation: unroll 560ms calc(var(--wait, 0ms) + 400ms + var(--i) * 45ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .valance { animation: wag 720ms ease-in-out calc(var(--wait, 0ms) + 640ms + var(--i) * 45ms); }
+  :is([data-step="enter"], [data-step="act"]) .sign { animation: plant 560ms calc(var(--wait, 0ms) + 540ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .door { animation: shut 680ms calc(var(--wait, 0ms) + 430ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .window { animation: open 420ms cubic-bezier(.3, 1.3, .5, 1) calc(var(--wait, 0ms) + 480ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .goods { animation: stock 480ms calc(var(--wait, 0ms) + 640ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .gleam { animation: gleam 760ms cubic-bezier(.4, .1, .3, 1) calc(var(--wait, 0ms) + 820ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .plant { animation: plant 520ms calc(var(--wait, 0ms) + 420ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .leaf { animation: sway 760ms ease-in-out calc(var(--wait, 0ms) + 640ms); }
+  :is([data-step="enter"], [data-step="act"]) .under { animation: spread 460ms ease-out calc(var(--wait, 0ms) + 460ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .hub { animation: arrive 640ms calc(var(--wait, 0ms) + 400ms) backwards; }
+
+  /* Not connected yet. */
+  :is([data-step="waiting"], [data-step="enter"]) .cable,
+  :is([data-step="waiting"], [data-step="enter"]) .socket { opacity: 0; }
+  :is([data-step="waiting"], [data-step="enter"]) .tip { transform: translate(-4.5px, -2px) rotate(-16deg); }
+  :is([data-step="waiting"], [data-step="enter"]) .half { transform: translate(1.8px, 1.4px) rotate(5deg); }
+
+  [data-step="act"] .socket { animation: plug 380ms cubic-bezier(.3, 1.6, .5, 1) backwards; }
+  [data-step="act"] .cable { animation: draw 440ms cubic-bezier(.4, .1, .3, 1) 60ms backwards; }
+  [data-step="act"] .packet { animation: ride 500ms linear calc(260ms + var(--i) * 190ms); }
+  [data-step="act"] .gulp { animation: gulp 220ms ease-out 700ms, gulp 220ms ease-out 890ms, swallow 560ms ease-out 1080ms; }
+  [data-step="act"] .tip { animation: closeTip 520ms 1060ms backwards; }
+  [data-step="act"] .half { animation: closeHalf 520ms 1060ms backwards; }
+  [data-step="act"] .ripple { animation: ring 680ms ease-out 1250ms; }
+
+  /* Hover, played once from rest to rest. */
+  [data-echo] .strip { animation: flutter 520ms ease-in-out calc(var(--i) * 35ms); }
+  [data-echo] .valance { animation: wag 720ms ease-in-out calc(80ms + var(--i) * 35ms); }
+  [data-echo] .leaf { animation: sway 760ms ease-in-out 120ms; }
+  [data-echo] .gleam { animation: gleam 760ms cubic-bezier(.4, .1, .3, 1) 60ms backwards; }
+  [data-echo] .packet:nth-child(2) { animation: ride 500ms linear 180ms; }
+  [data-echo] .gulp { animation: swallow 560ms ease-out 620ms; }
+  [data-echo] .tip { animation: hopTip 640ms 460ms; }
+  [data-echo] .half { animation: hopHalf 640ms 460ms; }
+  [data-echo] .ripple { animation: ring 680ms ease-out 800ms; }
+}
+
+@keyframes spread { from { opacity: 0; transform: scaleX(.1); } }
+@keyframes build {
+  0% { opacity: 0; transform: scale(1.12, .03); animation-timing-function: cubic-bezier(.25, .6, .35, 1); }
+  15% { opacity: 1; }
+  54% { transform: scale(.965, 1.07); animation-timing-function: ease-in-out; }
+  78% { transform: scale(1.012, .98); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes unroll {
+  0% { opacity: 0; transform: scaleY(.05); animation-timing-function: cubic-bezier(.3, .1, .3, 1); }
+  12% { opacity: 1; }
+  52% { transform: scaleY(1.17); animation-timing-function: ease-in-out; }
+  78% { transform: scaleY(.95); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes wag {
+  22% { transform: scaleY(.55) skewX(-9deg); }
+  46% { transform: scaleY(1.3) skewX(6deg); }
+  70% { transform: scaleY(.88) skewX(-3deg); }
+  88% { transform: scaleY(1.06); }
+}
+@keyframes flutter {
+  30% { transform: scaleY(.84); }
+  60% { transform: scaleY(1.09); }
+  82% { transform: scaleY(.98); }
+}
+@keyframes plant {
+  0% { opacity: 0; transform: rotate(-14deg) scale(.4, 0); animation-timing-function: cubic-bezier(.3, .5, .35, 1); }
+  20% { opacity: 1; }
+  48% { transform: rotate(6deg) scale(.96, 1.14); animation-timing-function: ease-in-out; }
+  72% { transform: rotate(-3deg) scale(1.02, .96); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+/* Falls shut and bounces off the frame once. */
+@keyframes shut {
+  0% { transform: scaleX(.16) skewY(12deg); animation-timing-function: cubic-bezier(.55, 0, .85, .7); }
+  52% { transform: none; animation-timing-function: ease-out; }
+  70% { transform: scaleX(.82) skewY(3deg); animation-timing-function: ease-in; }
+  88% { transform: none; animation-timing-function: ease-out; }
+  94% { transform: scaleX(.96) skewY(.6deg); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
+@keyframes open { from { opacity: 0; transform: scale(.72, .4); } }
+@keyframes stock {
+  0% { opacity: 0; transform: translateY(18px); animation-timing-function: cubic-bezier(.3, .7, .3, 1); }
+  30% { opacity: 1; }
+  58% { transform: translateY(-3px); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes gleam { from { transform: translateX(-66px); } }
+@keyframes sway {
+  25% { transform: rotate(-11deg); }
+  52% { transform: rotate(7deg); }
+  78% { transform: rotate(-3deg); }
+}
+@keyframes arrive {
+  0% { opacity: 0; transform: translateX(40px) rotate(26deg) scale(.5); animation-timing-function: cubic-bezier(.25, .6, .35, 1); }
+  25% { opacity: 1; }
+  58% { transform: translateX(-4px) rotate(-5deg) scale(1.05); animation-timing-function: ease-in-out; }
+  80% { transform: translateX(1px) rotate(1.5deg) scale(.99); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+
+@keyframes plug { from { opacity: 0; transform: scale(0); } }
+@keyframes draw { from { opacity: 0; stroke-dashoffset: 1; } 12% { opacity: 1; } to { stroke-dashoffset: 0; } }
+/* Five points of the cable. The last one lies under the hub. */
+@keyframes ride {
+  0% { opacity: 0; transform: scale(.3); }
+  12% { opacity: 1; }
+  30% { transform: translate(21px, -3.4px); }
+  48% { transform: translate(40.5px, -11px); }
+  66% { transform: translate(60.8px, -18.6px); }
+  100% { opacity: 1; transform: translate(98px, -22px); }
+}
+@keyframes gulp { 45% { transform: scale(1.07, .96); } }
+@keyframes swallow {
+  24% { transform: scale(1.13, .92); }
+  52% { transform: scale(.96, 1.05); }
+  78% { transform: scale(1.015, .99); }
+}
+@keyframes closeTip {
+  0% { transform: translate(-4.5px, -2px) rotate(-16deg); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  44% { transform: translate(1px, .5px) rotate(3.5deg); animation-timing-function: ease-in-out; }
+  72% { transform: translate(-.5px, -.2px) rotate(-1.5deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes closeHalf {
+  0% { transform: translate(1.8px, 1.4px) rotate(5deg); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  44% { transform: translate(-.6px, -.4px) rotate(-1.5deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes hopTip {
+  36% { transform: translate(-3.6px, -2px) rotate(-14deg); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  62% { transform: translate(.9px, .4px) rotate(3deg); animation-timing-function: ease-in-out; }
+  82% { transform: translate(-.4px, -.2px) rotate(-1deg); }
+}
+@keyframes hopHalf {
+  36% { transform: translate(1.4px, 1px) rotate(4deg); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  62% { transform: translate(-.5px, -.3px) rotate(-1deg); }
+}
+@keyframes ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.5); } }

@@ -1,0 +1,91 @@
+/* In ms: 100 line and bead · 720 the bead falls · 980 it is the tip of the V ·
+   600 the body of the V stands up · 1060 the name comes out from behind it ·
+   620 the texts, one after the other · 1140 copyright */
+
+.footer { position: relative; }
+.rule {
+  position: absolute;
+  inset: 0 14px auto;
+  max-width: var(--container-page);
+  height: 1px;
+  margin-inline: auto;
+  background: var(--color-on-dark-muted);
+  opacity: .2;
+}
+.bead {
+  position: absolute;
+  top: -2px;
+  left: calc(50% - 2.5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.footer a[href="/"] svg { overflow: visible; }
+.footer a[href="/"] path { transform-box: fill-box; transform-origin: 50% 50%; }
+.footer a[href="/"] path:first-child { transform-origin: 50% 100%; }
+
+/* Only items that have a real address are links, see footerNavigation. */
+.footer li a { position: relative; }
+.footer li a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 .5rem;
+  height: 1px;
+  background: var(--color-accent);
+  scale: 0 1;
+  transform-origin: 100% 50%;
+  transition: scale 380ms cubic-bezier(.4, 0, .2, 1);
+}
+.footer li a:focus-visible::after { scale: 1; transform-origin: 0 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .footer li a:hover { translate: 0 -1px; }
+  .footer li a:hover::after { scale: 1; transform-origin: 0 50%; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .footer[data-scene="waiting"] footer,
+  .footer[data-scene="waiting"] .rule { opacity: 0; }
+
+  .footer[data-scene="playing"] .rule { animation: line 616ms cubic-bezier(.5, .05, .35, 1) 100ms backwards; }
+  .footer[data-scene="playing"] .bead { animation: ride 880ms 100ms; }
+  .footer[data-scene="playing"] a[href="/"] path:last-child { animation: catch 520ms 970ms backwards; }
+  .footer[data-scene="playing"] a[href="/"] path:first-child { animation: stand 620ms 600ms backwards; }
+  .footer[data-scene="playing"] a[href="/"] [translate="no"] { animation: unveil 560ms cubic-bezier(.25, .7, .3, 1) 1060ms backwards; }
+  .footer[data-scene="playing"] li { animation: arrive 460ms var(--ease-vendora) 620ms backwards; }
+  .footer[data-scene="playing"] li:nth-child(2) { animation-delay: 700ms; }
+  .footer[data-scene="playing"] li:nth-child(3) { animation-delay: 780ms; }
+  .footer[data-scene="playing"] li:nth-child(4) { animation-delay: 860ms; }
+  .footer[data-scene="playing"] p { animation: arrive 460ms var(--ease-vendora) 1140ms backwards; }
+}
+
+@keyframes line { from { scale: 0 1; } }
+/* 70% is the end of the line's own movement: the bead rides, then it falls. */
+@keyframes ride {
+  0% { opacity: 0; transform: scale(.4); animation-timing-function: cubic-bezier(.5, .05, .35, 1); }
+  10%, 99% { opacity: 1; }
+  70% { transform: translate(var(--bead-x, 0), 0) scale(1); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  100% { opacity: 0; transform: translate(var(--bead-x, 0), var(--bead-y, 0)) scale(1.1); }
+}
+@keyframes catch {
+  0% { opacity: 0; transform: scale(.3); animation-timing-function: cubic-bezier(.3, .6, .35, 1); }
+  6% { opacity: 1; }
+  44% { transform: translateY(1.4px) scale(1.4, 1.1) rotate(8deg); animation-timing-function: ease-in-out; }
+  72% { transform: translateY(-.5px) scale(.94, 1.04) rotate(-3deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes stand {
+  0% { opacity: 0; transform: translateY(8px) rotate(26deg) scale(.7); animation-timing-function: cubic-bezier(.3, .6, .35, 1); }
+  30% { opacity: 1; }
+  60% { transform: translateY(-1px) rotate(-5deg) scale(1.04); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes unveil {
+  from { opacity: 0; clip-path: inset(-20% 100% -20% 0); transform: translateX(-10px); }
+  20% { opacity: 1; }
+  to { clip-path: inset(-20% -5% -20% 0); transform: none; }
+}
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }

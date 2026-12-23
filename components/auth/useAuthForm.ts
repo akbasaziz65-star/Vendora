@@ -1,0 +1,134 @@
+import { useState } from "react";
+import type { ChangeEvent, FocusEvent } from "react";
+import type { AuthError, AuthField, AuthResult, FieldErrors } from "@/lib/auth";
+import type { FieldRule } from "@/lib/authValidation";
+
+export type Notice = {
+  /** Changes with every result, so the same one is shown and read again. */
+  key: number;
+  error?: AuthError;
+};
+
+/**
+ * Checks and results of an account form. The values stay in the fields and are
+ * read once, when they are sent; no copy of a password sits in state.
+ *
+ * A field is found by its `id`, one of AuthField. It has no `name`, so without
+ * JavaScript the browser has nothing to put into a request.
+ */
+export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [announcement, setAnnouncement] = useState("");
+  const [notice, setNotice] = useState<Notice>({ key: 0 });
+  const [pending, setPending] = useState<string>();
+
+  /** Shows exactly these errors and goes to the first. False without any. */
+  function showErrors(form: HTMLFormElement, found: FieldErrors) {
+    const first = inputsOf(form).find((input) => found[fieldOf(input)]);
+
+    // Moving the focus reads the error out. After Enter in the same field it
+    // does not move, so the status line speaks.
+    const stays = first === document.activeElement;
+    // Before the state: handleFocus runs right here and must not win.
+    first?.focus();
+    setErrors(found);
+    setAnnouncement((stays && first && found[fieldOf(first)]) || "");
+    return first !== undefined;
+  }
+
+  /** Checks all fields, or only the one an action needs. */
+  function check(form: HTMLFormElement, only?: AuthField) {
+    const found: FieldErrors = {};
+    for (const input of inputsOf(form)) {
+      const field = fieldOf(input);
+      if (!only || field === only) found[field] = rules[field]?.(input);
+    }
+    return !showErrors(form, found);
+  }
+
+  async function send(
+    form: HTMLFormElement,
+    action: string,
+    request: () => Promise<AuthResult>,
+  ) {
+    if (pending) return;
+    setPending(action);
+    setNotice(({ key }) => ({ key }));
+
+    const result = await request().catch(
+      (): AuthResult => ({
+        ok: false,
+        error: { code: navigator.onLine ? "server_error" : "network_error" },
+      }),
+    );
+    setPending(undefined);
+
+    // Cannot happen yet. What follows a success is open, see docs/AUTH.md.
+    if (result.ok) return;
+
+    const { error } = result;
+    if (error.code === "validation_error" && showErrors(form, error.fieldErrors))
+      return;
+    setNotice(({ key }) => ({ key: key + 1, error }));
+  }
+
+  /** On the way to another text field, checks the ones already filled in. */
+  function handleFocus(event: FocusEvent<HTMLFormElement>) {
+    const target: EventTarget = event.target;
+    // Not for buttons, links and the checkbox: a message that appears between
+    // press and release would move them away from under the pointer.
+    if (!isTextField(target)) return;
+
+    const found: FieldErrors = {};
+    for (const input of inputsOf(event.currentTarget)) {
+      if (input === target || !isTextField(input) || !input.value) continue;
+      const field = fieldOf(input);
+      const error = errors[field] ? undefined : rules[field]?.(input);
+      if (error) found[field] = error;
+    }
+
+    const [message] = Object.values(found);
+    if (!message) return;
+    setErrors((current) => ({ ...current, ...found }));
+    setAnnouncement(message);
+  }
+
+  /** Typing removes an error once it no longer applies and never adds one. */
+  function handleChange(event: ChangeEvent<HTMLFormElement>) {
+    const target: EventTarget = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    const field = fieldOf(target);
+    if (!errors[field] || rules[field]?.(target) === errors[field]) return;
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    setAnnouncement("");
+  }
+
+  return {
+    errors,
+    announcement,
+    notice,
+    pending,
+    check,
+    send,
+    fieldEvents: { onFocus: handleFocus, onChange: handleChange },
+  };
+}
+
+export function inputOf(form: HTMLFormElement, field: AuthField) {
+  return form.elements.namedItem(field) as HTMLInputElement;
+}
+
+function inputsOf(form: HTMLFormElement) {
+  return [...form.elements].filter(
+    (element): element is HTMLInputElement =>
+      element instanceof HTMLInputElement,
+  );
+}
+
+function fieldOf(input: HTMLInputElement) {
+  return input.id as AuthField;
+}
+
+function isTextField(target: EventTarget): target is HTMLInputElement {
+  return target instanceof HTMLInputElement && target.type !== "checkbox";
+}

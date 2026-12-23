@@ -1,0 +1,5 @@
+/* A keyboard jump can reach a control before the scroll observer does. The
+   focused control must be visible at once, not after its entrance. */
+.main [data-reveal="waiting"]:focus-within {
+  opacity: 1;
+}

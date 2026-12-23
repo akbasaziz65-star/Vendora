@@ -1,0 +1,47 @@
+/* Covers the outer box of the link and takes no part in its layout.
+   strokeMotion.ts shows it only while there is a line to see. */
+.stroke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Over the 1px border of a Button. */
+.bordered {
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+}
+
+/* The white surface fills exactly as far as the line has come. Without
+   JavaScript the plain hover of `hover-fill` stays in place. */
+.login[data-stroke]::before {
+  opacity: var(--stroke-fill, 0);
+  transition: none;
+}
+
+/* Lift and shadow take as long as the line and come down with it. The press
+   stays quick. */
+.signup {
+  transition:
+    translate 460ms var(--ease-vendora),
+    scale 180ms var(--ease-vendora);
+}
+
+.signup::after {
+  transition: opacity 460ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .signup:hover {
+    transition-duration: 640ms, 180ms;
+  }
+
+  .signup:hover::after {
+    transition-duration: 640ms;
+  }
+}

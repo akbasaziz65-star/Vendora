@@ -1,0 +1,887 @@
+/* Composition of the hero, measured on page 12 of the design.
+
+   The sales card is the fixed reference. The small cards and the pale surfaces
+   are placed from its edges through --card, so their relations hold at every
+   width and one value resizes the group.
+
+   Layers inside the stage: lines -2, pale surfaces -1, small cards 0, sales
+   card 1. `isolation` keeps all of them below the site header and its menu. */
+
+.stage {
+  --flight: 1600ms;
+  --card: min(100%, 17.5rem);
+  --reach: 0.75rem; /* how far a pale surface shows past the sales card */
+
+  position: relative;
+  isolation: isolate;
+}
+
+.salesCard {
+  position: relative;
+  z-index: 1;
+  width: var(--card);
+  margin-inline: auto;
+}
+
+/* Everything occupies its final place from the first paint. */
+.typeWord {
+  display: inline-block;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* The first line makes a little room while the second one opens under it. */
+  .typeLine {
+    display: inline-block;
+    animation: makeRoom 900ms ease-in-out 760ms;
+  }
+
+  .typeWord {
+    animation: land 620ms var(--ease-vendora) backwards;
+  }
+
+  .typeWord > span {
+    animation: present 130ms ease-out backwards;
+  }
+
+  .signature {
+    transform-origin: center bottom;
+    animation: sign 900ms 780ms backwards;
+  }
+
+  /* One inline box: its background runs on from line to line, so a single
+     soft edge writes the whole paragraph without splitting the text. */
+  .written {
+    background: linear-gradient(90deg, var(--color-body) 46%, transparent 54%) 0 0 / 220% 100% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: writeOn 1400ms 1150ms backwards;
+  }
+}
+
+@keyframes land {
+  from { transform: translateY(0.05em); }
+}
+
+@keyframes makeRoom {
+  45% { transform: translateY(-0.035em); }
+}
+
+@keyframes sign {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(.5, .05, .2, 1);
+  }
+  24% {
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.022);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes writeOn {
+  0% {
+    color: transparent;
+    background-position: 100% 0;
+    animation-timing-function: cubic-bezier(.3, .2, .6, 1);
+  }
+  /* A breath after the first sentence, 51 of 165 characters. */
+  38% {
+    background-position: 58.5% 0;
+    animation-timing-function: linear;
+  }
+  46% {
+    background-position: 56.5% 0;
+    animation-timing-function: cubic-bezier(.35, 0, .5, 1);
+  }
+  99.9% {
+    color: transparent;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
+/* 940 by 300 units. The box may be narrower or flatter than the drawing: an
+   ellipse stays an ellipse and the strokes keep their 1px width. On phones it
+   ends 4px before the panel edge, which leaves the lines room beside the pale
+   surfaces. */
+.orbits {
+  position: absolute;
+  z-index: -2;
+  top: 3.5rem;
+  left: 50%;
+  width: calc(100% + 2 * var(--spacing-gutter) - 0.5rem);
+  height: 17rem;
+  overflow: visible;
+  pointer-events: none;
+  translate: -50%; /* `transform` belongs to the entrance */
+}
+
+.wings {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
+  overflow-clip-margin: var(--spacing-gutter);
+  pointer-events: none;
+}
+
+.backdrop {
+  position: absolute;
+  top: 5.25rem;
+  left: calc(50% - var(--card) / 2 - var(--reach));
+  width: 3.75rem;
+  height: 13.25rem;
+  pointer-events: none;
+}
+
+.backdrop + .backdrop {
+  right: calc(50% - var(--card) / 2 - var(--reach));
+  left: auto;
+}
+
+/* Too narrow for lines next to the sales card. */
+@media (width < 22rem) {
+  .orbits {
+    display: none;
+  }
+}
+
+/* One after the other, each with its own pair of idle periods. Position and
+   angle never line up again, so no loop can be recognised. */
+.topLeft {
+  --depart: 1050ms;
+  --bob: 2.9s;
+  --sway: 4.1s;
+  --wander: 3px;
+  --nod: 1;
+}
+
+.topRight {
+  --depart: 1250ms;
+  --bob: 3.4s;
+  --sway: 4.7s;
+  --turn: -1;
+  --wander: -4px;
+  --nod: -0.7;
+}
+
+.bottomLeft {
+  --depart: 1450ms;
+  --bob: 3.7s;
+  --sway: 3.8s;
+  --turn: -1;
+  --sink: -1;
+  --wander: 4px;
+  --nod: -1;
+}
+
+.bottomRight {
+  --depart: 1650ms;
+  --bob: 3.1s;
+  --sway: 5.2s;
+  --sink: -1;
+  --wander: -3px;
+  --nod: 0.8;
+}
+
+/* Which way a card turns while it leaves. */
+.topLeft,
+.bottomLeft {
+  --side: -1;
+}
+
+.topRight,
+.bottomRight {
+  --side: 1;
+}
+
+.highlightLeft {
+  --enter-delay: 350ms;
+}
+
+.highlightRight {
+  --enter-delay: 400ms;
+}
+
+/* A soft spring: 5% past the end, then back. */
+.stage,
+.highlight {
+  --settle: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+}
+
+/* ------------------------------------------- Tablet: the cards form a ring */
+
+@media (width >= 48rem) {
+  .stage {
+    --rise: 7px;
+    --card: 16.25rem;
+    --reach: 10rem; /* only seen between the upper and lower cards */
+    --tuck: 1rem; /* part of a small card that lies under the sales card */
+
+    padding-top: 2.5rem; /* the top of the ellipse */
+  }
+
+  .orbits {
+    top: 0;
+    width: min(58.75rem, 100% + 2 * var(--spacing-gutter) - 1.5rem);
+    height: 18.75rem;
+  }
+
+  .backdrop {
+    top: 7.75rem;
+  }
+
+  /* The skew keeps the sides upright and only tilts the horizontals toward the
+     sales card, like the perspective in the design but in two dimensions. */
+  .topLeft,
+  .topRight,
+  .bottomLeft,
+  .bottomRight {
+    position: absolute;
+    width: max-content;
+    min-width: 12rem;
+  }
+
+  .topLeft,
+  .bottomLeft {
+    right: calc(50% + var(--card) / 2 - var(--tuck));
+  }
+
+  .topRight,
+  .bottomRight {
+    left: calc(50% + var(--card) / 2 - var(--tuck));
+  }
+
+  .topLeft {
+    top: 4rem;
+    transform: skewY(2deg);
+  }
+
+  .topRight {
+    top: 5.5rem;
+    transform: skewY(-2deg);
+  }
+
+  .bottomLeft {
+    top: 16.25rem;
+    transform: skewY(-1.5deg);
+  }
+
+  .bottomRight {
+    top: 17.25rem;
+    transform: skewY(1.5deg);
+  }
+
+  /* The covered side gets more padding, so icons and text stay clear of it. */
+  .topLeft > *,
+  .bottomLeft > * {
+    padding-right: calc(var(--tuck) + 0.75rem);
+  }
+
+  .topRight > *,
+  .bottomRight > * {
+    padding-left: calc(var(--tuck) + 0.5rem);
+  }
+}
+
+/* ------------------------- Desktop: two cards move up beside the headline */
+
+@media (width >= 64rem) {
+  .stage {
+    --reach: 14.375rem; /* past the small cards, as in the design */
+  }
+
+  .visual {
+    position: relative;
+  }
+
+  .highlightLeft,
+  .highlightRight {
+    position: absolute;
+  }
+
+  /* Both hang on the top edge of the visual, so they never reach the ring. The
+     left one also follows the size of the headline. */
+  .highlightLeft {
+    bottom: calc(100% + var(--text-hero) * 1.2);
+    left: 0;
+    width: clamp(12rem, 18.5%, 13.125rem);
+  }
+
+  /* Dips up to 24px into the visual, less where the ellipse is closer. */
+  .highlightRight {
+    right: 0;
+    bottom: calc(100% - clamp(0rem, (100vw - 64rem) * 0.1, 1.5rem));
+    width: clamp(12rem, 19.5%, 15rem);
+  }
+}
+
+/* ------------------------------------------------------------------ Motion
+   Only what app/motion.css does not have. Reduced motion is handled there. */
+
+.bar {
+  position: relative;
+  transform-origin: bottom;
+  animation-name: grow;
+  animation-duration: var(--transition-duration-slow);
+  animation-timing-function: var(--ease-vendora);
+  animation-delay: var(--bar-delay, 0ms);
+  animation-fill-mode: backwards;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* --------------------------------- The two large cards beside the headline */
+
+.highlight {
+  isolation: isolate;
+  position: relative;
+  transition: scale 700ms var(--ease-vendora);
+}
+
+.highlight::before,
+.highlight::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+
+.highlight::before {
+  background: var(--color-ink);
+}
+
+/* Bright rim, close light, wide falloff. It rises after the dark surface and
+   lingers a little longer when the pointer leaves. */
+.highlight::after {
+  z-index: -2;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent),
+    0 0 16px color-mix(in srgb, var(--color-accent) 48%, transparent),
+    0 10px 40px color-mix(in srgb, var(--color-accent) 34%, transparent),
+    0 26px 80px color-mix(in srgb, var(--color-accent) 26%, transparent);
+  transition: opacity 620ms ease;
+}
+
+.highlight p,
+.highlight > span,
+.highlight > span > span {
+  transition:
+    color 220ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease,
+    translate 520ms var(--ease-vendora);
+}
+
+.highlight svg,
+.highlight circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    rotate 520ms var(--ease-vendora),
+    scale 520ms var(--ease-vendora);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .highlight:hover::before,
+  .highlight:hover::after {
+    opacity: 1;
+  }
+
+  .highlight:hover::after {
+    transition-delay: 90ms;
+  }
+
+  .highlight:hover p,
+  .highlight:hover > span,
+  .highlight:hover > span > span {
+    color: var(--color-white);
+  }
+
+  .highlight:hover .cameraTile,
+  .highlight:hover > span > span {
+    background-color: var(--color-shell);
+    border-color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .highlight:hover {
+      scale: 1.055;
+      transition: scale 800ms var(--settle, ease-out);
+    }
+
+    /* The camera tips and its lens closes and opens once, like a shutter. */
+    .highlight:hover .cameraTile svg {
+      rotate: -7deg;
+      scale: 1.08;
+    }
+
+    .highlight:hover .cameraTile circle {
+      animation: shutter 560ms ease-in-out 140ms;
+    }
+
+    /* The row of customers opens up and the plus invites one more. */
+    .highlight:hover > span > span:nth-child(2) {
+      translate: 3px 0;
+    }
+
+    .highlight:hover > span > span:nth-child(3) {
+      translate: 6px 0;
+    }
+
+    .highlight:hover > span > span:nth-child(4) {
+      translate: 9px 0;
+    }
+
+    .highlight:hover > span > span:nth-child(4) svg {
+      rotate: 90deg;
+    }
+  }
+}
+
+@keyframes shutter {
+  45% { transform: scale(0.3); }
+  75% { transform: scale(1.15); }
+}
+
+/* ------------------------------------------------------ Pointer on the stage
+
+   One property per layer, so they never overwrite each other:
+   item  transform: place and flight, translate: flight and bobbing
+   card  transform: idle sway, rotate: pointer, scale and translate: hover */
+
+/* White in difference mode inverts whatever is painted beneath it. */
+.lens {
+  position: absolute;
+  top: -18px;
+  left: -18px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  transform: scale(0);
+  pointer-events: none;
+  border-radius: 50%;
+  background: var(--color-white);
+  mix-blend-mode: difference;
+}
+
+@media not ((any-hover: hover) and (any-pointer: fine)) {
+  .lens {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stage li > [data-variant] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* A true circle from the middle of the icon box, in its color. It drains
+     back into the box when the pointer leaves. */
+  .stage li > [data-variant]::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--tone);
+    pointer-events: none;
+    clip-path: circle(0px at var(--wave-at, 2.25rem 50%));
+    transition: clip-path 560ms cubic-bezier(.4, 0, .2, 1);
+  }
+
+  .stage li:hover > [data-variant]::before {
+    clip-path: circle(var(--wave-reach, 20rem) at var(--wave-at, 2.25rem 50%));
+    transition: clip-path 760ms cubic-bezier(.35, .05, .2, 1);
+  }
+
+  .stage li[data-tone="accent"] {
+    --tone: var(--color-accent);
+    --halo: var(--color-info-ink);
+  }
+
+  .stage li[data-tone="success"] {
+    --tone: var(--color-success);
+    --halo: var(--color-success-ink);
+  }
+
+  .stage li[data-tone="warning"] {
+    --tone: var(--color-warning);
+    --halo: var(--color-warning-ink);
+  }
+
+  .stage li[data-tone="dark"] {
+    --tone: var(--color-dark);
+  }
+
+  .stage li[data-tone="dark"] > [data-variant] {
+    --glow: color-mix(in srgb, var(--color-accent) 70%, transparent);
+  }
+
+  .stage li p {
+    transition: color 180ms ease 120ms, text-shadow 360ms ease;
+  }
+
+  .stage li:not([data-tone="dark"]):hover p {
+    color: var(--color-ink);
+    transition-delay: 180ms, 150ms;
+  }
+
+  /* On the dark card a white copy lies on every line and opens with the same
+     circle as the surface. Each letter changes exactly at the edge, on the way
+     out and on the way back. The copy is not read out. */
+  .stage li p {
+    position: relative;
+  }
+
+  .stage li[data-tone="dark"] p::after {
+    content: attr(data-text);
+    content: attr(data-text) / "";
+    position: absolute;
+    inset: 0;
+    color: var(--color-white);
+    pointer-events: none;
+    clip-path: circle(0px at var(--wave-at, 0 50%));
+    transition:
+      clip-path 560ms cubic-bezier(.4, 0, .2, 1),
+      text-shadow 360ms ease;
+  }
+
+  /* The glow of the dark card. Keep it as it is. */
+  .stage li[data-tone="dark"]:hover p::after {
+    text-shadow: 0 0 5px var(--glow), 0 0 14px var(--glow);
+    clip-path: circle(var(--wave-reach, 20rem) at var(--wave-at, 0 50%));
+    transition:
+      clip-path 760ms cubic-bezier(.35, .05, .2, 1),
+      text-shadow 360ms ease 150ms;
+  }
+
+  /* Pastel cards: clean white light at the letters, their own dark tone
+     further out. The letters stay sharp. */
+  .stage li:not([data-tone="dark"]):hover p {
+    text-shadow:
+      0 0 4px var(--color-white),
+      0 0 10px var(--color-white),
+      0 0 18px color-mix(in srgb, var(--halo) 58%, transparent),
+      0 0 30px color-mix(in srgb, var(--halo) 44%, transparent);
+  }
+
+  /* The lifted card throws a shadow in its own tone. */
+  .stage li:not([data-tone="dark"]) > [data-variant]::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -2;
+    border-radius: inherit;
+    box-shadow: 0 20px 40px -10px color-mix(in srgb, var(--halo) 34%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 520ms ease;
+  }
+
+  .stage li:not([data-tone="dark"]):hover > [data-variant]::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .stage :is(.salesCard, li) {
+      perspective: 900px;
+    }
+
+    .stage :is(.salesCard, li) > [data-variant] {
+      transition:
+        scale 620ms var(--ease-vendora),
+        translate 620ms var(--ease-vendora);
+    }
+
+    .stage :is(.salesCard, li):hover > [data-variant] {
+      transition-duration: 760ms;
+      transition-timing-function: var(--settle, ease-out);
+    }
+
+    /* The icon floats a little above its box while the card leans. */
+    .stage li [data-variant] svg {
+      translate: calc(var(--lean-x, 0) * 2.5px) calc(var(--lean-y, 0) * 2.5px);
+    }
+
+    .salesCard:hover > [data-variant] {
+      scale: 1.04;
+    }
+
+    .stage li:hover > [data-variant] {
+      scale: 1.045;
+    }
+
+    @media (width >= 48rem) {
+      .stage :is(.topLeft, .bottomLeft) {
+        --outward: -12px;
+      }
+
+      .stage :is(.topRight, .bottomRight) {
+        --outward: 12px;
+      }
+
+      .stage li:hover > [data-variant] {
+        translate: var(--outward) 0;
+        scale: 1.075;
+      }
+    }
+  }
+}
+
+/* ------------------------------------------------------------- Choreography
+   main card 0 · lines 350 · surfaces 550 · small cards 1050 · counter 1700 ·
+   bars 2000 · idle once each card has landed.
+   Keep the server's static composition when scripting or motion is off. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .stage[data-phase="waiting"] {
+    opacity: 0;
+    /* Leave a visible fallback if hydration fails entirely. */
+    animation: present 300ms ease 3s forwards;
+  }
+
+  .stage[data-observed][data-phase="waiting"] {
+    animation: none;
+  }
+
+  .stage:is([data-phase="waiting"], [data-phase="still"]) * {
+    /* Drop even the chart's nested animation so it restarts on re-entry. */
+    animation: none !important;
+  }
+
+  .stage .salesCard {
+    animation: present 700ms ease-out backwards;
+  }
+
+  .stage .salesCard > [data-variant] {
+    animation:
+      giveWay 1700ms ease-in-out 1050ms,
+      floatCenter 9.8s ease-in-out 3600ms infinite;
+  }
+
+  /* Taller bars are heavier and take longer. The highlighted one closes. */
+  .stage .bar {
+    animation-name: riseBar;
+    animation-duration: calc(640ms + var(--weight) * 4ms);
+    animation-delay: calc(2000ms + var(--order) * 75ms);
+  }
+
+  .stage .bar[data-highlight] {
+    animation-duration: 1250ms;
+    animation-delay: 2650ms;
+  }
+
+  .stage .bar[data-highlight]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 22px var(--color-accent);
+    opacity: 0;
+    animation: flare 1100ms ease-out 3500ms;
+  }
+
+  /* One pen at one speed: about 1.2 units per ms, and the curves of the first
+     and last strokes meet the steady middle at the same pace. */
+  .orbits path {
+    stroke-dasharray: 1 1;
+    animation: trace 765ms cubic-bezier(.3, .4, .6, 1) 2017ms backwards;
+  }
+
+  .orbits path:first-child {
+    animation: trace 507ms cubic-bezier(.4, 0, .7, .6) 350ms backwards;
+  }
+
+  .orbits path:nth-child(2) {
+    animation: trace 1160ms linear 857ms backwards;
+  }
+
+  .orbits path:last-child {
+    animation-duration: 360ms;
+  }
+
+  /* A square slides in and opens while it is still slowing down. The clip
+     keeps its corners round; a scale would flatten them. */
+  .backdrop {
+    --edge: -51vw;
+    animation:
+      slide 1150ms cubic-bezier(.2, .7, .2, 1) 550ms backwards,
+      unfold 950ms cubic-bezier(.45, 0, .15, 1) 1250ms backwards;
+  }
+
+  .backdrop + .backdrop {
+    --edge: 51vw;
+  }
+
+  /* Sideways first, up or down later: the cards leave on a gentle curve. */
+  .stage li {
+    animation:
+      emerge var(--flight) cubic-bezier(.35, .1, .15, 1) var(--depart) backwards,
+      spreadOut var(--flight) cubic-bezier(.5, .05, .2, 1) var(--depart) backwards,
+      bob var(--bob) ease-in-out calc(var(--depart) + var(--flight)) infinite alternate;
+  }
+
+  .stage li > * {
+    transform-origin: 50% 50%;
+    animation:
+      turnOut var(--flight) cubic-bezier(.4, .05, .2, 1) var(--depart) backwards,
+      sway var(--sway) ease-in-out calc(var(--depart) + var(--flight)) infinite alternate;
+  }
+
+  /* A card under the pointer holds still and only answers the pointer. */
+  .stage li:hover {
+    animation-play-state: running, running, paused;
+  }
+
+  .stage :is(li, .salesCard):hover > [data-variant] {
+    animation-play-state: running, paused;
+  }
+
+  .notes span[aria-hidden] {
+    transform-origin: left;
+    animation: spread var(--transition-duration-slow) var(--ease-vendora)
+      450ms backwards;
+  }
+}
+
+@keyframes present {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes slide {
+  from { transform: translateX(var(--edge)); }
+}
+
+/* 60 × 212 surface, first seen as a 60 × 60 tile. */
+@keyframes unfold {
+  from { clip-path: inset(4.75rem 0 round var(--radius-md)); }
+  to { clip-path: inset(0 round var(--radius-md)); }
+}
+
+@keyframes riseBar {
+  0% {
+    transform: scaleY(0);
+    animation-timing-function: cubic-bezier(.35, .1, .25, 1);
+  }
+  66% {
+    transform: scaleY(1.035);
+    animation-timing-function: ease-in-out;
+  }
+  86% {
+    transform: scaleY(0.992);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes flare {
+  35% { opacity: 0.7; }
+}
+
+@keyframes spread {
+  from {
+    opacity: 0;
+    transform: scaleX(0.8);
+  }
+}
+
+/* The item ends in its own skew, the last value is left to the element. The
+   opaque main card hides every edge at the start. */
+@keyframes emerge {
+  from {
+    opacity: 0;
+    transform: translateX(var(--launch-x)) scale(0.78);
+  }
+  12% {
+    opacity: 1;
+  }
+}
+
+/* Leaves with its outer edge turned away and faces the front on arrival. */
+@keyframes turnOut {
+  from { transform: perspective(720px) rotateY(calc(16deg * var(--side, 0))); }
+}
+
+/* The main card yields a little while the four push off from behind it. */
+@keyframes giveWay {
+  40% { transform: scale(0.985); }
+}
+
+@keyframes spreadOut {
+  from { translate: 0 var(--launch-y); }
+}
+
+/* Both idle motions begin and end at rest, in the place where a card lands. */
+@keyframes bob {
+  from { translate: 0 0; }
+  45% { translate: var(--wander, 0) calc(var(--rise, 3px) * -1 * var(--sink, 1)); }
+  to { translate: calc(var(--wander, 0px) * -0.6) calc(var(--rise, 3px) * 0.7 * var(--sink, 1)); }
+}
+
+@keyframes sway {
+  from {
+    transform: perspective(720px) translateZ(0) rotateX(0) rotateY(0) rotateZ(0);
+  }
+  40% {
+    transform: perspective(720px) translateZ(10px) rotateX(calc(3.6deg * var(--nod, 1))) rotateY(calc(-5deg * var(--turn, 1))) rotateZ(calc(-1.3deg * var(--turn, 1)));
+  }
+  to {
+    transform: perspective(720px) translateZ(-8px) rotateX(calc(-2.8deg * var(--nod, 1))) rotateY(calc(4deg * var(--turn, 1))) rotateZ(calc(1deg * var(--turn, 1)));
+  }
+}
+
+@keyframes floatCenter {
+  0%, 100% {
+    transform: perspective(1000px) translateY(0) rotateX(0) rotateY(0) rotateZ(0);
+  }
+  30% {
+    transform: perspective(1000px) translateY(-5px) rotateX(1.6deg) rotateY(2deg) rotateZ(.55deg);
+  }
+  75% {
+    transform: perspective(1000px) translateY(4px) rotateX(-1.2deg) rotateY(-2deg) rotateZ(-.5deg);
+  }
+}
+
+/* The slogan turns into place once; the star in the middle stays still. */
+.ring {
+  transform-origin: 60px 60px; /* centre of the 120 unit viewBox */
+  animation-name: settle;
+  animation-duration: var(--transition-duration-slow);
+  animation-timing-function: var(--ease-vendora);
+  animation-delay: var(--enter-delay, 0ms);
+  animation-fill-mode: backwards;
+}
+
+@keyframes settle {
+  from {
+    transform: rotate(-30deg);
+  }
+}

@@ -1,0 +1,30 @@
+.pair { display: grid; flex: none; width: 1rem; overflow: hidden; }
+.pair svg { grid-area: 1 / 1; width: 1rem; height: 1rem; }
+
+/* Way back: the visitor speeds off to the left, the first one returns. */
+.pair svg:first-child { transition: translate 400ms cubic-bezier(.15, .7, .3, 1) 130ms; }
+.pair svg:last-child {
+  translate: -130% 0;
+  transition: translate 200ms cubic-bezier(.5, 0, .9, .5);
+}
+
+[data-arrows]:focus-visible .pair svg:first-child,
+[data-arrows]:has(:focus-visible) .pair svg:first-child {
+  translate: 130% 0;
+  transition: translate 200ms cubic-bezier(.5, 0, .9, .5) 60ms;
+}
+[data-arrows]:focus-visible .pair svg:last-child,
+[data-arrows]:has(:focus-visible) .pair svg:last-child {
+  translate: 0 0;
+  transition: translate 440ms cubic-bezier(.2, 1.25, .4, 1) 210ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-arrows]:hover .pair svg:first-child {
+    translate: 130% 0;
+    transition: translate 200ms cubic-bezier(.5, 0, .9, .5) 60ms;
+  }
+  [data-arrows]:hover .pair svg:last-child {
+    translate: 0 0;
+    transition: translate 440ms cubic-bezier(.2, 1.25, .4, 1) 210ms;
+  }
+}

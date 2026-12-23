@@ -1,0 +1,61 @@
+.scene {
+  display: block;
+  width: min(100%, 12rem);
+  margin: 1rem auto 0;
+  pointer-events: none;
+  color: var(--color-ink);
+  animation: appear 400ms var(--ease-vendora) 160ms backwards;
+}
+@media (width >= 52rem) {
+  .scene {
+    position: absolute;
+    top: 50%;
+    right: 5.75rem;
+    width: 15rem;
+    margin: 0;
+    translate: 0 -50%;
+  }
+}
+.scene :is(.source, .result, .spark, .ink, .bar, .bell) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.source { animation: unfold 450ms var(--ease-vendora) 200ms backwards; }
+.result { animation: reply 450ms var(--ease-vendora) 390ms backwards; }
+.spark { animation: twinkle 450ms var(--ease-vendora) 730ms backwards; }
+.scene .ink {
+  transform-origin: left;
+  animation: write 360ms var(--ease-vendora) 580ms backwards;
+}
+.ink:nth-child(2) { animation-delay: 670ms; }
+.ink:nth-child(3) { animation-delay: 760ms; }
+.dot { animation: type 380ms ease-in-out 590ms 2; }
+.dot:nth-of-type(2) { animation-delay: 670ms; }
+.dot:nth-of-type(3) { animation-delay: 750ms; }
+.scene .bell {
+  transform-origin: 50% 5%;
+  animation: ring 430ms ease-in-out 590ms 2;
+}
+.scene .bar {
+  transform-origin: bottom;
+  animation: rise 440ms var(--ease-vendora) 350ms backwards;
+}
+.bar:nth-of-type(3) { animation-delay: 410ms; }
+.bar:nth-of-type(4) { animation-delay: 470ms; }
+.bar:nth-of-type(5) { animation-delay: 530ms; }
+.bar:nth-of-type(6) { animation-delay: 590ms; }
+.bar:nth-of-type(7) { animation-delay: 650ms; }
+.bar:nth-of-type(8) { animation-delay: 710ms; }
+.exchange { animation: appear 450ms var(--ease-vendora) 620ms backwards; }
+
+@keyframes appear { from { opacity: 0; } }
+@keyframes unfold { from { opacity: 0; transform: translate(14px, 8px) rotate(8deg) scale(.84); } }
+@keyframes reply {
+  from { opacity: 0; transform: translate(-24px, 8px) rotate(-12deg) scale(.72); }
+  72% { transform: translateX(2px) rotate(2deg) scale(1.03); }
+}
+@keyframes twinkle { from { opacity: 0; transform: rotate(-90deg) scale(0); } }
+@keyframes write { from { transform: scaleX(0); } }
+@keyframes type { 45% { transform: translateY(-5px); } }
+@keyframes ring { 25% { transform: rotate(-19deg); } 70% { transform: rotate(14deg); } }
+@keyframes rise { from { transform: scaleY(.04); } 70% { transform: scaleY(1.08); } }

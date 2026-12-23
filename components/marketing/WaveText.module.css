@@ -1,0 +1,4 @@
+/* `position: relative` is what letterWave.ts measures the letters against. */
+.line { position: relative; display: inline-block; }
+.word { white-space: nowrap; }
+.word, .word span { display: inline-block; }

@@ -1,0 +1,93 @@
+/* Three lengths of ink follow the three choices in the demo. */
+.emphasis {
+  display: inline-block;
+  position: relative;
+  transform-origin: left bottom;
+  animation: lift 450ms var(--ease-vendora) 120ms backwards;
+}
+.underline {
+  position: absolute;
+  inset: auto 2% -.1em;
+  display: flex;
+  gap: .08em;
+  pointer-events: none;
+}
+.underline span {
+  height: 3px;
+  flex: 1;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transform-origin: left;
+  animation: underline 360ms var(--ease-vendora) 240ms backwards;
+}
+.underline span:nth-child(2) { animation-delay: 360ms; }
+.underline span:last-child { animation-delay: 480ms; }
+
+/* Seller controls are illustrations, so they play once without hover. */
+.lock { animation: latch 400ms var(--ease-vendora) 190ms backwards; }
+.pencil { animation: write 450ms ease-in-out 240ms; }
+.shield { animation: protect 450ms var(--ease-vendora) 290ms backwards; }
+
+/* Keep the accordion's hit area and focus outline still. */
+.faq li { position: relative; }
+.faq li::before {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  left: 0;
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transform-origin: top;
+  transform: scaleY(0);
+  transition: transform 400ms var(--ease-vendora);
+  pointer-events: none;
+}
+.faq li:has([aria-expanded="true"])::before { transform: scaleY(1); }
+.faq button[aria-expanded="true"] > span svg {
+  animation: settle 360ms var(--ease-vendora);
+}
+.faq li > div p { animation: answer 400ms var(--ease-vendora) backwards; }
+
+.pricing { isolation: isolate; }
+.pricing > span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: var(--color-accent-soft);
+  transform: scale(.85);
+  opacity: 0;
+  transition: transform 360ms var(--ease-vendora), opacity 300ms var(--ease-vendora);
+  pointer-events: none;
+}
+@media (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .faq button[aria-expanded="false"]:hover > span { rotate: 90deg; }
+  .pricing:hover > span::before { transform: scale(1); opacity: 1; }
+  .signup:hover svg { animation: advance 420ms var(--ease-vendora); }
+}
+
+@keyframes lift { from { transform: translateY(10px) scale(.96); } }
+@keyframes underline { from { transform: scaleX(0); } }
+@keyframes latch {
+  from { opacity: 0; transform: translateY(-6px); }
+  60% { transform: translateY(2px) scaleY(.92); }
+}
+@keyframes write {
+  0%, 100% { transform: none; }
+  25% { transform: translate(-4px, 1px) rotate(-10deg); }
+  50% { transform: translate(0, -2px) rotate(4deg); }
+  75% { transform: translate(4px, 0) rotate(-5deg); }
+}
+@keyframes protect {
+  from { opacity: 0; transform: scale(.7); }
+  68% { transform: scale(1.12); }
+}
+@keyframes settle { from { transform: scale(.7); } 65% { transform: scale(1.12); } }
+@keyframes answer { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes advance {
+  40% { opacity: 0; transform: translateX(6px); }
+  41% { opacity: 0; transform: translateX(-6px); }
+}

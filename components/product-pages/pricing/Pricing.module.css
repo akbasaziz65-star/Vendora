@@ -1,0 +1,431 @@
+.headline {
+  display: block;
+  transform-origin: center bottom;
+  animation: expand 450ms var(--ease-vendora) 50ms backwards;
+}
+@keyframes expand { from { transform: scale(.97, .92); } }
+.emphasis {
+  display: inline-block;
+  transform-origin: left bottom;
+  animation: grow 450ms var(--ease-vendora) 170ms backwards;
+}
+@keyframes grow {
+  from { transform: translateY(10px) scale(.94); }
+  72% { transform: translateY(-1px) scale(1.012); }
+}
+
+/* --------------------------------------------------------- Billing period
+   The checked radio is the only state. Both prices are in the page and lie in
+   the same cell, so the card keeps its size whichever is shown. */
+
+.switcher:focus-within { animation-delay: -1s; }
+.circuit {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (width >= 64rem) {
+  .circuit {
+    display: block;
+    width: 100%;
+    height: 3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .circuit { visibility: hidden; }
+}
+.option { cursor: pointer; }
+/* The common indicator reads this duration for its three moving pieces. */
+.option [data-indicator] { transition-duration: .42s; }
+.discount {
+  position: relative;
+  transform-origin: left center;
+  transition: transform 300ms var(--ease-vendora);
+}
+.option:has(:checked) .discount {
+  animation: tag 420ms var(--ease-vendora) 90ms backwards;
+}
+@keyframes tag {
+  from { transform: translateX(-4px) scale(.91); }
+  65% { transform: rotate(2deg) scale(1.06); }
+}
+
+/* Reverse the roll when switching back. Both layers keep their grid tracks
+   even while invisible. The free price never enters this transition. */
+.window {
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
+.price[data-period="monthly"] { --offset: -14px; --turn: 32deg; }
+.price[data-period="yearly"] { --offset: 14px; --turn: -32deg; }
+
+.price[data-period="monthly"],
+.plans:has([value="yearly"]:checked) .price[data-period="yearly"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: perspective(380px) translateY(0) rotateX(0deg);
+  transition:
+    opacity 300ms var(--ease-vendora) 105ms,
+    transform 420ms var(--ease-vendora) 70ms,
+    visibility 0s;
+}
+
+.price[data-period="yearly"],
+.plans:has([value="yearly"]:checked) .price[data-period="monthly"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: perspective(380px) translateY(var(--offset)) rotateX(var(--turn));
+  transition:
+    opacity 300ms var(--ease-vendora),
+    transform 300ms var(--ease-vendora),
+    visibility 0s 300ms;
+}
+.price > span:last-child {
+  transition: transform 360ms var(--ease-vendora) 60ms;
+}
+.price[data-period="yearly"] > span:last-child,
+.plans:has([value="yearly"]:checked) .price[data-period="monthly"] > span:last-child {
+  transform: translateY(var(--offset));
+}
+.plans:has([value="yearly"]:checked) .price[data-period="yearly"] > span:last-child {
+  transform: none;
+}
+
+/* The radio itself is visually hidden, so its option carries the ring. Same
+   look as in globals.css. */
+.option:has(:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+/* One notch for a month, twelve for a year. These sit on the existing
+   divider and never change the card's rows. */
+.months {
+  --track: var(--color-line);
+  --active: var(--color-ink);
+  position: absolute;
+  top: calc(100% + 1.5rem);
+  left: 50%;
+  translate: -50% -50%;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding-inline: 10px;
+  background: var(--color-card);
+  pointer-events: none;
+  z-index: 1;
+}
+.card[data-featured] .months {
+  --track: var(--color-shell);
+  --active: var(--color-accent);
+  background: var(--color-ink);
+}
+.months span {
+  width: 4px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+  transform: scaleY(.42);
+  transition: transform 340ms var(--ease-vendora) calc((11 - var(--month)) * 26ms);
+}
+.months span::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--active);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 300ms var(--ease-vendora);
+  transition-delay: inherit;
+}
+.months span:first-child,
+.plans:has([value="yearly"]:checked) .months span {
+  transform: scaleY(1);
+  transition-delay: calc(var(--month) * 26ms);
+}
+.months span:first-child::after,
+.plans:has([value="yearly"]:checked) .months span::after { opacity: 1; }
+@media (48rem <= width < 64rem) {
+  .months { top: calc(100% + 1rem); }
+}
+
+/* ----------------------------------------------------------------- Cards */
+
+.card {
+  --enter-delay: 220ms;
+  --side: 0px;
+  animation: deal 450ms var(--ease-vendora) var(--enter-delay) backwards;
+}
+.card[data-featured] {
+  --enter-delay: 180ms;
+  animation-name: featured;
+}
+.card:focus-within { animation-delay: -1s; }
+.card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  opacity: 0;
+  transition: opacity 300ms var(--ease-vendora);
+  pointer-events: none;
+}
+.card:focus-within::after { opacity: 1; }
+.recommended {
+  position: relative;
+  overflow: clip;
+  animation: tag 420ms var(--ease-vendora) calc(var(--enter-delay) + 130ms) backwards;
+}
+.recommended::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-left: .55rem solid var(--color-card);
+  opacity: 0;
+  pointer-events: none;
+  animation: shine 450ms ease-in-out calc(var(--enter-delay) + 380ms);
+}
+.card[data-reveal="waiting"] .recommended::after { animation: none; }
+
+@keyframes deal {
+  from { opacity: 0; transform: translate(var(--side), 12px) scale(.985); }
+}
+@keyframes featured {
+  from { opacity: 0; transform: perspective(900px) translateY(12px) rotateX(5deg) scale(.95); }
+  78% { transform: perspective(900px) translateY(-1px) rotateX(0deg) scale(1.004); }
+}
+@keyframes shine {
+  from { opacity: 0; transform: translateX(-20%) skewX(-20deg); }
+  45% { opacity: .5; }
+  to { opacity: 0; transform: translateX(120%) skewX(-20deg); }
+}
+
+/* Tablet: price and button on the left, features on the right. */
+@media (48rem <= width < 64rem) {
+  .card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 2.5rem;
+  }
+
+  .card > * {
+    grid-column: 1;
+  }
+
+  .card > .features {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* Three columns: the cards share their rows, so prices, buttons and features
+   start on the same line even when one text wraps. */
+@media (width >= 64rem) {
+  .card[data-plan="free"] { --side: 12px; --enter-delay: 250ms; }
+  .card[data-plan="pro"] { --side: -12px; --enter-delay: 300ms; }
+  .card {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+
+.features li {
+  --beat: calc(var(--enter-delay, 0ms) + 150ms + var(--order) * 55ms);
+}
+.features li > span:last-child {
+  animation: line 370ms var(--ease-vendora) calc(var(--beat) + 50ms) backwards;
+}
+.mark { animation: mark 360ms var(--ease-vendora) var(--beat) backwards; }
+.mark svg {
+  animation: stamp 300ms var(--ease-vendora) calc(var(--beat) + 85ms) backwards;
+}
+@keyframes mark {
+  from { opacity: 0; transform: scale(.5); }
+  70% { transform: scale(1.08); }
+}
+@keyframes stamp { from { opacity: 0; transform: rotate(-18deg) scale(.75); } }
+@keyframes line { from { opacity: 0; transform: translateX(-8px); } }
+
+/* --------------------------------------------------------- Signup links
+   The button and label keep their dimensions. Only the inner paint moves. */
+.action {
+  --wash: var(--color-accent);
+  isolation: isolate;
+}
+.action[data-tone="primary"] { --wash: var(--color-info-ink); }
+.fill {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: var(--radius-full);
+  pointer-events: none;
+}
+.fill::before {
+  content: "";
+  position: absolute;
+  top: var(--y, 50%);
+  left: var(--x, 50%);
+  width: 220%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--wash);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 420ms var(--ease-vendora), opacity 300ms var(--ease-vendora);
+}
+.action:focus-visible .fill { --x: 50%; --y: 50%; }
+.caption {
+  position: relative;
+  min-width: 0;
+  transition: transform 360ms var(--ease-vendora);
+}
+.arrow {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translate(-6px, -50%);
+  opacity: 0;
+  transition: transform 360ms var(--ease-vendora), opacity 300ms var(--ease-vendora);
+}
+.action:focus-visible .fill::before,
+.action:active .fill::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:has(.action:hover)::after { opacity: 1; }
+  .action:hover .fill::before {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .action:hover .caption { transform: translateX(-10px); }
+  .action:hover .arrow { opacity: 1; transform: translate(0, -50%); }
+  .option:not(:has(:checked)):hover .discount { transform: translateY(-1px) rotate(2deg); }
+}
+
+/* ----------------------------------------------------------------- Table
+   Below 768px a row becomes its feature name with the three values under it,
+   in line with the plan names, which stay visible while the table scrolls.
+   Changing `display` removes the table roles in some browsers; the component
+   therefore sets them explicitly. */
+.column, .value {
+  display: block;
+  position: relative;
+}
+.value {
+  animation: row 380ms var(--ease-vendora) var(--enter-delay, 0ms) backwards;
+}
+.table td .value { animation-delay: calc(var(--enter-delay, 0ms) + 45ms); }
+.table .value svg {
+  animation: stamp 300ms var(--ease-vendora) calc(var(--enter-delay, 0ms) + 130ms) backwards;
+}
+@keyframes row { from { opacity: 0; transform: translateY(10px); } }
+
+/* A quiet crosshair leaves the recommended column's permanent tint intact.
+   On touch devices there is no sticky hover left behind after scrolling. */
+@media (hover: hover) and (pointer: fine) {
+  .table:has([data-plan="free"]:hover) { --free: 1; }
+  .table:has([data-plan="starter"]:hover) { --starter: 1; }
+  .table:has([data-plan="pro"]:hover) { --pro: 1; }
+  .table [data-plan="free"] { --col: var(--free, 0); }
+  .table [data-plan="starter"] { --col: var(--starter, 0); }
+  .table [data-plan="pro"] { --col: var(--pro, 0); }
+  .table tbody tr:hover { --row: 1; }
+  .table :is(th, td):not(.corner) { position: relative; }
+  .table :is(th, td):not(.corner)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--color-accent);
+    opacity: calc(var(--row, 0) * .16 + var(--col, 0) * .14);
+    transition: opacity 300ms var(--ease-vendora);
+  }
+  .table thead [data-plan]::after {
+    content: "";
+    position: absolute;
+    inset: auto 10% 0;
+    height: 3px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+    transform: scaleX(var(--col));
+    transition: transform 300ms var(--ease-vendora);
+  }
+}
+
+@media (width < 48rem) {
+  .table,
+  .table :is(thead, tbody) {
+    display: block;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .table thead {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-index-raised);
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-card);
+  }
+
+  .table tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .corner {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table tbody tr:first-child {
+    border-top: 0;
+  }
+}
+
+/* --------------------------------------------------------- Payment FAQ */
+.faq li {
+  position: relative;
+  isolation: isolate;
+}
+.faq li::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-float);
+  opacity: 0;
+  transform: scale(.985);
+  transition: opacity 360ms var(--ease-vendora), transform 360ms var(--ease-vendora);
+  pointer-events: none;
+}
+.faq li:has(button[aria-expanded="true"])::before {
+  transform: scale(1);
+  opacity: 1;
+}
+.faq button > span { transition: rotate 420ms var(--ease-vendora), scale 300ms var(--ease-vendora); }
+.faq button[aria-expanded="true"] > span svg { animation: mark 360ms var(--ease-vendora); }
+.faq li > div p { animation: answer 400ms var(--ease-vendora) backwards; }
+@keyframes answer { from { opacity: 0; transform: translateY(-10px); } }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .faq button[aria-expanded="false"]:hover > span { rotate: 90deg; }
+}

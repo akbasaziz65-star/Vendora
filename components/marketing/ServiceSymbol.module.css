@@ -1,0 +1,85 @@
+/* Every symbol: 0.12 s the outline appears, 0.6 s it does its job, 1.3 s it
+   rests. Positions are units of the 28 by 28 drawing. */
+
+.symbol * { transform-box: view-box; }
+.draw { stroke-dasharray: 1; }
+
+/* At rest these two do not show. */
+.shutter, .flash { opacity: 0; }
+
+.camera { transform-origin: 14px 24px; }
+.lens, .shutter { transform-origin: 14px 15.5px; }
+.flash { transform-origin: 22px 7px; }
+.bubble { transform-origin: 8px 25px; }
+.tail { transform-origin: 10.5px 21px; }
+.crate { transform-origin: 14px 25px; }
+.lid { transform-origin: 4px 10px; }
+.bar { transform-origin: 14px 25.5px; }
+.sync { transform-origin: 14px 14px; }
+
+[data-play="true"] :is([data-open="true"], li:hover, li:has(:focus-visible)) .symbol {
+  .draw { animation: draw 480ms cubic-bezier(.4, .1, .3, 1) 100ms backwards; }
+
+  /* Outline, lens drops into its seat, shutter closes and opens, flash. */
+  .camera { animation: recoil 420ms ease-out 760ms; }
+  .lens { animation: seat 460ms cubic-bezier(.3, 1.4, .5, 1) 300ms backwards; }
+  .shutter { animation: shutter 300ms ease-in-out 680ms; }
+  .flash { animation: flash 340ms ease-out 760ms; }
+
+  /* Grows out of its tail, the tail swings after it, three dots run through. */
+  .bubble { animation: inflate 620ms 100ms backwards; }
+  .tail { animation: wag 640ms ease-in-out 300ms; }
+  .dot { animation: hop 460ms ease-in-out 560ms backwards; }
+  .dot:nth-of-type(2) { animation-delay: 660ms; }
+  .dot:nth-of-type(3) { animation-delay: 760ms; }
+
+  /* The lid opens, falls shut and the crate takes the blow. */
+  .lid { animation: lid 820ms 260ms; }
+  .crate { animation: thud 380ms ease-out 800ms; }
+
+  .bar { animation: chart 520ms 120ms backwards; }
+  .bar:nth-of-type(2) { animation-delay: 210ms; }
+  .bar:nth-of-type(3) { animation-delay: 300ms; }
+  .bar ~ .draw { animation-delay: 620ms; }
+
+  /* Drawn while it already turns, runs past its place and comes back. */
+  .sync { animation: turn 1180ms 100ms backwards; }
+  .head { animation: point 300ms cubic-bezier(.3, 1.5, .5, 1) 440ms backwards; }
+}
+
+@keyframes draw { from { opacity: 0; stroke-dashoffset: 1; } 12% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes recoil { 25% { transform: translateY(1.2px) rotate(-3deg) scale(1.03, .94); } 65% { transform: translateY(-.4px) rotate(1deg) scale(.99, 1.02); } }
+@keyframes seat { from { opacity: 0; transform: scale(1.7); } 40% { opacity: 1; } }
+@keyframes shutter { 0% { opacity: 1; transform: scale(0); } 45%, 55% { opacity: 1; transform: scale(1); } 100% { opacity: 1; transform: scale(0); } }
+@keyframes flash { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes inflate {
+  0% { opacity: 0; transform: scale(.2); animation-timing-function: cubic-bezier(.3, .1, .3, 1); }
+  30% { opacity: 1; }
+  52% { transform: scale(1.09, 1.05); animation-timing-function: ease-in-out; }
+  78% { transform: scale(.98, .99); animation-timing-function: ease-in-out; }
+  100% { transform: scale(1); }
+}
+@keyframes wag { 30% { transform: skewX(-26deg) scaleY(1.2); } 62% { transform: skewX(14deg); } 84% { transform: skewX(-5deg); } }
+@keyframes hop { 0% { opacity: 0; } 45% { opacity: 1; transform: translateY(-3.2px); } 78% { transform: translateY(.5px); } 100% { opacity: 1; } }
+@keyframes lid {
+  0% { transform: none; animation-timing-function: cubic-bezier(.3, .1, .3, 1); }
+  46% { transform: translateY(-2px) rotate(-27deg); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
+  68% { transform: none; animation-timing-function: ease-out; }
+  82% { transform: rotate(-5deg); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
+@keyframes thud { 30% { transform: scale(1.05, .92); } 65% { transform: scale(.99, 1.02); } }
+@keyframes chart {
+  0% { opacity: 0; transform: scaleY(0); animation-timing-function: cubic-bezier(.35, .1, .25, 1); }
+  15% { opacity: 1; }
+  60% { transform: scaleY(1.16); animation-timing-function: ease-in-out; }
+  84% { transform: scaleY(.96); animation-timing-function: ease-in-out; }
+  100% { transform: scaleY(1); }
+}
+@keyframes turn {
+  0% { transform: rotate(-210deg); animation-timing-function: cubic-bezier(.4, 0, .3, 1); }
+  66% { transform: rotate(14deg); animation-timing-function: ease-in-out; }
+  86% { transform: rotate(-4deg); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(0); }
+}
+@keyframes point { from { opacity: 0; } }

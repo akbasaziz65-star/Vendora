@@ -1,0 +1,200 @@
+/* Motion system. Rules: docs/FRONTEND.md section 7.
+   One curve, two durations, only transform and opacity.
+
+   Entrances animate `transform`; hover and press use `translate` and `scale`.
+   They are separate properties, so they never overwrite each other or a
+   rotated element. Keyframes only define `from`: the end state is always the
+   element's own style, which is also what reduced motion shows. */
+
+@theme {
+  --ease-*: initial;
+  --ease-vendora: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --transition-duration-base: 300ms; /* state change, hover, press */
+  --transition-duration-slow: 450ms; /* entrance, larger surface */
+
+  --default-transition-duration: var(--transition-duration-base);
+  --default-transition-timing-function: var(--ease-vendora);
+
+  --transition-property-motion: translate, scale, rotate, opacity;
+}
+
+/* Inline, so --enter-delay is read on the animated element. In a plain @theme
+   it would resolve once on :root and every delay would be 0. */
+@theme inline {
+  --animate-*: initial;
+  --animate-fade-in: fade-in var(--transition-duration-slow)
+    var(--ease-vendora) var(--enter-delay, 0ms) backwards;
+  --animate-fade-up: fade-up var(--transition-duration-slow)
+    var(--ease-vendora) var(--enter-delay, 0ms) backwards;
+  --animate-rise: rise var(--transition-duration-slow) var(--ease-vendora)
+    var(--enter-delay, 0ms) backwards;
+  --animate-scale-in: scale-in var(--transition-duration-slow)
+    var(--ease-vendora) var(--enter-delay, 0ms) backwards;
+
+  /* The only looping animation: the loading spinner. */
+  --animate-spin: spin 900ms linear infinite;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  /* For the main heading: visible from the first paint, only moves. */
+  @keyframes rise {
+    from {
+      transform: translateY(12px);
+    }
+  }
+
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+}
+
+/* Delays the entrances of direct children by 50ms each, up to the sixth. */
+@utility stagger {
+  & > :nth-child(2) {
+    --enter-delay: 50ms;
+  }
+  & > :nth-child(3) {
+    --enter-delay: 100ms;
+  }
+  & > :nth-child(4) {
+    --enter-delay: 150ms;
+  }
+  & > :nth-child(5) {
+    --enter-delay: 200ms;
+  }
+  & > :nth-child(n + 6) {
+    --enter-delay: 250ms;
+  }
+}
+
+/* Hover lift, only where a precise pointer can hover. */
+@utility lift {
+  @apply transition-motion;
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      translate: 0 -2px;
+    }
+  }
+}
+
+/* Press feedback for mouse, touch and keyboard. */
+@utility press {
+  @apply transition-motion;
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      scale: var(--press-scale, 0.98); /* large surfaces shrink less */
+    }
+  }
+}
+
+/* `lift` plus a shadow that fades in with it. Needs a 1px border, which may be
+   transparent. The shadow sits on its own layer, so only opacity animates. */
+@utility raise {
+  @apply lift;
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    pointer-events: none;
+    @apply transition-motion;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled="true"])::after {
+      opacity: 1;
+    }
+
+    /* Fills the 2px the element left, so hover does not flicker at the edge. */
+    &:hover::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 100%;
+      height: 3px;
+    }
+  }
+}
+
+/* A soft surface that fades in behind a link on hover, except on the current
+   page. Color: --hover-fill. The link or a parent must be `isolate`. */
+@utility hover-fill {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    border-radius: inherit;
+    background-color: var(--hover-fill, var(--color-fill));
+    opacity: 0;
+    @apply transition-motion;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not([aria-current="page"])::before {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Scroll entrance. components/marketing/Reveal.tsx sets the attribute on a
+     block under the screen and removes it when the block comes into view. With
+     the animations off until then, they start from their first frame. Print
+     and reduced motion never hide anything. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    [data-reveal="waiting"] {
+      opacity: 0;
+    }
+
+    [data-reveal="waiting"],
+    [data-reveal="waiting"] * {
+      animation-name: none !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

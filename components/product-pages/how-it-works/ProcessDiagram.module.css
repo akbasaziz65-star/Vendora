@@ -1,0 +1,186 @@
+/* Below 1024px the steps stand under each other and the links run down. From
+   there on they form one row and the links run to the right. The gap is also
+   the length of a link. */
+.flow {
+  --gap: 1.75rem;
+  gap: var(--gap);
+}
+
+.link {
+  position: absolute;
+  bottom: 100%;
+  left: 1.625rem; /* centered on the icon: 18px padding and border, 36px icon */
+  width: 1.25rem;
+  height: var(--gap);
+}
+
+.line {
+  position: absolute;
+  inset: 4px auto 7px calc(50% - 0.5px);
+  width: 1px;
+  transform-origin: top;
+}
+
+.arrow {
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 7px);
+  rotate: 90deg;
+}
+
+@media (width >= 64rem) {
+  .flow {
+    --gap: clamp(1.5rem, 2.6vw, 2.375rem); /* 38px in the design */
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .link {
+    top: calc(50% - 0.625rem);
+    right: 100%;
+    bottom: auto;
+    left: auto;
+    width: var(--gap);
+    height: 1.25rem;
+  }
+
+  .line {
+    inset: calc(50% - 0.5px) 7px auto 4px;
+    width: auto;
+    height: 1px;
+    transform-origin: left;
+  }
+
+  .arrow {
+    top: calc(50% - 7px);
+    right: 1px;
+    bottom: auto;
+    left: auto;
+    rotate: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Motion
+   Reveal starts every step once. In a row they come into view together: each
+   waits for the ones before it, and its link grows just ahead of it. In a
+   column scrolling sets the pace, so the extra wait is dropped. */
+
+.step {
+  --wait: calc(80ms + var(--enter-delay, 0ms) + var(--order) * var(--pace, 0ms));
+}
+
+.node,
+.line,
+.arrow {
+  animation-duration: var(--transition-duration-slow);
+  animation-timing-function: var(--ease-vendora);
+  animation-delay: var(--wait);
+  animation-fill-mode: backwards;
+}
+
+.node {
+  animation-name: node;
+}
+
+.step[data-main] .node {
+  animation-name: main-node;
+}
+
+.line {
+  animation-name: grow-down;
+  animation-delay: calc(var(--wait) - 50ms);
+}
+
+.arrow {
+  animation-name: appear;
+}
+
+/* A single signal crosses each link as the next node comes into view. */
+.pulse {
+  --dx: 0px;
+  --dy: calc(var(--gap) - 8px);
+  position: absolute;
+  top: 1px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+  opacity: 0;
+  animation: pass 300ms ease-in-out calc(var(--wait) - 80ms);
+}
+.mark {
+  position: relative;
+  animation: arrive 420ms var(--ease-vendora) calc(var(--wait) + 90ms) backwards;
+}
+.step:is([data-main], [data-seller]) .mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-accent);
+  border-radius: inherit;
+  opacity: 0;
+  animation: signal 450ms ease-out calc(var(--wait) + 240ms);
+}
+.step[data-reveal="waiting"] .mark::after { animation: none; }
+
+@media (width >= 64rem) {
+  .step {
+    --pace: 150ms;
+  }
+
+  .line {
+    animation-name: grow-right;
+  }
+  .pulse {
+    --dx: calc(var(--gap) - 8px);
+    --dy: 0px;
+    top: calc(50% - 3px);
+    left: 1px;
+  }
+}
+
+@keyframes pass {
+  from { opacity: 0; transform: translate(0, 0) scale(.6); }
+  25%, 75% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.15); }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: scale(.76) rotate(-6deg); }
+  70% { transform: scale(1.07) rotate(1deg); }
+}
+@keyframes signal {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes node {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes main-node {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes grow-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes grow-right {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

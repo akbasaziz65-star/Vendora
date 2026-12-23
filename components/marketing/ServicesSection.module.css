@@ -1,0 +1,122 @@
+/* The entrance of the section, in ms:
+     0 line · 150 label · 300 title · 550 italics · 700 text · 760 button ·
+     800 rows · 960 numbers · 1080 plus buttons · 900 underline ·
+     1400 the open service, its preview right after.
+   `useSectionEntrance` sets the phase, ServicesAccordion.module.css has the
+   part of the rows. */
+
+.layout { position: relative; }
+.layout::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--color-line);
+  transform-origin: left;
+}
+
+.mask { display: block; overflow: clip; padding-block: .12em; margin-block: -.12em; }
+.mask > span, .italic, .italic bdi span { display: inline-block; }
+.mask > span { transform-origin: 0 100%; }
+.italic { position: relative; transform-origin: 50% 100%; white-space: nowrap; }
+
+.brush {
+  position: absolute;
+  top: 98%;
+  left: 0;
+  width: 100%;
+  height: .28em;
+  overflow: visible;
+  fill: var(--color-accent);
+  pointer-events: none;
+  transform-origin: 50% 0;
+}
+.brush mask path {
+  fill: none;
+  stroke: white;
+  stroke-width: 10;
+  stroke-dasharray: 1;
+}
+.brush mask + mask path { stroke-width: 7; }
+
+/* ---------------------------------------------------------------- Button */
+
+.wave {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: var(--radius-full);
+  pointer-events: none;
+  clip-path: circle(0px at 50% 50%);
+}
+.edge { background: var(--color-accent); }
+.ink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  background: var(--color-ink);
+  color: var(--color-white);
+  white-space: nowrap;
+}
+/* The drawn outline lies on top of both layers. */
+.action { isolation: isolate; }
+.action > span > svg:last-of-type { z-index: 2; }
+
+.arrows {
+  display: grid;
+  flex: none;
+  width: 1rem;
+  overflow: hidden;
+}
+.arrows svg { grid-area: 1 / 1; }
+/* Way back: the visitor speeds off to the left, the first one returns. */
+.arrows svg:first-child { transition: translate 400ms cubic-bezier(.15, .7, .3, 1) 130ms; }
+.arrows svg:last-child {
+  translate: -130% 0;
+  transition: translate 200ms cubic-bezier(.5, 0, .9, .5);
+}
+@media (hover: hover) and (pointer: fine) {
+  .action:hover .arrows svg:first-child {
+    translate: 130% 0;
+    transition: translate 200ms cubic-bezier(.5, 0, .9, .5) 60ms;
+  }
+  .action:hover .arrows svg:last-child {
+    translate: 0 0;
+    transition: translate 440ms cubic-bezier(.2, 1.25, .4, 1) 210ms;
+  }
+}
+
+/* -------------------------------------------------------------- Entrance */
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-phase="waiting"] .layout { pointer-events: none; }
+  [data-phase="waiting"] .layout:not(:focus-within) { opacity: 0; }
+
+  [data-phase="entering"] .layout::before { animation: line 760ms cubic-bezier(.5, 0, .15, 1) backwards; }
+  [data-phase="entering"] .label span { animation: letter 300ms ease-out backwards; }
+  [data-phase="entering"] .mask > span { animation: lift 700ms cubic-bezier(.2, .8, .2, 1) 300ms backwards; }
+  [data-phase="entering"] .italic { animation: unfold 700ms 550ms backwards; }
+  [data-phase="entering"] .copy { animation: arrive 480ms var(--ease-vendora) 700ms backwards; }
+  [data-phase="entering"] .action { animation: arrive 480ms var(--ease-vendora) 760ms backwards; }
+
+  /* Ends after the change to `ready`, so both phases carry it. */
+  :is([data-phase="entering"], [data-phase="ready"]) .brush mask path {
+    animation: brush 520ms cubic-bezier(.45, .05, .3, 1) 900ms backwards;
+  }
+  :is([data-phase="entering"], [data-phase="ready"]) .brush mask + mask path {
+    animation: brush 260ms cubic-bezier(.3, .1, .3, 1) 1400ms backwards;
+  }
+}
+
+@keyframes line { from { scale: 0 1; } }
+@keyframes letter { from { opacity: 0; } }
+@keyframes lift { from { transform: translateY(112%) rotate(2.5deg); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
+@keyframes unfold {
+  0% { opacity: 0; transform: translateY(.18em) scale(.62, .2); animation-timing-function: cubic-bezier(.25, .7, .3, 1); }
+  35% { opacity: 1; }
+  62% { transform: translateY(-.02em) scale(1.012, 1.045); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes brush { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

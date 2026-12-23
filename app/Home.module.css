@@ -1,0 +1,10 @@
+/* A keyboard jump can reach a control before the scroll observer does.
+   Never make focus wait for the entrance animation. */
+.home [data-reveal="waiting"]:focus-within {
+  opacity: 1;
+}
+
+.home :focus-visible,
+.home :has(:focus-visible):is([data-delay], form, section, div) {
+  animation-delay: 0ms;
+}

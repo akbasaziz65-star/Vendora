@@ -1,0 +1,36 @@
+.odometer {
+  display: inline-flex;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.channel {
+  height: 1.2em;
+  overflow: clip;
+}
+
+.strip {
+  display: grid;
+  animation: roll var(--roll-time, 1100ms) cubic-bezier(.3, .05, .12, 1)
+    calc(var(--roll-delay, 0ms) + var(--i) * 55ms) backwards;
+}
+
+.strip > span {
+  height: 1.2em;
+}
+
+.mark {
+  animation: mark 260ms ease-out
+    calc(var(--roll-delay, 0ms) + var(--roll-time, 1100ms) * .3) backwards;
+}
+
+/* The blur stands for the speed and is gone long before the digit rests. */
+@keyframes roll {
+  0% { transform: translateY(0); filter: blur(0); }
+  16% { filter: blur(.045em); }
+  52%, 100% { filter: blur(0); }
+}
+
+@keyframes mark {
+  from { opacity: 0; }
+}

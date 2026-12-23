@@ -1,0 +1,86 @@
+/* The clip is driven by radialWave.ts: it opens where the pointer enters and
+   drains where it leaves. */
+.wave {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: var(--radius-full);
+  pointer-events: none;
+  clip-path: circle(0px at 50% 50%);
+}
+
+.edge {
+  background: var(--color-accent);
+}
+
+.invert {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--color-line);
+  color: var(--color-ink);
+}
+
+/* Both labels share one cell; the hidden one keeps the width. */
+.swap {
+  display: grid;
+  justify-items: center;
+  white-space: nowrap;
+}
+
+.swap > * {
+  grid-area: 1 / 1;
+}
+
+.go {
+  flex: none;
+  transition: translate 420ms var(--ease-vendora);
+}
+
+.steps {
+  isolation: isolate;
+}
+
+/* Ink surface behind the content. It grows out of the icon disc. */
+.flood {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  pointer-events: none;
+  clip-path: circle(0px at 50% 50%);
+}
+
+.arrow {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  flex: none;
+  color: var(--color-white);
+}
+
+.arrow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-ink);
+  border-radius: 50%;
+}
+
+/* White in difference mode is dark on the card and light on the ink surface,
+   split exactly along the moving edge. */
+.label {
+  color: var(--color-white);
+  mix-blend-mode: difference;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(a, button):hover .go {
+    translate: 3px 0;
+  }
+}

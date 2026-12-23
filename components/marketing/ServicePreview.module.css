@@ -1,0 +1,140 @@
+/* The shell of the five scenes in service-previews/. It owns the size, the
+   colors, the moment a scene may run and the change between two scenes. */
+
+.frame {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+  width: 100%;
+  max-width: 26rem;
+  margin-top: 2.5rem;
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+/* Two empty cards under the top one. They stay where they are and give the
+   eye something fixed while the scenes change. */
+.stack {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.stack::before,
+.stack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  transform-origin: 50% 100%;
+}
+.stack::before { translate: 0 18px; scale: .9; opacity: .55; }
+.stack::after { translate: 0 9px; scale: .95; opacity: .85; }
+.stack:not([data-step="0"])::before { animation: give 520ms ease-in-out 60ms; }
+.stack:not([data-step="0"])::after { animation: give 460ms ease-in-out; }
+
+.card {
+  --rest: perspective(1000px) translateY(0) rotateX(0deg) scale(1);
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 22.5rem;
+  padding: 1.25rem clamp(16px, 6cqi, 24px);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-float);
+  transform: var(--rest);
+  transition:
+    transform 640ms var(--spring) 50ms,
+    opacity 240ms ease-out 50ms;
+}
+.dark {
+  background: var(--color-dark);
+  color: var(--color-white);
+}
+
+/* Steps back into the deck, a little faster than the next card arrives, and
+   keeps the frame it had reached. */
+.card[data-leaving] {
+  z-index: -1;
+  opacity: 0;
+  transform: perspective(1000px) translateY(var(--away)) rotateX(0deg) scale(.92);
+  transition:
+    transform 420ms cubic-bezier(.4, 0, .2, 1),
+    opacity 260ms ease-in 60ms;
+}
+
+.card:is([data-leaving], [data-paused]) *,
+.card:is([data-leaving], [data-paused]) *::before,
+.card:is([data-leaving], [data-paused]) *::after {
+  animation-play-state: paused !important;
+}
+
+/* Everything rests on its last frame unless the scene is running. */
+.card:not([data-play="yes"]) *,
+.card:not([data-play="yes"]) *::before,
+.card:not([data-play="yes"]) *::after {
+  animation: none !important;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .card[data-play="waiting"] {
+    opacity: 0;
+    transform: perspective(1000px) translateY(var(--from)) rotateX(var(--lean)) scale(.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card[data-leaving] { display: none; }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  font-weight: 500;
+}
+.tag {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .25rem .75rem;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-body);
+  font-size: var(--text-xs);
+}
+.tag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.dark .tag { background: var(--color-body); color: var(--color-white); }
+
+/* Inside a row: a flat, calmer arrival and only as tall as it has to be. */
+.inline {
+  margin: 1.25rem auto 0;
+}
+.inline .card {
+  --lean: 0deg !important;
+  min-height: 19rem;
+}
+
+@container (width < 20rem) {
+  .card { font-size: var(--text-xs); }
+  .tag { font-size: var(--text-2xs); }
+}
+
+@keyframes give {
+  40% { transform: translateY(5px) scaleX(.985); }
+}

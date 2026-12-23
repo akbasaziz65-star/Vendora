@@ -1,0 +1,147 @@
+/* In ms.
+   enter: 100 older print · 220 new print, touches down at 600 · 580 the cup
+          settles · 1050 steam
+   act:   0 flash · 90 viewfinder · 560 scan with the light on the cup ·
+          1240 stars */
+
+/* On top of the tilt of the card, the way a print bends toward a finger. */
+.scene {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform: perspective(700px) rotateX(calc(var(--lean-y, 0) * 5deg)) rotateY(calc(var(--lean-x, 0) * -5deg));
+}
+.scene * { transform-box: view-box; }
+
+.rearDepth { transform: translate(calc(var(--lean-x, 0) * -4px), calc(var(--lean-y, 0) * -3px)); }
+.printDepth { transform: translate(calc(var(--lean-x, 0) * 4px), calc(var(--lean-y, 0) * 3px)); }
+.mugDepth { transform: translate(calc(var(--lean-x, 0) * 4px), calc(var(--lean-y, 0) * 2px)); }
+.starDepth { transform: translate(calc(var(--lean-x, 0) * 10px), calc(var(--lean-y, 0) * 8px)); }
+
+.rear, .nudge { transform-origin: 160px 94px; }
+.print, .shadow { transform-origin: 152px 92px; }
+.shadow { opacity: .1; }
+.mug { transform-origin: 153px 112px; }
+.mug svg > path:last-child { transform-origin: 73px 24px; }
+.finder { transform-origin: 152px 85px; }
+.trail { transform-origin: 152px 58px; opacity: .24; }
+.star { transform-origin: 0 0; }
+
+/* These only exist while the agent looks at the picture. */
+.scan, .flash, .rim { opacity: 0; }
+.rim { stroke-dasharray: .32 2; }
+.corner { stroke-dasharray: 1; }
+.upperLeft { --from: -12px, -10px; }
+.upperRight { --from: 12px, -10px; }
+.lowerRight { --from: 12px, 10px; }
+.lowerLeft { --from: -12px, 10px; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is([data-step="enter"], [data-step="act"]) .rear { animation: toss 620ms calc(var(--wait, 0ms) + 100ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .print { animation: place 680ms calc(var(--wait, 0ms) + 220ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .shadow { animation: meet 680ms calc(var(--wait, 0ms) + 220ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .nudge { animation: nudge 420ms ease-out calc(var(--wait, 0ms) + 590ms); }
+  :is([data-step="enter"], [data-step="act"]) .mug { animation: settle 680ms calc(var(--wait, 0ms) + 560ms) backwards; }
+  :is([data-step="enter"], [data-step="act"]) .mug svg > path:last-child { animation: steam 820ms cubic-bezier(.3, .3, .3, 1) calc(var(--wait, 0ms) + 1020ms) backwards; }
+
+  /* Not looked at yet. */
+  :is([data-step="waiting"], [data-step="enter"]) .corner,
+  :is([data-step="waiting"], [data-step="enter"]) .star { opacity: 0; }
+
+  [data-step="act"] .flash { animation: flash 340ms ease-out; }
+  [data-step="act"] .corner { animation: frame 460ms cubic-bezier(.2, .9, .25, 1) calc(90ms + var(--i) * 40ms) backwards; }
+  [data-step="act"] .finder { animation: lock 420ms ease-in-out 540ms; }
+  [data-step="act"] .scan { animation: scan 840ms 560ms; }
+  [data-step="act"] .trail { animation: trail 840ms 560ms; }
+  [data-step="act"] .rim { animation: rim 460ms linear 730ms; }
+  [data-step="act"] .handle { animation: rim 260ms linear 850ms; }
+  [data-step="act"] .star { animation: twinkle 780ms 1240ms backwards; }
+  [data-step="act"] .small { animation-delay: 1380ms; }
+
+  [data-echo] .finder { animation: lock 420ms ease-in-out; }
+  [data-echo] .scan { animation: scan 840ms 80ms; }
+  [data-echo] .trail { animation: trail 840ms 80ms; }
+  [data-echo] .rim { animation: rim 460ms linear 250ms; }
+  [data-echo] .handle { animation: rim 260ms linear 370ms; }
+  [data-echo] .star { animation: shine 760ms 720ms; }
+  [data-echo] .small { animation-delay: 840ms; }
+}
+
+@keyframes toss {
+  0% { opacity: 0; transform: translate(38px, -40px) rotate(30deg) scale(1.1); animation-timing-function: cubic-bezier(.35, .2, .6, .95); }
+  25% { opacity: 1; }
+  62% { transform: translate(-2px, 1px) rotate(-2.5deg); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
+/* Falls faster and faster, touches down at 56%, rocks once and lies still. */
+@keyframes place {
+  0% { opacity: 0; transform: translate(-24px, -58px) rotate(-26deg) scale(1.17); animation-timing-function: cubic-bezier(.45, .05, .8, .75); }
+  20% { opacity: 1; }
+  56% { transform: rotate(1.8deg); animation-timing-function: ease-out; }
+  72% { transform: translateY(-3.6px) rotate(-.9deg) scale(1.01); animation-timing-function: ease-in; }
+  87% { transform: rotate(.35deg); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
+@keyframes meet {
+  0% { opacity: 0; transform: translate(20px, 26px) rotate(-20deg) scale(.92); animation-timing-function: cubic-bezier(.45, .05, .8, .75); }
+  56% { opacity: .16; transform: none; animation-timing-function: ease-out; }
+  72% { opacity: .08; transform: translate(2px, 3px); animation-timing-function: ease-in; }
+  87% { opacity: .12; transform: none; }
+}
+@keyframes nudge {
+  30% { transform: translate(2.4px, 1.8px) rotate(1.4deg); }
+  68% { transform: translate(-.5px, 0) rotate(-.4deg); }
+}
+@keyframes settle {
+  0% { opacity: 0; transform: translateY(-26px) rotate(-9deg); animation-timing-function: cubic-bezier(.5, .05, .85, .7); }
+  20% { opacity: 1; }
+  45% { transform: rotate(2.4deg) scale(1.06, .92); animation-timing-function: ease-out; }
+  64% { transform: translateY(-3px) rotate(-1.2deg) scale(.985, 1.03); animation-timing-function: ease-in; }
+  82% { transform: scale(1.012, .985); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
+/* Both wisps are one path of the shared drawing; 17 is a little more than one. */
+@keyframes steam {
+  0% { opacity: 0; stroke-dasharray: 17; stroke-dashoffset: 17; transform: translateY(4px) skewX(10deg); }
+  30% { opacity: 1; }
+  70% { transform: translateY(-1.5px) skewX(-4deg); }
+  100% { stroke-dasharray: 17; stroke-dashoffset: 0; transform: none; }
+}
+
+@keyframes flash { 20% { opacity: .95; } }
+@keyframes frame {
+  from { opacity: 0; stroke-dashoffset: 1; transform: translate(var(--from)); }
+  30% { opacity: 1; }
+  to { stroke-dashoffset: 0; transform: translate(0, 0); }
+}
+@keyframes lock { 40% { transform: scale(.95); } 74% { transform: scale(1.012); } }
+@keyframes scan {
+  0% { opacity: 0; transform: translateY(-14px); animation-timing-function: cubic-bezier(.45, .1, .55, .9); }
+  10%, 88% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(66px); }
+}
+/* The band grows out of the line and is caught up by it at the end. */
+@keyframes trail {
+  0% { transform: scaleY(0); }
+  24%, 78% { transform: scaleY(1); }
+  100% { transform: scaleY(0); }
+}
+@keyframes rim {
+  0% { opacity: 0; stroke-dashoffset: .32; }
+  12%, 82% { opacity: 1; }
+  100% { opacity: 0; stroke-dashoffset: -1; }
+}
+@keyframes twinkle {
+  0% { opacity: 0; transform: rotate(-210deg) scale(0); animation-timing-function: cubic-bezier(.25, .5, .3, 1); }
+  18% { opacity: 1; }
+  60% { transform: rotate(18deg) scale(1.18); animation-timing-function: ease-in-out; }
+  82% { transform: rotate(-6deg) scale(.95); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+/* A quarter turn: four equal points look the same afterwards. */
+@keyframes shine {
+  0% { transform: rotate(0) scale(1); animation-timing-function: cubic-bezier(.35, 0, .3, 1); }
+  56% { transform: rotate(104deg) scale(1.24); animation-timing-function: ease-in-out; }
+  80% { transform: rotate(85deg) scale(.96); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(90deg) scale(1); }
+}
