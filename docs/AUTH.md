@@ -26,7 +26,7 @@ Giriş ve kayıt Supabase Auth ile çalışır. İşlemler, sonuçlar ve veri ta
 | Konu | Karar |
 |---|---|
 | Doğrulama | E-posta doğrulanmadan giriş yapılamaz |
-| Başarıdan sonrası | `/panel` açılır. Tasarım gelene kadar yalnız hesap bilgileri ve çıkış var |
+| Başarıdan sonrası | `/panel` açılır |
 | Oturum | HttpOnly çerez, tarayıcı kodu okuyamaz. `SITE_URL` https ise `Secure` |
 | Beni hatırla | Seçilirse çerez kalıcıdır, seçilmezse tarayıcı kapanınca silinir. Şifre saklanmaz |
 | Hesabın varlığı | Giriş, sıfırlama, kod ve kayıt mesajları adresin kayıtlı olup olmadığını söylemez |

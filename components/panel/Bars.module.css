@@ -1,0 +1,11 @@
+/* Bars of an allowance and of the week. They grow once. */
+.across {
+  transform-origin: left;
+  animation: across 700ms var(--ease-vendora) 200ms backwards;
+}
+.up {
+  transform-origin: bottom;
+  animation: up 600ms var(--ease-vendora) var(--enter-delay, 0ms) backwards;
+}
+@keyframes across { from { transform: scaleX(0); } }
+@keyframes up { from { transform: scaleY(0); } }

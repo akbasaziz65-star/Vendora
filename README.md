@@ -23,7 +23,7 @@ npm run dev
 | `/fiyatlar` | Aylık ve yıllık paket karşılaştırması |
 | `/giris`, `/kayit` | Giriş, kayıt, şifre sıfırlama ve tek kullanımlık kod |
 | `/yeni-sifre`, `/baglanti-gecersiz` | E-postadaki bağlantıların açtığı ekranlar |
-| `/panel` | Oturum açanın hesap bilgileri, yönetim paneli gelene kadar geçici |
+| `/panel` | Yönetim paneli, yeni hesap örnek veriyle açılır: genel bakış, onay kuyruğu, ilanlar, sorular, uyarılar, haftalık özet, Vendora AI, mağazalar, paket, ayarlar ve siparişler |
 
 ## Entegrasyon durumu
 
