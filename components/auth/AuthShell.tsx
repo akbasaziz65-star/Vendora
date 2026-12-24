@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowPair } from "@/components/marketing/ArrowPair";
-import { LogoLink } from "@/components/site/Logo";
+import { AccountLogoLink } from "@/components/site/AccountLogoLink";
 import { authFooterNavigation } from "@/components/site/navigation";
 import { ButtonLink } from "@/components/ui/Button";
 import { AuthHeading } from "./AuthHeading";
@@ -18,7 +18,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <AuthStage visual={<AuthVisual className="max-lg:hidden" />}>
       <header className="flex items-center justify-between gap-2">
-        <LogoLink className={styles.logo} />
+        <AccountLogoLink className={styles.logo} />
         <ButtonLink
           href="/"
           size="sm"

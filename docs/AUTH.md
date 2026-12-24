@@ -40,6 +40,17 @@ Giriş ve kayıt Supabase Auth ile çalışır. İşlemler, sonuçlar ve veri ta
 | Beni hatırla | Seçilirse çerez kalıcıdır, seçilmezse tarayıcı kapanınca silinir. Şifre saklanmaz |
 | Hesabın varlığı | Giriş, sıfırlama, kod ve kayıt mesajları adresin kayıtlı olup olmadığını söylemez |
 | Sayfa koruması | `/panel` ve `/yeni-sifre` hesabı sunucuda doğrular. `proxy.ts` yalnız oturumu yeniler |
+| Logo | Hesap açıksa üst satırdaki logo her sayfada `/panel` adresine gider, değilse ana sayfaya |
+
+### Logo hesabın açık olduğunu nereden bilir
+
+Tanıtım, giriş ve kayıt sayfaları oturumu göremez. Bunun için `vendora-signed-in` adında ikinci bir çerez var.
+
+- **Yazan:** `proxy.ts`, `/panel` veya `/yeni-sifre` açıldığında. Oturum bitmişse aynı yerde siler. Çıkış da siler.
+- **İçeriği:** Yalnız `1`. Kişiye ait bilgi taşımaz. Beni hatırla seçilmediyse oturumla birlikte tarayıcı kapanınca silinir.
+- **Sınırı:** Tarayıcı kodu okuyabilir ve herkes yazabilir. Yalnız bağlantının yönünü seçer. Sayfa korumasında kullanma.
+- **Eskimişse:** Logo `/panel` adresini açar, oturum olmadığı için `/giris` gelir ve çerez silinir. Oturum başka bir cihazdan kapatıldıysa çerez, erişim anahtarının süresi dolana kadar kalabilir.
+- **Yalnız değişince yazılır:** `proxy.ts` her istekte çerez yazarsa Next.js bunu sunucu işleminin yazdığı çerez sayar ve paneldeki her kayıttan sonra sayfayı yeniden yükler.
 
 ## Açık kalanlar
 

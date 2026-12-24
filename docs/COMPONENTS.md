@@ -21,6 +21,7 @@ Ortak kurallar:
 | Card ve parçaları | `@/components/ui/Card` | Server uyumlu |
 | Tabs ve parçaları | `@/components/ui/Tabs` | Client |
 | Logo, LogoLink | `@/components/site/Logo` | Server uyumlu |
+| AccountLogoLink | `@/components/site/AccountLogoLink` | Client |
 | SiteHeader | `@/components/site/SiteHeader` | Server uyumlu |
 | SiteFooter | `@/components/site/SiteFooter` | Server uyumlu |
 | Hero ve parçaları | `@/components/marketing/Hero` | Server uyumlu |
@@ -261,7 +262,7 @@ Yanlış kullanım: sekmeyi site menüsü yapmak, karşılığı olmayan veya pa
 
 ## Logo ve LogoLink
 
-`Logo` yalnızca işarettir, link değildir. Ana sayfaya giden logo için `LogoLink` kullan.
+`Logo` yalnızca işarettir, link değildir. Ana sayfaya giden logo için `LogoLink` kullan. Panelin dışındaki sayfaların üst satırında `AccountLogoLink` vardır: hesap açıksa `/panel`, değilse ana sayfa açılır.
 
 | Prop | Tip | Varsayılan | Açıklama |
 |---|---|---|---|
@@ -274,13 +275,16 @@ Yanlış kullanım: sekmeyi site menüsü yapmak, karşılığı olmayan veya pa
 <LogoLink />                          // açık panel
 <LogoLink tone="light" size="sm" />   // koyu kabuk
 <LogoLink href={panelRoutes.overview} aria-label="Vendora panel ana ekranı" />
+<AccountLogoLink />                   // üst satır, href dışında LogoLink ile aynı
 <Logo variant="symbol" />             // "Vendora" olarak okunur
 <Logo variant="symbol" aria-hidden /> // yanında ad yazıyorsa
 ```
 
 - **Çizim:** 24 × 22 viewBox içinde iki düz path. Gövde `currentColor`, sol uç `accent`. `mono` ucu da gövde rengine alır.
 - **Hareket:** `LogoLink` hover'da yalnız sembolü 1 px kaldırır ve %5 büyütür, basınca link %2 küçülür.
-- **Erişilebilirlik:** Yazı görünürken sembol okunmaz. `LogoLink` adı "Vendora ana sayfa", dokunma alanı 44 px.
+- **Erişilebilirlik:** Yazı görünürken sembol okunmaz. `LogoLink` adı "Vendora ana sayfa", dokunma alanı 44 px. `AccountLogoLink` panele giderken adı "Vendora panel ana ekranı" olur.
+- **Açık hesap:** `AccountLogoLink` bunu `vendora-signed-in` çerezinden anlar, ayrıntısı [AUTH.md](AUTH.md) içinde. Sayfa hep ana sayfa bağlantısıyla gelir, JavaScript çalışınca değişir.
+- **Alt bilgi:** Oradaki logo `LogoLink` olarak kalmalı. `FooterMotion` onu `a[href="/"]` ile bulur, adres değişirse hareketi bozulur.
 - **Sekme ikonları:** `app/icon.svg`, `app/favicon.ico` (16, 32, 48 px) ve `app/apple-icon.png` (180 px). Next.js bunları kendiliğinden bağlar. İşaret küçük boy için kalınlaştırılmış ayrı bir çizimdir.
 
 Yanlış kullanım: `<Link><LogoLink /></Link>`, "Vendora" yazısını büyük veya küçük harfe çevirmek.
@@ -309,7 +313,7 @@ Alt bilgi öğelerinde `href` isteğe bağlıdır. Adres yokken öğe düz metin
 |---|---|---|---|
 | `entrance` | `boolean` | `false` | Yüklemede bir kez oynar: logo ve eylemler üst kenarlarından sallanarak iner, menü ortasından açılır |
 
-Native `header` özelliklerini, `className` ve `ref` değerini alır. Kendisi Server Component'tir, tarayıcıda yalnız `SiteNavigation`, `MobileNavigation` ve `HeaderStroke` çalışır. Bunları ayrıca import etmen gerekmez.
+Native `header` özelliklerini, `className` ve `ref` değerini alır. Kendisi Server Component'tir, tarayıcıda yalnız `AccountLogoLink`, `SiteNavigation`, `MobileNavigation` ve `HeaderStroke` çalışır. Bunları ayrıca import etmen gerekmez.
 
 | Genişlik | Görünüm |
 |---|---|

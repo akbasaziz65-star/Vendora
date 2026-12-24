@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { ComponentPropsWithRef } from "react";
 import { cx } from "@/lib/cx";
+import { AccountLogoLink } from "./AccountLogoLink";
 import { HeaderStroke } from "./HeaderStroke";
 import strokeStyles from "./HeaderStroke.module.css";
-import { LogoLink } from "./Logo";
 import { MobileNavigation } from "./MobileNavigation";
 import styles from "./SiteHeader.module.css";
 import { SignupLink } from "./SignupLink";
@@ -42,7 +42,7 @@ export function SiteHeader({ entrance, className, ...props }: SiteHeaderProps) {
           "lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6 lg:py-7",
         )}
       >
-        <LogoLink className={cx("justify-self-start", enter)} />
+        <AccountLogoLink className={cx("justify-self-start", enter)} />
         <SiteNavigation className={cx("max-lg:hidden", entrance && styles.menu)} />
         <div className={cx(styles.actions, "flex items-center gap-2 justify-self-end")}>
           <Link

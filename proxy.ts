@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { signedInCookie } from "@/lib/signedInCookie";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { cookieOptions, rememberCookie, sessionOptions } from "@/lib/supabase/cookies";
 
@@ -26,7 +27,20 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // The logo of the public pages reads this cookie. It is written only when it
+  // changes: Next.js takes a cookie from here for one that a server action has
+  // set, and every action in the panel would then load its page again.
+  const signedIn = data !== null;
+  if (signedIn !== request.cookies.has(signedInCookie)) {
+    if (signedIn) {
+      const options = { ...cookieOptions, httpOnly: false, maxAge: 400 * 24 * 60 * 60 };
+      response.cookies.set(signedInCookie, "1", sessionOptions(options, remember));
+    } else {
+      response.cookies.delete(signedInCookie);
+    }
+  }
   return response;
 }
 

@@ -12,6 +12,7 @@ import type {
   SignInInput,
   SignUpInput,
 } from "./auth";
+import { signedInCookie } from "./signedInCookie";
 import { siteUrl } from "./supabase/config";
 import { cookieOptions, rememberCookie } from "./supabase/cookies";
 import { createClient } from "./supabase/server";
@@ -181,6 +182,8 @@ export async function updatePassword(input: { password: string }): Promise<AuthR
 export async function signOut() {
   const supabase = await createClient();
   await supabase?.auth.signOut({ scope: "local" });
-  (await cookies()).delete(rememberCookie);
+  const store = await cookies();
+  store.delete(rememberCookie);
+  store.delete(signedInCookie);
   redirect("/giris");
 }
