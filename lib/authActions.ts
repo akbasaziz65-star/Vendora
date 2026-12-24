@@ -19,6 +19,7 @@ import { createClient } from "./supabase/server";
 /* Every export can be called by anybody with any value: nothing that arrives
    here has been checked, whatever the types say. Values are never logged. */
 
+/** Also the answer without a `siteUrl`, because the link in the e-mail would open nowhere. */
 const notConnected: AuthResult = { ok: false, error: { code: "not_connected" } };
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -109,7 +110,7 @@ export async function signUp(input: SignUpInput): Promise<AuthResult> {
 
   await chooseSession(false);
   const supabase = await createClient();
-  if (!supabase) return notConnected;
+  if (!supabase || !siteUrl) return notConnected;
   // For an address that already has an account the service answers the same.
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -126,7 +127,7 @@ export async function requestPasswordReset(input: PasswordResetInput): Promise<A
   const email = emailOf(input?.email);
   if (!email) return badEmail;
   const supabase = await createClient();
-  if (!supabase) return notConnected;
+  if (!supabase || !siteUrl) return notConnected;
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${siteUrl}/auth/confirm?next=yeni-sifre`,
   });
@@ -137,7 +138,7 @@ export async function requestOneTimeCode(input: OneTimeCodeInput): Promise<AuthR
   const email = emailOf(input?.email);
   if (!email) return badEmail;
   const supabase = await createClient();
-  if (!supabase) return notConnected;
+  if (!supabase || !siteUrl) return notConnected;
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: false, emailRedirectTo: `${siteUrl}/auth/confirm` },

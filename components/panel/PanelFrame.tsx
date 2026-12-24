@@ -7,6 +7,7 @@ import { LogoLink } from "@/components/site/Logo";
 import { cx } from "@/lib/cx";
 import { prefersReducedMotion } from "@/lib/motion";
 import { CollapseIcon } from "./icons";
+import { panelRoutes } from "./navigation";
 import styles from "./PanelFrame.module.css";
 import { usePanel } from "./PanelState";
 import { sidebarCookie } from "./sidebarCookie";
@@ -62,7 +63,16 @@ export function PanelFrame({
     <div data-narrow={narrow || undefined} className={cx(styles.frame, "group/frame")}>
       <aside className={styles.sidebar}>
         <div className="flex min-h-11 items-center justify-between gap-2 lg:pl-3 lg:group-data-narrow/frame:justify-center lg:group-data-narrow/frame:pl-0">
-          <LogoLink tone="light" className="lg:group-data-narrow/frame:hidden" />
+          <LogoLink
+            href={panelRoutes.overview}
+            aria-label="Vendora panel ana ekranı"
+            tone="light"
+            onNavigate={(event) => {
+              // Already there: Next.js would only fetch the same page again.
+              if (pathname === panelRoutes.overview) event.preventDefault();
+            }}
+            className="lg:group-data-narrow/frame:hidden"
+          />
           <button
             type="button"
             aria-pressed={narrow}

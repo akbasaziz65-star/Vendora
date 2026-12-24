@@ -67,15 +67,18 @@ export type LogoLinkProps = Omit<
   ComponentPropsWithRef<typeof Link>,
   "href" | "children"
 > &
-  Pick<LogoProps, "tone" | "size">;
+  Pick<LogoProps, "tone" | "size"> & {
+    /** Start page of the area it stands in. Then give it an `aria-label` too. */
+    href?: ComponentPropsWithRef<typeof Link>["href"];
+  };
 
-/** Logo that goes to the home page. */
-export function LogoLink({ tone, size, className, ...props }: LogoLinkProps) {
+/** Logo that goes to the home page, or to the start page given as `href`. */
+export function LogoLink({ href = "/", tone, size, className, ...props }: LogoLinkProps) {
   return (
     <Link
       aria-label="Vendora ana sayfa"
       {...props}
-      href="/"
+      href={href}
       className={cx(
         // The padding gives the focus ring air; the margin keeps the symbol
         // on the content edge.

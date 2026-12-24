@@ -1,6 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { NextResponse, type NextRequest } from "next/server";
-import { siteUrl } from "@/lib/supabase/config";
+import { redirect } from "next/navigation";
+import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 const types: readonly string[] = ["email", "signup", "recovery", "magiclink"] satisfies EmailOtpType[];
@@ -26,6 +26,6 @@ export async function GET({ nextUrl: { searchParams } }: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     done = !error;
   }
-  const target = !done ? "/baglanti-gecersiz" : reset ? "/yeni-sifre" : "/panel";
-  return NextResponse.redirect(`${siteUrl}${target}`);
+  // Without an origin, so the browser stays on the address the link has opened.
+  redirect(!done ? "/baglanti-gecersiz" : reset ? "/yeni-sifre" : "/panel");
 }

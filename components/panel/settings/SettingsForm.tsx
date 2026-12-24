@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { saveSettings } from "@/lib/panel/actions";
-import type { ShopSettings } from "@/lib/panel/types";
+import type { ShopSettings, Tone } from "@/lib/panel/types";
 import { Avatar } from "../Avatar";
 import { ChoiceBar, tones } from "../ChoiceBar";
 import { StarIcon } from "../icons";
@@ -13,9 +13,13 @@ import { Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
 import { SwitchRow } from "../Switch";
 
-const examples = {
-  formal: "Merhaba Selin Hanım, kupamız bulaşık makinesinde yıkanabilir. İyi günler dileriz.",
-  friendly: "Merhaba Selin, evet, kupamızı bulaşık makinesinde yıkayabilirsin. İyi günlerde kullan!",
+/** The same answer in both tones. The seller stands in for the customer and is
+    greeted by their own name, or by none while the field is empty. */
+const examples: Record<Tone, (name: string) => string> = {
+  formal: (name) =>
+    `${name ? `Sayın ${name}` : "Merhaba"}, kupamız bulaşık makinesinde yıkanabilir. İyi günler dileriz.`,
+  friendly: (name) =>
+    `Merhaba${name && ` ${name.split(/\s+/)[0]}`}, evet, kupamızı bulaşık makinesinde yıkayabilirsin. İyi günlerde kullan!`,
 };
 const languages = [
   { value: "tr", label: "Türkçe" },
@@ -31,6 +35,9 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
   const [errors, setErrors] = useState<Partial<typeof profile>>({});
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<boolean>();
+  // From the fields and not from the props, so the sample answer follows the typing.
+  const person = profile.fullName.trim();
+  const shop = profile.storeName.trim();
 
   function change(part: Partial<ShopSettings>) {
     setDraft({ ...draft, ...part });
@@ -110,9 +117,11 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
           <Row label="Cevap tonu" help="Müşterilere yazılan cevapların dili">
             <ChoiceBar look="setting" label="Cevap tonu" value={draft.tone} onChange={(tone) => change({ tone })} choices={tones} />
           </Row>
-          <div className="my-4 rounded-lg bg-accent-soft px-4 py-3">
-            <h3 className="text-xs font-medium text-info-ink">Örnek cevap</h3>
-            <p key={draft.tone} className="mt-1 animate-fade-in text-sm">{examples[draft.tone]}</p>
+          <div className="my-4 rounded-lg bg-accent-soft px-4 py-3 wrap-anywhere">
+            <h3 className="text-xs font-medium text-info-ink">
+              {shop ? `${shop} adına örnek cevap` : "Örnek cevap"}
+            </h3>
+            <p key={draft.tone} className="mt-1 animate-fade-in text-sm">{examples[draft.tone](person)}</p>
           </div>
           <Row label="İlan dili" help="Etsy gibi yurt dışı pazaryerleri için İngilizce de yazılabilir">
             <ChoiceBar

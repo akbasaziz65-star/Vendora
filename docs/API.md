@@ -23,7 +23,7 @@ Her işlem `{ ok: true, signedIn? }` veya `{ ok: false, error }` döner. `signed
 
 | `error.code` | Anlamı |
 |---|---|
-| `not_connected` | Ortam değişkenleri yok |
+| `not_connected` | Ortam değişkenleri yok. E-posta gönderen işlemler canlı sitenin adresi bilinmediğinde de bunu döner |
 | `validation_error` | `fieldErrors` metinleri ilgili alanın altında gösterilir |
 | `invalid_credentials` | E-posta veya şifre yanlış. Hangisinin yanlış olduğu söylenmez |
 | `email_not_confirmed` | Şifre doğru, adres doğrulanmamış |
