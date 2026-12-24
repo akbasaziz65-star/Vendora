@@ -1,11 +1,11 @@
 import { clamp } from "@/components/marketing/geometry";
-import { createLoop, isSettled, spring, stepSpring } from "@/lib/motion";
+import { createLoop, isSettled, spring, stepSpring, type SpringTuning } from "@/lib/motion";
 import type { Spring } from "@/lib/motion";
 
 /** The ring of globals.css is 3px wide, this is its middle. */
 const edge = 1.5;
-const front = [520, 0.8] as const;
-const rear = [240, 0.84] as const;
+const front: SpringTuning = [520, 0.8];
+const rear: SpringTuning = [240, 0.84];
 
 const jump = (state: Spring, value: number) => Object.assign(state, spring(value));
 

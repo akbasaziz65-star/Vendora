@@ -1,13 +1,13 @@
 import { clamp } from "@/components/marketing/geometry";
-import { isSettled, spring, stepSpring } from "@/lib/motion";
+import { isSettled, spring, stepSpring, type SpringTuning } from "@/lib/motion";
 import { sheetPath, sidePath } from "./sheetShape";
 import type { Sheet } from "./sheetShape";
 
 /** Stiffness and damping ratio. The front edge answers at once, the rear one is
  *  pulled along, and the middle of both keeps swinging a little. */
-const front = [420, 0.78] as const;
-const rear = [150, 0.56] as const;
-const middle = [170, 0.42] as const;
+const front: SpringTuning = [420, 0.78];
+const rear: SpringTuning = [150, 0.56];
+const middle: SpringTuning = [170, 0.42];
 
 /** What the sheet does at top speed, in px. */
 export type Give = {

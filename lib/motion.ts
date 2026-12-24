@@ -2,6 +2,9 @@
 
 export type Spring = { value: number; velocity: number };
 
+/** Stiffness and damping, in the order that `stepSpring` takes them. */
+export type SpringTuning = readonly [number, number];
+
 export const spring = (value = 0): Spring => ({ value, velocity: 0 });
 
 const slice = 1 / 240;

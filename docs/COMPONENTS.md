@@ -401,7 +401,7 @@ import { Hero } from "@/components/marketing/Hero";
 
 Telefonda iki büyük kart gösterilmez, aynı özellikler küçük kartlarda vardır.
 
-**Metin ve mühür.** İlk satır harf harf yazılır, "biz taşıyalım." alt ortasından büyür, açıklama tek bir yumuşak kenarla satır satır belirir (1150–2500 ms). İlk buton yerine oturur, ikincisi onun arkasından çıkar (`HeroActions.module.css`). Köşe notları `.stage` öğesinin `data-phase` değerini izler, bu yüzden aynı kapsayıcıda ve ondan sonra gelmeli. `AnimatedSeal` harfleri gerçek genişliklerine göre dizer, yıldızın çarpışmaları `sealPhysics.ts` içindedir. Font veya boyut değişirse `advances` tablosunu yeniden ölç.
+**Metin ve mühür.** Başlık ve açıklama ilk boyamada görünür. Başlıktaki kelimeler ve "biz taşıyalım." yalnızca 12 px yukarı kayar, açıklama hareket etmez. İlk buton yerine oturur, ikincisi onun arkasından çıkar (`HeroActions.module.css`). Köşe notları `.stage` öğesinin `data-phase` değerini izler, bu yüzden aynı kapsayıcıda ve ondan sonra gelmeli. `AnimatedSeal` harfleri gerçek genişliklerine göre dizer, yıldızın çarpışmaları `sealPhysics.ts` içindedir. Font veya boyut değişirse `advances` tablosunu yeniden ölç.
 
 **Satış görseli.** `heroStageMotion.ts` görselin beşte biri görününce başlatır, ekrandan tamamen çıkınca başa sarar.
 
@@ -413,7 +413,7 @@ Telefonda iki büyük kart gösterilmez, aynı özellikler küçük kartlarda va
 | 1050–1650 ms | Dört kart, her biri 1600 ms sürer |
 | 1700 ms | Sayaç, 2200 ms |
 | 2000 ms | Çubuklar, vurgulu olan en son |
-| Kart yerine oturunca | Bağımsız salınım |
+| Kart yerine oturunca | Tek salınım, en geç 7,2 sn'de durur |
 
 **Hareket katmanları.** Her katman ayrı bir özellik kullanır, birbirini ezmez. Liste öğesi: `transform` yer ve çıkış, `translate` çıkış ve salınım. Kart: `transform` salınım, `rotate` fare eğimi, `scale` ve `translate` hover. Eğim, dönüşümlerden etkilenmeyen `offset*` ölçülerinden hesaplanır.
 

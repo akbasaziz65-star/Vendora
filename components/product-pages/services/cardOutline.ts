@@ -63,6 +63,8 @@ export function createCardOutline(svg: SVGSVGElement, open: boolean) {
   }
 
   function place({ x, y, width, height }: Surface) {
+    // The grid has not measured its cards yet.
+    if (width <= 0 || height <= 0) return;
     frame = createFrame(width, height, radius, inset);
     corner = frame.nearest({ x: width, y: 0 });
     shapePaths(paths, frame);
