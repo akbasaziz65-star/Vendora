@@ -1,0 +1,52 @@
+import { ButtonLink } from "@/components/ui/Button";
+import { cx } from "@/lib/cx";
+import { money } from "@/lib/panel/format";
+import type { ChatMessage } from "@/lib/panel/types";
+import { StarIcon } from "../icons";
+import { panelRoutes } from "../navigation";
+
+export function AgentMessage({ message: { text, ranking, after }, week }: { message: ChatMessage; week: string }) {
+  return (
+    <div className="flex animate-fade-up items-start gap-3">
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-card">
+        <StarIcon className="size-3" />
+      </span>
+      <div className="min-w-0 flex-1 pt-1.5 text-sm">
+        <p>{text}</p>
+        {ranking && (
+          <div className="mt-3 rounded-lg bg-card px-5 py-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-3">
+              <h2 className="text-sm font-semibold">En çok satanlar</h2>
+              <p className="text-xs text-muted">{week}</p>
+            </div>
+            <ol>
+              {ranking.map(({ name, stock, sold, amount, low }, index) => (
+                <li key={name} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t py-3">
+                  <span aria-hidden="true" className={cx("grid size-10 shrink-0 place-items-center rounded-md text-ui font-semibold", index ? "bg-dark text-white" : "bg-accent text-ink")}>
+                    {index + 1}
+                  </span>
+                  <span className="min-w-24 flex-1 leading-snug">
+                    <span className="block font-medium">{name}</span>
+                    <span className={cx("block text-xs", low ? "text-danger-ink" : "text-muted")}>
+                      Stok: {stock} adet{low && " · azaldı"}
+                    </span>
+                  </span>
+                  <span className="ml-auto flex items-center justify-end gap-3">
+                    <span className="text-ui text-body">{sold} adet</span>
+                    <span className="min-w-18 text-right font-semibold">{money(amount)}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {after && (
+          <>
+            <p className="mt-3">{after}</p>
+            <ButtonLink href={panelRoutes.summary} size="sm" variant="secondary" className="mt-3">Raporu aç</ButtonLink>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

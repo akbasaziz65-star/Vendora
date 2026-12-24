@@ -1,0 +1,22 @@
+/* The ring draws itself once. A new period moves both arcs to their share. */
+.arc {
+  transition:
+    stroke-dasharray 450ms var(--ease-vendora),
+    stroke-dashoffset 450ms var(--ease-vendora);
+  animation: draw 700ms var(--ease-vendora) 250ms backwards;
+}
+@keyframes draw {
+  from { stroke-dasharray: 0 200; opacity: 0; }
+}
+
+.label {
+  translate: -50% -50%;
+  pointer-events: none;
+  transition:
+    left 450ms var(--ease-vendora),
+    top 450ms var(--ease-vendora);
+  animation: pop 360ms var(--ease-vendora) 750ms backwards;
+}
+@keyframes pop {
+  from { opacity: 0; scale: .8; }
+}

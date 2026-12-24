@@ -23,88 +23,28 @@
   margin-inline: auto;
 }
 
-/* Everything occupies its final place from the first paint. */
-.typeWord {
+/* The title is readable from the first paint. It only moves into place. */
+.word {
   display: inline-block;
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* The first line makes a little room while the second one opens under it. */
-  .typeLine {
-    display: inline-block;
-    animation: makeRoom 900ms ease-in-out 760ms;
-  }
-
-  .typeWord {
-    animation: land 620ms var(--ease-vendora) backwards;
-  }
-
-  .typeWord > span {
-    animation: present 130ms ease-out backwards;
+  .word {
+    animation: land 450ms var(--ease-vendora) backwards;
   }
 
   .signature {
     transform-origin: center bottom;
-    animation: sign 900ms 780ms backwards;
-  }
-
-  /* One inline box: its background runs on from line to line, so a single
-     soft edge writes the whole paragraph without splitting the text. */
-  .written {
-    background: linear-gradient(90deg, var(--color-body) 46%, transparent 54%) 0 0 / 220% 100% no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    animation: writeOn 1400ms 1150ms backwards;
+    animation: sign 450ms var(--ease-vendora) 120ms backwards;
   }
 }
 
 @keyframes land {
-  from { transform: translateY(0.05em); }
-}
-
-@keyframes makeRoom {
-  45% { transform: translateY(-0.035em); }
+  from { transform: translateY(12px); }
 }
 
 @keyframes sign {
-  0% {
-    transform: scale(0);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(.5, .05, .2, 1);
-  }
-  24% {
-    opacity: 1;
-  }
-  70% {
-    transform: scale(1.022);
-    animation-timing-function: ease-in-out;
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes writeOn {
-  0% {
-    color: transparent;
-    background-position: 100% 0;
-    animation-timing-function: cubic-bezier(.3, .2, .6, 1);
-  }
-  /* A breath after the first sentence, 51 of 165 characters. */
-  38% {
-    background-position: 58.5% 0;
-    animation-timing-function: linear;
-  }
-  46% {
-    background-position: 56.5% 0;
-    animation-timing-function: cubic-bezier(.35, 0, .5, 1);
-  }
-  99.9% {
-    color: transparent;
-  }
-  100% {
-    background-position: 0 0;
-  }
+  from { transform: translateY(12px) scale(0.96); }
 }
 
 /* 940 by 300 units. The box may be narrower or flatter than the drawing: an
@@ -153,20 +93,20 @@
   }
 }
 
-/* One after the other, each with its own pair of idle periods. Position and
-   angle never line up again, so no loop can be recognised. */
+/* One after the other. After landing every card swings out and back once, in
+   its own time, and then stands still. */
 .topLeft {
   --depart: 1050ms;
-  --bob: 2.9s;
-  --sway: 4.1s;
+  --bob: 1.5s;
+  --sway: 1.8s;
   --wander: 3px;
   --nod: 1;
 }
 
 .topRight {
   --depart: 1250ms;
-  --bob: 3.4s;
-  --sway: 4.7s;
+  --bob: 1.7s;
+  --sway: 1.9s;
   --turn: -1;
   --wander: -4px;
   --nod: -0.7;
@@ -174,8 +114,8 @@
 
 .bottomLeft {
   --depart: 1450ms;
-  --bob: 3.7s;
-  --sway: 3.8s;
+  --bob: 1.8s;
+  --sway: 1.6s;
   --turn: -1;
   --sink: -1;
   --wander: 4px;
@@ -184,8 +124,8 @@
 
 .bottomRight {
   --depart: 1650ms;
-  --bob: 3.1s;
-  --sway: 5.2s;
+  --bob: 1.6s;
+  --sway: 1.9s;
   --sink: -1;
   --wander: -3px;
   --nod: 0.8;
@@ -666,7 +606,7 @@
 
 /* ------------------------------------------------------------- Choreography
    main card 0 · lines 350 · surfaces 550 · small cards 1050 · counter 1700 ·
-   bars 2000 · idle once each card has landed.
+   bars 2000 · one swing once each card has landed.
    Keep the server's static composition when scripting or motion is off. */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .stage[data-phase="waiting"],
@@ -693,7 +633,7 @@
   .stage .salesCard > [data-variant] {
     animation:
       giveWay 1700ms ease-in-out 1050ms,
-      floatCenter 9.8s ease-in-out 3600ms infinite;
+      floatCenter 3.6s ease-in-out 3600ms;
   }
 
   /* Taller bars are heavier and take longer. The highlighted one closes. */
@@ -755,14 +695,14 @@
     animation:
       emerge var(--flight) cubic-bezier(.35, .1, .15, 1) var(--depart) backwards,
       spreadOut var(--flight) cubic-bezier(.5, .05, .2, 1) var(--depart) backwards,
-      bob var(--bob) ease-in-out calc(var(--depart) + var(--flight)) infinite alternate;
+      bob var(--bob) ease-in-out calc(var(--depart) + var(--flight)) 2 alternate;
   }
 
   .stage li > * {
     transform-origin: 50% 50%;
     animation:
       turnOut var(--flight) cubic-bezier(.4, .05, .2, 1) var(--depart) backwards,
-      sway var(--sway) ease-in-out calc(var(--depart) + var(--flight)) infinite alternate;
+      sway var(--sway) ease-in-out calc(var(--depart) + var(--flight)) 2 alternate;
   }
 
   /* A card under the pointer holds still and only answers the pointer. */
@@ -785,7 +725,7 @@
     animation: draw 520ms cubic-bezier(.5, 0, .2, 1) calc(1700ms + var(--wait, 0ms)) backwards;
   }
 
-  /* Inline like .written, so one edge writes both lines in turn. */
+  /* Inline, so one edge writes both lines in turn. */
   .stage[data-phase="playing"] ~ .notes .note {
     background: linear-gradient(90deg, var(--color-body) 46%, transparent 54%) 0 0 / 220% 100% no-repeat;
     -webkit-background-clip: text;

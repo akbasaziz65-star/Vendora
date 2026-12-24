@@ -1,9 +1,9 @@
 import { clamp, smooth } from "@/components/marketing/geometry";
-import { isSettled, spring, stepSpring } from "@/lib/motion";
+import { isSettled, spring, stepSpring, type SpringTuning } from "@/lib/motion";
 import type { ScenePart } from "./authScene";
 
-const front = [430, 0.74] as const;
-const rear = [230, 0.62] as const;
+const front: SpringTuning = [430, 0.74];
+const rear: SpringTuning = [230, 0.62];
 
 /** Left and right inset from "inset(0px 47.5% 0px 0%)", as parts of the width. */
 function insetsOf(pill: HTMLElement) {

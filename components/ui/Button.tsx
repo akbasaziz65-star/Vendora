@@ -41,12 +41,14 @@ export type ButtonLinkProps = Omit<
   ButtonLook &
   ButtonLabel;
 
+/* Each variant names its own border color: two border utilities on one element
+   are decided by their order in the stylesheet, not in the class name. */
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-white disabled:bg-fill disabled:text-muted",
+  primary: "border-transparent bg-ink text-white disabled:bg-fill disabled:text-muted",
   secondary:
     "border-line bg-card text-ink disabled:bg-fill disabled:text-muted",
-  accent: "bg-accent text-ink disabled:opacity-50",
-  onDark: "bg-white text-ink disabled:opacity-50",
+  accent: "border-transparent bg-accent text-ink disabled:opacity-50",
+  onDark: "border-transparent bg-white text-ink disabled:opacity-50",
   destructive:
     "border-danger bg-card text-danger-ink disabled:border-line disabled:bg-fill disabled:text-muted",
 };
@@ -68,7 +70,7 @@ function buttonClass(
   className: string | undefined,
 ) {
   return cx(
-    "group/button raise press inline-flex max-w-full items-center justify-center rounded-full border border-transparent text-center font-medium",
+    "group/button raise press inline-flex max-w-full items-center justify-center rounded-full border text-center font-medium",
     variants[variant],
     iconOnly ? cx(sizes[size].icon, "shrink-0") : cx(sizes[size].text, "py-2"),
     fullWidth && "w-full",

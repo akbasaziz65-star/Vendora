@@ -1,54 +1,44 @@
-# Hesap formları ve backend bağlantısı
+# Hesap hizmeti
 
-Bu belge backend'i bağlayacak geliştirici içindir. Giriş ve kayıt sayfaları hazır, hesap hizmeti bağlı değil. Aşağıdaki tipler formların ihtiyacını gösterir, **kararlaştırılmış bir API sözleşmesi değildir**. Karar verilenler `docs/API.md` dosyasına yazılacak.
+Giriş ve kayıt Supabase Auth ile çalışır. İşlemler, sonuçlar ve veri tablosu [API.md](API.md) dosyasında.
 
-## Bağlantı noktası
+## Kurulum
 
-Yalnız [lib/auth.ts](../lib/auth.ts) içindeki `auth` nesnesi değişir. Formlar bu nesneyi çağırır, sağlayıcıyı veya adresi bilmez. Şu an dört işlem de hiçbir veri almadan `not_connected` döner.
+1. `.env.example` dosyasını `.env.local` adıyla kopyala ve doldur. Yalnız **publishable** anahtar kullanılır, `secret` veya `service_role` anahtarı bu projeye girmez.
+2. Yeni bir Supabase projesinde `supabase/migrations/` altındaki SQL'i çalıştır. Var olan `vendora` projesinde uygulandı.
+3. Supabase panelinde aşağıdaki ayarları yap.
 
-| İşlem | Girdi | Nerede kullanılır |
-|---|---|---|
-| `signIn` | `email`, `password`, `remember` | `/giris`, Giriş yap |
-| `signUp` | `fullName`, `storeName`, `email`, `password` | `/kayit`, Hesap oluştur |
-| `requestPasswordReset` | `email` | `/giris`, Şifremi unuttum |
-| `requestOneTimeCode` | `email` | `/giris`, E-postama tek kullanımlık kod gönder |
-
-- Ad, mağaza adı ve e-postanın başındaki ve sonundaki boşluklar silinir. Şifre yazıldığı gibi gelir.
-- Formdaki kontroller yalnız kolaylık içindir, sunucu hepsini yeniden doğrulamalı.
-
-## Sonuçlar
-
-Her işlem `{ ok: true }` veya `{ ok: false, error }` döner.
-
-| `error.code` | Formun yaptığı |
+| Yer | Ayar |
 |---|---|
-| `not_connected` | "Hesap hizmeti henüz bağlı değil. Bilgilerin gönderilmedi." |
-| `validation_error` | `fieldErrors` metinlerini ilgili alanın altında gösterir ve ilk hatalı alana gider. Alan yoksa genel bir uyarı çıkar |
-| `network_error` | İnternet bağlantısını kontrol etmesini ister |
-| `server_error` | Biraz sonra yeniden denemesini ister |
-| `rate_limited` | Beklemesini ister |
+| Authentication → URL Configuration | Site URL: `SITE_URL` ile aynı adres. Redirect URLs: `<SITE_URL>/auth/confirm` ve `<SITE_URL>/auth/confirm?next=yeni-sifre` |
+| Authentication → Sign In / Providers → Email | Confirm email açık |
+| Authentication → Emails → Confirm signup | Bağlantı: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` |
+| Authentication → Emails → Reset password | Bağlantı: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` |
+| Authentication → Emails → Magic link | Metinde kod: `{{ .Token }}` |
+| Authentication → Emails → SMTP Settings | Yayından önce kendi e-posta sunucun |
 
-İşlem hata fırlatırsa form bunu çevrimdışıysa `network_error`, değilse `server_error` sayar.
+- Bağlantı şablonları değişmezse e-posta yalnız isteğin yapıldığı tarayıcıda çalışır.
+- Magic link şablonunda `{{ .Token }}` yoksa e-postada kod görünmez, kodla giriş kullanılamaz.
+- Supabase'in kendi e-posta sunucusu yalnız ekip üyelerinin adreslerine gönderir. Gerçek kullanıcılar için SMTP şarttır.
 
-## Alanlar
+## Kararlar
 
-| Alan | Kural |
+| Konu | Karar |
 |---|---|
-| `fullName`, `storeName` | Boş olamaz. Alfabe veya biçim sınırı yok |
-| `email` | Tarayıcının e-posta kuralı |
-| `password` | Kayıtta en az 8 karakter, girişte yalnız boş olamaz |
-| `consent` | Kayıtta zorunlu, `signUp` girdisinde yok |
+| Doğrulama | E-posta doğrulanmadan giriş yapılamaz |
+| Başarıdan sonrası | `/panel` açılır |
+| Oturum | HttpOnly çerez, tarayıcı kodu okuyamaz. `SITE_URL` https ise `Secure` |
+| Beni hatırla | Seçilirse çerez kalıcıdır, seçilmezse tarayıcı kapanınca silinir. Şifre saklanmaz |
+| Hesabın varlığı | Giriş, sıfırlama, kod ve kayıt mesajları adresin kayıtlı olup olmadığını söylemez |
+| Sayfa koruması | `/panel` ve `/yeni-sifre` hesabı sunucuda doğrular. `proxy.ts` yalnız oturumu yeniler |
 
-## Kararlaştırılacaklar
+## Açık kalanlar
 
-1. **Başarıdan sonrası:** Form şu an `ok: true` için bir şey yapmaz. Yönlendirme veya bildirim `components/auth/useAuthForm.ts` içindeki `send` işlevine eklenecek.
-2. **Oturum:** Yöntemi, süresi ve `remember` değerinin süreye etkisi.
-3. **Yanlış e-posta veya şifre:** Ayrı bir hata kodu gerekiyor mu? Mesaj, hesabın var olup olmadığını ele vermemeli.
-4. **Kayıt:** E-posta doğrulaması olacak mı, kayıtlı adres nasıl bildirilecek?
-5. **Şifre sıfırlama ve tek kullanımlık kod:** Süre, deneme sınırı ve sonraki ekranlar. Bu ekranlar yazılmadı.
-6. **Bekleme süresi:** `rate_limited` kalan süreyi de taşıyacak mı?
-7. **Onay kaydı:** Kullanım koşulları ve KVKK metinleri yok, bu yüzden kutu sunucuya gönderilmiyor. Metinler gelince hangi sürümün ne zaman onaylandığı nasıl saklanacak?
+1. **Onay kaydı:** Kullanım koşulları ve KVKK metinleri yok. Kutu sunucuya gönderilmez, onay geçerli sayılmaz. Metinler gelmeden gerçek kullanıcı kaydı alınmamalı.
+2. **Süreler:** Bağlantı ve kod süresi ile deneme sınırları Supabase'in varsayılanlarıdır.
+3. **Bekleme süresi:** `rate_limited` kalan süreyi göstermez.
+4. **Eksik ekranlar:** Doğrulama e-postasını yeniden gönderme ve hesap silme yok.
 
 ## Gizlilik
 
-Form alanlarında `name` yoktur. JavaScript çalışmadan gönderilen form URL'ye veya sunucuya değer taşımaz. Değerler yalnız alanlarda durur, gönderim anında bir kez okunur ve sayfa değişince kaybolur. URL, tarayıcı deposu, çerez, konsol ve analitiğe yazılmaz. Bağlantı kurulurken de bu korunmalı.
+Form alanlarında `name` yoktur, JavaScript çalışmadan gönderilen form değer taşımaz. Değerler gönderim anında bir kez okunur. Şifre, kod ve kişisel veriler URL'ye, tarayıcı deposuna, konsola veya loga yazılmaz.

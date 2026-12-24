@@ -77,7 +77,7 @@ export function HeroActions() {
       >
         {signupItem.label}
         <WaveLayers sizer={signupItem.label} icon={<ArrowRightIcon />}>
-          Hazır mısınız?
+          Hazır mısın?
         </WaveLayers>
       </ButtonLink>
       <SectionLink

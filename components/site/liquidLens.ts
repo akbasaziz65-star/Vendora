@@ -4,11 +4,12 @@ import {
   prefersReducedMotion,
   spring,
   stepSpring,
+  type SpringTuning,
 } from "@/lib/motion";
 
 /** Stiffness and damping ratio: the front edge pulls the rear one along. */
-const front = [430, 0.74] as const;
-const rear = [210, 0.86] as const;
+const front: SpringTuning = [430, 0.74];
+const rear: SpringTuning = [210, 0.86];
 const pinch = 0.74; /* height lost at full speed */
 const fullSpeed = 620; /* px per second */
 

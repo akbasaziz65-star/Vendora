@@ -1,3 +1,4 @@
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ChangeEvent, FocusEvent } from "react";
 import type { AuthError, AuthField, AuthResult, FieldErrors } from "@/lib/auth";
@@ -7,6 +8,8 @@ export type Notice = {
   /** Changes with every result, so the same one is shown and read again. */
   key: number;
   error?: AuthError;
+  /** What has been done and what comes next. */
+  success?: string;
 };
 
 /**
@@ -17,6 +20,7 @@ export type Notice = {
  * JavaScript the browser has nothing to put into a request.
  */
 export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
+  const router = useRouter();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [announcement, setAnnouncement] = useState("");
   const [notice, setNotice] = useState<Notice>({ key: 0 });
@@ -36,12 +40,12 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
     return first !== undefined;
   }
 
-  /** Checks all fields, or only the one an action needs. */
-  function check(form: HTMLFormElement, only?: AuthField) {
+  /** Checks all fields, or only the ones an action needs. */
+  function check(form: HTMLFormElement, ...only: AuthField[]) {
     const found: FieldErrors = {};
     for (const input of inputsOf(form)) {
       const field = fieldOf(input);
-      if (!only || field === only) found[field] = rules[field]?.(input);
+      if (!only.length || only.includes(field)) found[field] = rules[field]?.(input);
     }
     return !showErrors(form, found);
   }
@@ -50,8 +54,10 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
     form: HTMLFormElement,
     action: string,
     request: () => Promise<AuthResult>,
-  ) {
-    if (pending) return;
+    /** For a success that does not open the account. */
+    success?: string,
+  ): Promise<boolean> {
+    if (pending) return false;
     setPending(action);
     setNotice(({ key }) => ({ key }));
 
@@ -61,15 +67,22 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
         error: { code: navigator.onLine ? "server_error" : "network_error" },
       }),
     );
+    if (result.ok && result.signedIn) {
+      // The button stays busy until the account is on the screen.
+      router.replace("/panel");
+      return true;
+    }
     setPending(undefined);
-
-    // Cannot happen yet. What follows a success is open, see docs/AUTH.md.
-    if (result.ok) return;
+    if (result.ok) {
+      setNotice(({ key }) => ({ key: key + 1, success }));
+      return true;
+    }
 
     const { error } = result;
     if (error.code === "validation_error" && showErrors(form, error.fieldErrors))
-      return;
+      return false;
     setNotice(({ key }) => ({ key: key + 1, error }));
+    return false;
   }
 
   /** On the way to another text field, checks the ones already filled in. */

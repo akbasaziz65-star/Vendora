@@ -200,18 +200,20 @@
   background: var(--color-accent);
   transform-origin: left;
 }
-/* As wide as the bridge, with the dot at its left end. Moved by its own width
-   the dot is exactly at the other end, whatever the width is. */
+/* As wide as the bridge and lying before it, with the dot at its right end.
+   Moved by its own width the dot is exactly at the other end, whatever the
+   width is. Lying on the bridge it would stick out on the right at the end of
+   the way and make the page scroll sideways. */
 .preview [data-signal] {
   position: absolute;
-  inset: -4.5px 0 auto;
+  inset: -4.5px 100% auto -100%;
   height: 8px;
   opacity: 0;
 }
 .preview [data-signal]::before {
   content: "";
   position: absolute;
-  left: -4px;
+  right: -4px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -419,17 +421,17 @@
   background: var(--color-accent);
   transform-origin: left;
 }
-/* Same idea as [data-signal]: full width, the bead at its left end. */
+/* Same idea as [data-signal]: full width, the bead at its right end. */
 .preview [data-bead] {
   position: absolute;
-  inset: -3.5px 0 auto;
+  inset: -3.5px 100% auto -100%;
   height: 8px;
   opacity: 0;
 }
 .preview [data-bead]::before {
   content: "";
   position: absolute;
-  left: -4px;
+  right: -4px;
   width: 8px;
   height: 8px;
   border-radius: 50%;

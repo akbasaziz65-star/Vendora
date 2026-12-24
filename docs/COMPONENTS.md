@@ -401,7 +401,7 @@ import { Hero } from "@/components/marketing/Hero";
 
 Telefonda iki büyük kart gösterilmez, aynı özellikler küçük kartlarda vardır.
 
-**Metin ve mühür.** İlk satır harf harf yazılır, "biz taşıyalım." alt ortasından büyür, açıklama tek bir yumuşak kenarla satır satır belirir (1150–2500 ms). İlk buton yerine oturur, ikincisi onun arkasından çıkar (`HeroActions.module.css`). Köşe notları `.stage` öğesinin `data-phase` değerini izler, bu yüzden aynı kapsayıcıda ve ondan sonra gelmeli. `AnimatedSeal` harfleri gerçek genişliklerine göre dizer, yıldızın çarpışmaları `sealPhysics.ts` içindedir. Font veya boyut değişirse `advances` tablosunu yeniden ölç.
+**Metin ve mühür.** Başlık ve açıklama ilk boyamada görünür. Başlıktaki kelimeler ve "biz taşıyalım." yalnızca 12 px yukarı kayar, açıklama hareket etmez. İlk buton yerine oturur, ikincisi onun arkasından çıkar (`HeroActions.module.css`). Köşe notları `.stage` öğesinin `data-phase` değerini izler, bu yüzden aynı kapsayıcıda ve ondan sonra gelmeli. `AnimatedSeal` harfleri gerçek genişliklerine göre dizer, yıldızın çarpışmaları `sealPhysics.ts` içindedir. Font veya boyut değişirse `advances` tablosunu yeniden ölç.
 
 **Satış görseli.** `heroStageMotion.ts` görselin beşte biri görününce başlatır, ekrandan tamamen çıkınca başa sarar.
 
@@ -413,7 +413,7 @@ Telefonda iki büyük kart gösterilmez, aynı özellikler küçük kartlarda va
 | 1050–1650 ms | Dört kart, her biri 1600 ms sürer |
 | 1700 ms | Sayaç, 2200 ms |
 | 2000 ms | Çubuklar, vurgulu olan en son |
-| Kart yerine oturunca | Bağımsız salınım |
+| Kart yerine oturunca | Tek salınım, en geç 7,2 sn'de durur |
 
 **Hareket katmanları.** Her katman ayrı bir özellik kullanır, birbirini ezmez. Liste öğesi: `transform` yer ve çıkış, `translate` çıkış ve salınım. Kart: `transform` salınım, `rotate` fare eğimi, `scale` ve `translate` hover. Eğim, dönüşümlerden etkilenmeyen `offset*` ölçülerinden hesaplanır.
 
@@ -708,14 +708,15 @@ Bütün paket verisi `pricing/pricingData.ts` içindedir. Kartlar, karşılaşt�
 | `AuthNavigation` | Giriş yap ve Kayıt ol seçicisi. Sekme değil, iki sayfa linki | `className` |
 | `AuthSwitch` | Form altındaki "Hesabın yok mu?" satırı, `AuthNavigation.tsx` içinde | `question`, `href`, `className` |
 | `LoginForm`, `SignupForm` | Formlar | Yok |
-| `AuthNotice` | İşlem sonucu, gönder düğmesinin üstünde | `notice` |
+| `AuthNotice` | Hata veya başarı mesajı, gönder düğmesinin üstünde | `notice` |
+| `NewPasswordForm` | `/yeni-sifre` formu. Bu ekran `app/(account)/layout.tsx` içindeki sade kabuğu kullanır | Yok |
 | `AuthVisual` | Ana sayfa kartlarından kurulan görsel | `className` |
 
 Tarayıcıda `AuthStage`, `AuthHeading`, `AuthNavigation`, `AuthPage` ve formlar çalışır, kalanı Server Component'tir.
 
 ### Form yazma
 
-Kurallar `lib/authValidation.ts`, davranış `useAuthForm`, hizmet `lib/auth.ts` içindedir. Hizmetin girdileri, sonuçları ve açık kararları [AUTH.md](AUTH.md) dosyasında.
+Kurallar `lib/authValidation.ts`, davranış `useAuthForm`, hizmet `lib/auth.ts` içindedir. Hizmetin girdileri ve sonuçları [API.md](API.md), kurulumu ve kararları [AUTH.md](AUTH.md) dosyasında.
 
 ```tsx
 const rules = { email: validEmail }; // bileşenin dışında
@@ -787,3 +788,33 @@ Tek bir sayı vardır: 0 giriş, 1 kayıt. Panel, form sütunu, kartlar, başlı
 | `useRouteIndicator` | Göstergeyi sayfa değişiminde kaydırır, `components/site/useRouteIndicator.ts`. Link listesi ortak bir layout'ta olmalı |
 | `animate-spin` | Yalnızca yükleme simgesi |
 | `stretched` | Link veya butonun alanını kartına yayar, `CardAction` kullanır |
+
+## Yönetim paneli
+
+Kabuk `app/(panel)/panel/layout.tsx`, parçalar `components/panel/`, veriler `lib/panel/` içindedir. Layout ve her sayfa `getSeller()` çağırır: oturum yoksa `/giris` açılır.
+
+| Parça | Görevi |
+|---|---|
+| `PanelState` | Kayıtlı veri ve yoldaki değişiklikler. Değişiklik hemen görünür, kaydedilemezse geri döner. Her işlev kaydedilip kaydedilmediğini söyler: başarı mesajını ancak o zaman yaz |
+| `PanelPage` | Genel bakış ve Vendora AI dışındaki sayfaların başlığı ve genişliği. Hesabın kendi verisinde `own` ver |
+| `ChoiceBar` | Kayan göstergeli seçim. `filter` listeyi süzer, `setting` değer seçer |
+| `SwitchRow`, `ProgressBar`, `Note`, `Outcome`, `EmptyState` | Açma düğmesi, kullanım çubuğu, not, işlem sonucu ve geri alma, boş liste |
+| `useGlide` | Listede kalan satırları yeni yerine kaydırır. Satırlara `data-row` ver |
+| `queue/` | Onay kuyruğu ve sorular. `useReview` seçme, düzenleme, onaylama, reddetme ve geri almayı ortak yürütür |
+| `listings/`, `alerts/`, `summary/`, `assistant/`, `stores/`, `settings/` | Kendi sayfalarının parçaları |
+| `PanelFrame` | Kenar çubuğu, daraltma ve açık yüzey. Tercih `vendora-sidebar` çerezinde durur |
+| `SidebarNavigation`, `navigation.ts` | Menü, sayaçlar ve bütün panel adresleri. Adresi başka yerde yazma |
+| `HeaderActions` | Vendora AI, uyarılar ve hesap menüsü. `compact` yalnız baş harfleri gösterir |
+| `PanelSearch` | Sayfadaki kayıtlarda arar, yazılan metni göndermez. Büyük küçük harf ve Türkçe harf farkını yok sayar |
+| `SectionTitle`, `SampleLabel` | Bölüm başlığı. Örnek veri varsa `sample` ver |
+| `SalesPanel` | Dönem seçimli satış halkası |
+| `OrderTable`, `RecentSales`, `TodayCards`, `Shortcuts` | Genel bakışın bölümleri |
+| `Avatar`, `StatusBadge`, `OrderBadge` | Baş harfler ve durum etiketleri |
+
+- **Veri:** Ekranlar yalnız `lib/panel/types.ts` tiplerini bilir. Okuma `lib/panel/queries.ts`, yazma `lib/panel/actions.ts` içindedir, ayrıntısı docs/API.md dosyasında. Paket limitleri `lib/panel/limits.ts` ile fiyat sayfasının verisinden okunur.
+- **Biçim:** Tutar, tarih ve geçen süre `lib/panel/format.ts` ile yazılır.
+- **Hareket:** Girişler ortak `animate-fade-up` ve `stagger` ile, menü göstergesi `SlidingIndicator` ile çalışır. Halka bir kez çizilir. Kenar çubuğu daralınca yeni genişlik hemen uygulanır, yalnız yüzeyin kenarı kayar.
+- **Dar ekran:** `lg` altında menü bir düğmeyle açılır. Telefon tasarımı gelene kadar geçicidir.
+- **Dürüst metin:** Yapay zekâ, pazaryeri, bildirim ve kalıcı kayıt henüz yok. İlgili düğmeler bunu söyler, gönderildi veya yayınlandı demez.
+- **Toplu onay:** Ajanın emin olmadığı taslaklar her zaman satıcıda kalır.
+- **Örnek veride PDF'den farklar:** En çok satan ürün her yerde kupa (42 adet). Etsy bağlı olmadığı için hiçbir ilan veya soruda geçmez. Hafta, bugün biten son 7 gündür.

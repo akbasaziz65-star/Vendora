@@ -1,7 +1,13 @@
-/* The only door between the account forms and the account service.
+import {
+  requestOneTimeCode,
+  requestPasswordReset,
+  signIn,
+  signInWithCode,
+  signUp,
+  updatePassword,
+} from "./authActions";
 
-   Nothing is connected yet, and the types below are what the forms need, not
-   an agreed API. Open questions for the backend: docs/AUTH.md. */
+/* The only door between the account forms and the account service. */
 
 export type SignInInput = {
   email: string;
@@ -20,6 +26,7 @@ export type SignUpInput = {
 
 export type PasswordResetInput = { email: string };
 export type OneTimeCodeInput = { email: string };
+export type OneTimeCodeSignInInput = { email: string; code: string; remember: boolean };
 
 /** Also the `id` of the matching form control. */
 export type AuthField =
@@ -27,6 +34,7 @@ export type AuthField =
   | "storeName"
   | "email"
   | "password"
+  | "code"
   | "consent";
 
 /** Messages in Turkish, ready to be shown under the field. */
@@ -35,28 +43,33 @@ export type FieldErrors = Partial<Record<AuthField, string>>;
 export type AuthError =
   | { code: "not_connected" }
   | { code: "validation_error"; fieldErrors: FieldErrors }
+  | { code: "invalid_credentials" }
+  | { code: "email_not_confirmed" }
+  | { code: "session_expired" }
   | { code: "network_error" }
   | { code: "server_error" }
   | { code: "rate_limited" };
 
-export type AuthResult = { ok: true } | { ok: false; error: AuthError };
+/** `signedIn`: the session exists and the account can be opened. */
+export type AuthResult =
+  | { ok: true; signedIn?: boolean }
+  | { ok: false; error: AuthError };
 
 export type AuthService = {
   signIn(input: SignInInput): Promise<AuthResult>;
   signUp(input: SignUpInput): Promise<AuthResult>;
   requestPasswordReset(input: PasswordResetInput): Promise<AuthResult>;
   requestOneTimeCode(input: OneTimeCodeInput): Promise<AuthResult>;
+  signInWithCode(input: OneTimeCodeSignInInput): Promise<AuthResult>;
+  updatePassword(input: { password: string }): Promise<AuthResult>;
 };
 
-/** Answers at once. It takes no input, so no form value gets any further. */
-async function notConnected(): Promise<AuthResult> {
-  return { ok: false, error: { code: "not_connected" } };
-}
-
-/** Replace this object to connect the backend; the forms stay as they are. */
+/** Supabase through the server, see lib/authActions.ts and docs/AUTH.md. */
 export const auth: AuthService = {
-  signIn: notConnected,
-  signUp: notConnected,
-  requestPasswordReset: notConnected,
-  requestOneTimeCode: notConnected,
+  signIn,
+  signUp,
+  requestPasswordReset,
+  requestOneTimeCode,
+  signInWithCode,
+  updatePassword,
 };

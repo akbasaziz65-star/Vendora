@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <main className={styles.home}>
+    <main id="icerik" className={styles.home}>
       <Hero />
       <ServicesSection />
       <HowItWorksSection />

@@ -28,18 +28,17 @@ const rank = (id: string) => scenes.findIndex((scene) => scene.id === id);
 function watchCard(card: HTMLDivElement | null) {
   if (!card) return;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let observer: IntersectionObserver | undefined;
+  if (motion.matches || typeof IntersectionObserver === "undefined") {
+    card.dataset.play = "still";
+    return;
+  }
 
   function finish() {
-    observer?.disconnect();
+    observer.disconnect();
     card!.dataset.play = "still";
   }
 
-  if (motion.matches || typeof IntersectionObserver === "undefined") {
-    finish();
-    return;
-  }
-  observer = new IntersectionObserver(
+  const observer = new IntersectionObserver(
     (entries) => {
       const { isIntersecting, intersectionRatio } = entries[entries.length - 1];
       if (card.dataset.play === "waiting") {

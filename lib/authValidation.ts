@@ -27,3 +27,7 @@ export const newPassword: FieldRule = (input) => {
 export function checked(message: string): FieldRule {
   return (input) => (input.checked ? undefined : message);
 }
+
+/** Copied codes may bring a blank with them. */
+export const oneTimeCode: FieldRule = ({ value }) =>
+  /^\d{6,10}$/.test(value.replace(/\s/g, "")) ? undefined : "E-postandaki kodu rakamlarla yaz.";

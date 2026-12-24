@@ -40,6 +40,7 @@ export function SignupForm() {
         email: inputOf(element, "email").value,
         password: inputOf(element, "password").value, // exactly as typed
       }),
+      "E-postanı kontrol et. Hesabını açmak için gönderilen bağlantıya tıkla. Bu adresle zaten bir hesabın varsa giriş yap.",
     );
   }
 
