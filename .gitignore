@@ -9,6 +9,17 @@
 !.env.example
 .claude/settings.local.json
 
+# Local assistant preferences and temporary prompts
+/CLAUDE.local.md
+/CLAUDEVENDORA.md
+/.claude/prompts/
+/prompts/
+*.prompt.md
+PROMPT.md
+PROMPT-*.md
+prompt.md
+prompt-*.md
+
 # Frontend build output
 node_modules/
 .next/
