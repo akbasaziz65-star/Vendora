@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-[Ana sayfayı açın](http://localhost:3000). Bu sürümde ortam değişkeni gerekmez. Poppins ve Instrument Serif yazı tipleri için ilk derlemede internet bağlantısı gerekebilir.
+[Ana sayfayı açın](http://localhost:3000). Hesap işlemleri için `.env.example` dosyasını `.env.local` adıyla kopyalayıp doldurun. Değerler yoksa site açılır, hesap formları bağlı olmadığını söyler. Poppins ve Instrument Serif yazı tipleri için ilk derlemede internet bağlantısı gerekebilir.
 
 ## Sayfalar
 
@@ -21,11 +21,13 @@ npm run dev
 | `/hizmetler` | Hizmet ayrıntıları ve karşılaştırmalar |
 | `/nasil-calisir` | Mağaza, fotoğraf ve taslak onayı örnekleri |
 | `/fiyatlar` | Aylık ve yıllık paket karşılaştırması |
-| `/giris`, `/kayit` | Hesap formları ve yerel doğrulama |
+| `/giris`, `/kayit` | Giriş, kayıt, şifre sıfırlama ve tek kullanımlık kod |
+| `/yeni-sifre`, `/baglanti-gecersiz` | E-postadaki bağlantıların açtığı ekranlar |
+| `/panel` | Oturum açanın hesap bilgileri, yönetim paneli gelene kadar geçici |
 
 ## Entegrasyon durumu
 
-Hesap hizmeti henüz bağlı değil. [Hesap arayüzü](lib/auth.ts) bağlantı kurulana kadar `not_connected` döndürür. [Hesap akışları ve entegrasyon notları](docs/AUTH.md) backend çalışması için bekleyen kararları açıklar.
+Hesap işlemleri Supabase ile çalışır. [Kurulum ve kararlar](docs/AUTH.md) ile [işlemler ve veri](docs/API.md) ayrı belgelerde. Kullanım koşulları ve KVKK metinleri hazır olmadan gerçek kullanıcı kaydı alınmamalı.
 
 Satış ve mağaza verileri örnektir. Ücretli paket fiyatları ve indirimler yer tutucudur. Ödeme, gerçek mağaza bağlantısı ve ilan yayınlama işlemleri yapılmaz.
 

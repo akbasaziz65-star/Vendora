@@ -708,14 +708,15 @@ Bütün paket verisi `pricing/pricingData.ts` içindedir. Kartlar, karşılaşt�
 | `AuthNavigation` | Giriş yap ve Kayıt ol seçicisi. Sekme değil, iki sayfa linki | `className` |
 | `AuthSwitch` | Form altındaki "Hesabın yok mu?" satırı, `AuthNavigation.tsx` içinde | `question`, `href`, `className` |
 | `LoginForm`, `SignupForm` | Formlar | Yok |
-| `AuthNotice` | İşlem sonucu, gönder düğmesinin üstünde | `notice` |
+| `AuthNotice` | Hata veya başarı mesajı, gönder düğmesinin üstünde | `notice` |
+| `NewPasswordForm` | `/yeni-sifre` formu. Bu ekran ve `/panel`, `app/(account)/layout.tsx` içindeki sade kabuğu kullanır | Yok |
 | `AuthVisual` | Ana sayfa kartlarından kurulan görsel | `className` |
 
 Tarayıcıda `AuthStage`, `AuthHeading`, `AuthNavigation`, `AuthPage` ve formlar çalışır, kalanı Server Component'tir.
 
 ### Form yazma
 
-Kurallar `lib/authValidation.ts`, davranış `useAuthForm`, hizmet `lib/auth.ts` içindedir. Hizmetin girdileri, sonuçları ve açık kararları [AUTH.md](AUTH.md) dosyasında.
+Kurallar `lib/authValidation.ts`, davranış `useAuthForm`, hizmet `lib/auth.ts` içindedir. Hizmetin girdileri ve sonuçları [API.md](API.md), kurulumu ve kararları [AUTH.md](AUTH.md) dosyasında.
 
 ```tsx
 const rules = { email: validEmail }; // bileşenin dışında

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertIcon, ClockIcon, InfoIcon } from "@/components/marketing/icons";
+import { AlertIcon, ClockIcon, InfoIcon, MailIcon } from "@/components/marketing/icons";
 import type { AuthError } from "@/lib/auth";
 import { cx } from "@/lib/cx";
 import type { Notice } from "./useAuthForm";
@@ -11,6 +11,23 @@ const looks: Record<AuthError["code"], Look> = {
     message: "Hesap hizmeti henüz bağlı değil. Bilgilerin gönderilmedi.",
     icon: <InfoIcon />,
     colors: "bg-info text-info-ink",
+  },
+  // Never says which of the two is wrong, nor whether the account exists.
+  invalid_credentials: {
+    message: "E-posta veya şifre yanlış. Kontrol edip yeniden dene.",
+    icon: <AlertIcon />,
+    colors: "bg-danger text-danger-ink",
+  },
+  email_not_confirmed: {
+    message:
+      "E-posta adresin henüz doğrulanmadı. Kayıt olurken gönderilen e-postadaki bağlantıya tıkla.",
+    icon: <InfoIcon />,
+    colors: "bg-info text-info-ink",
+  },
+  session_expired: {
+    message: "Bağlantının süresi doldu. Giriş sayfasından yeni bir bağlantı iste.",
+    icon: <ClockIcon />,
+    colors: "bg-warning text-warning-ink",
   },
   network_error: {
     message: "Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.",
@@ -39,8 +56,12 @@ const looks: Record<AuthError["code"], Look> = {
  * Result of a request, inside the form. The status region is always there,
  * because screen readers only announce changes in a region they know.
  */
-export function AuthNotice({ notice: { key, error } }: { notice: Notice }) {
-  const look = error && looks[error.code];
+export function AuthNotice({ notice: { key, error, success } }: { notice: Notice }) {
+  const look: Look | undefined = error
+    ? looks[error.code]
+    : success
+      ? { message: success, icon: <MailIcon />, colors: "bg-success text-success-ink" }
+      : undefined;
 
   return (
     <div role="status">

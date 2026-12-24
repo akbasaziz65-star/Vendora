@@ -45,9 +45,9 @@ Yerel referans proje kökündeki `design/desktop.pdf` dosyasıdır. PDF Git dı�
 
 ## 5. Backend ile çalışma sınırı
 
-Backend, veritabanı, Supabase, API rotaları, sunucu eylemleriyle kimlik işlemleri, ödeme, yapay zekâ çağrıları ve pazaryeri entegrasyonları ekip arkadaşının alanı. Bunları kurma. Frontend bileşenleri doğrudan sağlayıcı SDK'sı veya sabit endpoint kullanmasın. Gizli anahtar isteme.
+Ödeme, yapay zekâ çağrıları ve pazaryeri entegrasyonları ekip arkadaşının alanı. Bunları kurma. Hesap hizmeti (Supabase ile giriş, kayıt, şifre sıfırlama, tek kullanımlık kod ve profil tablosu) kullanıcının kararıyla bu projede kuruldu. Ayrıntılar docs/API.md ve docs/AUTH.md içinde. Frontend bileşenleri doğrudan sağlayıcı SDK'sı veya sabit endpoint kullanmasın. Gizli anahtar isteme.
 
-C1'de yalnızca `lib/auth.ts` üzerinden giriş, kayıt, şifre sıfırlama talebi ve tek kullanımlık kod talebi için tipli bir frontend arayüzü tasarla. Sağlayıcı bağlanana kadar her işlem açık bir `not_connected` sonucu dönsün. Örnek mesaj “Hesap hizmeti henüz bağlı değil. Bilgilerin gönderilmedi.” Form doğrulaması yerel olarak çalışsın. Sahte oturum açma, başarı mesajı, e-posta gönderildi iddiası veya panele yönlendirme olmasın.
+Formlar hizmete yalnızca `lib/auth.ts` üzerinden ulaşsın. Ortam değişkenleri yokken her işlem açık bir `not_connected` sonucu dönsün. Örnek mesaj “Hesap hizmeti henüz bağlı değil. Bilgilerin gönderilmedi.” Form doğrulaması yerel olarak çalışsın. Sahte oturum açma, başarı mesajı, e-posta gönderildi iddiası veya panele yönlendirme olmasın.
 
 - Form değerleri yalnızca gerekli süre boyunca bellekte kalsın. Şifreleri, kodları ve kişisel verileri URL, log, analitik, ekran görüntüsü, kalıcı tarayıcı deposu veya örnek dosyaya yazma. Bağlantısız formun JavaScript yüklenmeden de hassas verileri varsayılan GET ile göndermesini önle.
 - Bileşenlerin bekleme, alan hatası, servis hatası, bağlantısız ve çevrimdışı durumlarını ayrı ele al. Çift gönderimi engelle. Test durumlarını kontrollü fikstürlerle dene. Üretimde rastgele hatalar veya yapay beklemeler oluşturma.
