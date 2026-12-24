@@ -10,6 +10,10 @@
 .claude/settings.local.json
 
 # Local assistant preferences and temporary prompts
+/AGENTS.md
+/CLAUDE.md
+/docs/FRONTEND.md
+/docs/PROGRESS.md
 /CLAUDE.local.md
 /CLAUDEVENDORA.md
 /.claude/prompts/

@@ -1,6 +1,6 @@
 # Vendora bileşenleri
 
-Yeni bir buton, alan, kart, sekme veya site parçası yazmadan önce buradakileri kullan. Renk ve ölçüler [DESIGN.md](DESIGN.md), hareket kuralları [FRONTEND.md](FRONTEND.md) dosyasındadır.
+Yeni bir buton, alan, kart, sekme veya site parçası yazmadan önce buradakileri kullan. Renk ve ölçüler [DESIGN.md](DESIGN.md), temel hareket kuralları [motion.css](../app/motion.css) dosyasındadır.
 
 **Durum:** Kod yazıldı, tarayıcıda ve derlemede henüz test edilmedi.
 

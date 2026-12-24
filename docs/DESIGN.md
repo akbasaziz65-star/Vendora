@@ -1,6 +1,6 @@
 # Vendora arayüz standartları
 
-CLAUDEVENDORA.md dosyasının 3. ve 4. bölümlerinden alınmıştır. Hareket ve ekranlara özgü ayrıntılar için FRONTEND.md dosyasını kullan.
+Bu belge Vendora'nın görsel dilini ve ortak bileşenlerini tanımlar. Temel hareket kuralları [motion.css](../app/motion.css) dosyasındadır.
 
 ## 3. Tasarım dili
 

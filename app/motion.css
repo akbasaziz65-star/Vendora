@@ -1,4 +1,4 @@
-/* Motion system. Rules: docs/FRONTEND.md section 7.
+/* Shared motion system.
    One curve, two durations, only transform and opacity.
 
    Entrances animate `transform`; hover and press use `translate` and `scale`.

@@ -34,6 +34,5 @@ Satış ve mağaza verileri örnektir. Ücretli paket fiyatları ve indirimler y
 ## Geliştirme
 
 - [Bileşenler](docs/COMPONENTS.md) ve [tasarım sistemi](docs/DESIGN.md)
-- [Frontend kapsamı](docs/FRONTEND.md) ve [ilerleme kaydı](docs/PROGRESS.md)
 
-Tasarım referansı `design/desktop.pdf` yerelde tutulur. Uygulamayı çalıştırmak için gerekmez. Toplu kontroller E1 aşamasını bekliyor.
+Tasarım referansı `design/desktop.pdf` yerelde tutulur. Uygulamayı çalıştırmak için gerekmez.
