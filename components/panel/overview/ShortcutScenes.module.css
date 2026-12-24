@@ -1,0 +1,159 @@
+/* `data-act` sits around the disc while a scene runs, see shortcutMotion.ts. Every
+   scene ends in the look it started from, so nothing jumps when it is over. */
+.icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  overflow: visible;
+}
+
+.icon * {
+  transform-box: view-box;
+}
+
+/* ---------------------------------------------------------------- Camera */
+.camera {
+  rotate: calc(var(--pull-x, 0) * 2.6deg);
+}
+
+.body, .lens, .shutter {
+  transform-origin: 12px 13px;
+}
+
+.shutter, .flash {
+  opacity: 0;
+}
+
+.flash {
+  transform-origin: 19px 7px;
+}
+
+/* A thin ring, not a white screen: the light passes and is gone. */
+.halo {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+[data-act] .body { animation: recoil 520ms var(--ease-vendora) 260ms; }
+[data-act] .lens { animation: focus 420ms ease-in-out; }
+[data-act] .shutter { animation: shutter 260ms ease-in-out 180ms; }
+[data-act] .flash { animation: flash 380ms ease-out 290ms; }
+[data-act] .halo { animation: halo 640ms cubic-bezier(.2, .6, .3, 1) 290ms; }
+
+/* ---------------------------------------------------------------- Tray */
+.tray {
+  transform-origin: 12px 19px;
+}
+
+.letter {
+  opacity: 0;
+  transform-origin: 12px 8.5px;
+}
+
+[data-act] .letter { animation: letter 760ms; }
+[data-act] .tray { animation: catch 460ms 540ms; }
+
+/* ---------------------------------------------------------------- Chat */
+.bubble {
+  transform-origin: 5px 19px;
+}
+
+.dot {
+  opacity: 0;
+  transition: opacity 260ms var(--ease-vendora);
+}
+
+[data-act] .bubble { animation: breathe 560ms; }
+[data-act] .dot { animation: type 420ms ease-in-out calc(150ms + var(--i) * 90ms) 2; }
+
+/* ---------------------------------------------------------------- Bars */
+.bars {
+  transform: perspective(70px) rotateY(calc(var(--pull-x, 0) * 5deg));
+}
+
+.bar {
+  transform-origin: 12px 20px;
+}
+
+.scan {
+  opacity: 0;
+}
+
+[data-act] .bar { animation: grow 560ms calc(var(--i) * 85ms) backwards; }
+[data-act] .scan { animation: scan 620ms ease-in-out 240ms; }
+
+/* The dots are part of the question, so they wait as long as the mouse does. */
+@media (hover: hover) and (pointer: fine) {
+  a:hover .dot { opacity: 1; }
+}
+
+a:focus-visible .dot { opacity: 1; }
+
+@keyframes focus {
+  35% { transform: scale(.72); }
+  70% { transform: scale(1.12); }
+}
+
+@keyframes shutter {
+  0% { opacity: 1; transform: scale(0); }
+  46%, 54% { opacity: 1; transform: scale(1); }
+  100% { opacity: 1; transform: scale(0); }
+}
+
+@keyframes recoil {
+  22% { transform: translateY(1.6px) rotate(-5deg) scale(1.04, .95); }
+  58% { transform: translateY(-.6px) rotate(1.6deg) scale(.99, 1.02); }
+}
+
+@keyframes flash {
+  0% { opacity: 0; transform: scale(.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+
+@keyframes halo {
+  0% { opacity: .85; transform: scale(.5); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+/* Swings on its way down, straight over the slot, then small behind the front. */
+@keyframes letter {
+  0% { opacity: 0; transform: translate(3px, -19px) rotate(19deg); animation-timing-function: cubic-bezier(.3, .1, .6, 1); }
+  18% { opacity: 1; }
+  34% { transform: translate(-1.5px, -9px) rotate(-11deg); animation-timing-function: cubic-bezier(.4, 0, .7, .8); }
+  56% { transform: translate(0, -1px) rotate(0) scale(1); animation-timing-function: cubic-bezier(.5, 0, .8, .7); }
+  78% { opacity: 1; transform: translate(0, 8.2px) rotate(0) scale(.5); }
+  100% { opacity: 0; transform: translate(0, 8.2px) rotate(0) scale(.5); }
+}
+
+@keyframes catch {
+  0% { animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  36% { transform: translateY(1.5px) scale(1.05, .9); animation-timing-function: ease-in-out; }
+  70% { transform: translateY(-.6px) scale(.99, 1.03); animation-timing-function: ease-in-out; }
+}
+
+@keyframes breathe {
+  0% { animation-timing-function: cubic-bezier(.3, .5, .4, 1); }
+  38% { transform: scale(1.13, 1.09); animation-timing-function: ease-in-out; }
+  72% { transform: scale(.98, .985); animation-timing-function: ease-in-out; }
+}
+
+@keyframes type {
+  0%, 100% { transform: none; }
+  40% { opacity: 1; transform: translateY(-2.4px); }
+  70% { opacity: 1; transform: translateY(.5px); }
+}
+
+@keyframes grow {
+  0% { transform: scaleY(.12); animation-timing-function: cubic-bezier(.3, .2, .3, 1); }
+  58% { transform: scaleY(1.14); animation-timing-function: ease-in-out; }
+  82% { transform: scaleY(.97); animation-timing-function: ease-in-out; }
+}
+
+@keyframes scan {
+  0% { opacity: 0; transform: translateX(-13px); }
+  25%, 75% { opacity: .9; }
+  100% { opacity: 0; transform: translateX(13px); }
+}

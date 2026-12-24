@@ -1,0 +1,62 @@
+/* A window of one line per digit. The strip behind it holds two turns, and
+   `--digit` says on which row it rests. overview/metricMotion.ts turns single
+   strips when the number changes.
+
+   In the layout the first row stands where the resting digit is seen, so the
+   number shares the baseline of the text around it. */
+.metric {
+  position: relative;
+  display: inline-flex;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.figure {
+  display: flex;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.wheel {
+  height: 1.2em;
+  overflow: hidden;
+  overflow: clip;
+  text-align: center;
+  /* A digit comes and goes softly instead of being cut at an edge. */
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+
+.strip {
+  display: block;
+  transform: translateY(calc((10 + var(--digit)) * -1.2em));
+  animation: roll 940ms cubic-bezier(.3, .05, .12, 1)
+    calc(var(--enter-delay, 0ms) + var(--roll-delay, 0ms) + var(--i) * 55ms) backwards;
+}
+
+.strip > span {
+  display: block;
+  height: 1.2em;
+}
+
+/* 8 counts from 0 to 8 and does not take a turn before that. */
+.metric[data-single] {
+  --from: 10;
+}
+
+.mark {
+  white-space: pre;
+  animation: mark 280ms ease-out calc(var(--enter-delay, 0ms) + var(--roll-delay, 0ms) + 160ms) backwards;
+}
+
+/* Nothing to count, or the script has taken over. */
+.metric:is([data-empty], [data-live]) :is(.strip, .mark) {
+  animation: none;
+}
+
+@keyframes roll {
+  from { transform: translateY(calc(var(--from, 0) * -1.2em)); }
+}
+
+@keyframes mark {
+  from { opacity: 0; }
+}

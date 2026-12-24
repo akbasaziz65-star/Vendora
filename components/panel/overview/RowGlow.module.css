@@ -1,0 +1,14 @@
+/* rowMotion.ts cuts the lit row out of this layer. Unlit it is not there.
+   --spill is its inset: negative values light a row wider than its text. */
+.glow {
+  position: absolute;
+  inset: var(--spill, 0);
+  background: var(--color-accent-soft);
+  opacity: 0;
+  pointer-events: none;
+  transition: background-color 300ms var(--ease-vendora);
+}
+
+.glow[data-tone="marketplace"] {
+  background: var(--color-fill);
+}

@@ -268,10 +268,12 @@ Yanlış kullanım: sekmeyi site menüsü yapmak, karşılığı olmayan veya pa
 | `variant` | `full`, `symbol` | `full` | Yalnız `Logo` |
 | `tone` | `ink`, `light`, `mono` | `ink` | Açık zeminde `ink`, koyu zeminde `light`, mavi zeminde `mono` |
 | `size` | `sm`, `md` | `md` | `md` header ve formlar, `sm` alt bilgi ve kart içi |
+| `href` | `Link` ile aynı | `/` | Yalnız `LogoLink`. Bulunduğu alanın ana ekranı. Verirsen `aria-label` de yaz |
 
 ```tsx
 <LogoLink />                          // açık panel
 <LogoLink tone="light" size="sm" />   // koyu kabuk
+<LogoLink href={panelRoutes.overview} aria-label="Vendora panel ana ekranı" />
 <Logo variant="symbol" />             // "Vendora" olarak okunur
 <Logo variant="symbol" aria-hidden /> // yanında ad yazıyorsa
 ```
@@ -802,19 +804,37 @@ Kabuk `app/(panel)/panel/layout.tsx`, parçalar `components/panel/`, veriler `li
 | `useGlide` | Listede kalan satırları yeni yerine kaydırır. Satırlara `data-row` ver |
 | `queue/` | Onay kuyruğu ve sorular. `useReview` seçme, düzenleme, onaylama, reddetme ve geri almayı ortak yürütür |
 | `listings/`, `alerts/`, `summary/`, `assistant/`, `stores/`, `settings/` | Kendi sayfalarının parçaları |
-| `PanelFrame` | Kenar çubuğu, daraltma ve açık yüzey. Tercih `vendora-sidebar` çerezinde durur |
+| `PanelFrame` | Kenar çubuğu, daraltma ve açık yüzey. Tercih `vendora-sidebar` çerezinde durur. Logo Genel bakış'a gider, oradayken sayfayı yeniden istemez |
 | `SidebarNavigation`, `navigation.ts` | Menü, sayaçlar ve bütün panel adresleri. Adresi başka yerde yazma |
 | `HeaderActions` | Vendora AI, uyarılar ve hesap menüsü. `compact` yalnız baş harfleri gösterir |
-| `PanelSearch` | Sayfadaki kayıtlarda arar, yazılan metni göndermez. Büyük küçük harf ve Türkçe harf farkını yok sayar |
+| `PanelSearch` | Sayfadaki kayıtlarda arar, yazılan metni göndermez. Büyük küçük harf ve Türkçe harf farkını yok sayar. Liste kapanırken son sonuçlar yerinde kalır, ama odak alamaz |
 | `SectionTitle`, `SampleLabel` | Bölüm başlığı. Örnek veri varsa `sample` ver |
-| `SalesPanel` | Dönem seçimli satış halkası |
+| `SalesPanel` | Dönem seçimli satış istatistiği. Fareyle veya klavyeyle bakılan kanal (`look`) geçicidir, tıklanan kanal (`selected`) kalır |
 | `OrderTable`, `RecentSales`, `TodayCards`, `Shortcuts` | Genel bakışın bölümleri |
 | `Avatar`, `StatusBadge`, `OrderBadge` | Baş harfler ve durum etiketleri |
 
 - **Veri:** Ekranlar yalnız `lib/panel/types.ts` tiplerini bilir. Okuma `lib/panel/queries.ts`, yazma `lib/panel/actions.ts` içindedir, ayrıntısı docs/API.md dosyasında. Paket limitleri `lib/panel/limits.ts` ile fiyat sayfasının verisinden okunur.
 - **Biçim:** Tutar, tarih ve geçen süre `lib/panel/format.ts` ile yazılır.
-- **Hareket:** Girişler ortak `animate-fade-up` ve `stagger` ile, menü göstergesi `SlidingIndicator` ile çalışır. Halka bir kez çizilir. Kenar çubuğu daralınca yeni genişlik hemen uygulanır, yalnız yüzeyin kenarı kayar.
+- **Hareket:** Girişler ortak `animate-fade-up` ve `stagger` ile, menü göstergesi `SlidingIndicator` ile çalışır. Kenar çubuğu daralınca yeni genişlik hemen uygulanır, yalnız yüzeyin kenarı kayar. Genel bakışın kendi hareketleri aşağıda.
 - **Dar ekran:** `lg` altında menü bir düğmeyle açılır. Telefon tasarımı gelene kadar geçicidir.
 - **Dürüst metin:** Yapay zekâ, pazaryeri, bildirim ve kalıcı kayıt henüz yok. İlgili düğmeler bunu söyler, gönderildi veya yayınlandı demez.
 - **Toplu onay:** Ajanın emin olmadığı taslaklar her zaman satıcıda kalır.
 - **Örnek veride PDF'den farklar:** En çok satan ürün her yerde kupa (42 adet). Etsy bağlı olmadığı için hiçbir ilan veya soruda geçmez. Hafta, bugün biten son 7 gündür.
+
+### Genel bakışın hareketleri
+
+Çizimler ve hareket dosyaları `components/panel/overview/` içindedir. Yalnız /panel ekranı kullanır.
+
+| Parça | Görevi |
+|---|---|
+| `Metric` | Basamakları dönen sayı. `value` biçimlenmiş metindir, `delay` ilk dönüşü geciktirir. Sayı değişince yalnız farklı basamaklar döner: artışta yukarı, azalışta aşağı |
+| `SalesRing` | Satış halkası. `active` tutarı taşıyan kanal, `looked` o an bakılan kanal var mı. Biçim `ringShape.ts`, geçişler `ringMotion.ts` içinde |
+| `RowGlow` | Bir listenin satırları arasında kayan tek ışık. Konumlu kutunun son çocuğu olur, satırları `rows` seçicisiyle bulur. Satırı tıklanabilir göstermez |
+| `PaperStack`, `AgentOrbit` | Bekleyen taslaklar ve ajanın işleri. Kâğıtların yüzü taslağın türünden, uydular yapılan işlerden gelir. Sıfır olan işin uydusu yoktur |
+| `LookBox` | İçindekiler fareye doğru dönebilsin diye `--look-x` ve `--look-y` değerlerini yazar |
+| `createPose`, `watchPointer`, `watchVisits`, `untilEntrance` | Yayları CSS değişkenlerine yazar, farenin yerini söyler, çizimin ekrana girişini bildirir, kartın girişini bekletir |
+| `signal`, `onSignal` | Kısayola bakılınca aynı konudaki karta haber verir. Yalnız görseldir, veri taşımaz |
+
+- **Sıra:** Açılışın zaman çizelgesi `Overview.module.css` dosyasının başında. Yeni bir blok `--enter-delay` değerini oradan alır, içindekiler `calc(var(--enter-delay, 0ms) + …)` ile onu izler. Ekranın altındaki blokta `Reveal` kısa bir gecikme yazar.
+- **İş bölümü:** React bitmiş görünümü ve `data-*` değerlerini yazar. Hareket dosyaları yalnız iki durumun arasını satır içi stillerle çizer ve durunca döngüyü kapatır. Fare kayarken React state'i değişmez, yalnız bakılan kanal değişince değişir.
+- **Azaltılmış hareket:** Son görünüm hemen çıkar. Halka seçimi, satır ışığı ve sayılar çalışmaya devam eder, yalnız aradaki hareket olmaz.

@@ -1,0 +1,72 @@
+/* The entrance only. orbitMotion.ts moves what is inside these groups. */
+.scene {
+  flex: 0 1 5.75rem;
+  min-width: 4rem;
+  height: 3.75rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Not for the groups that carry a transform of their own: those turn around the
+   middle of the drawing. */
+.glow, .pulse, .star, .spark {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.glow {
+  animation: open 620ms var(--ease-vendora) calc(var(--enter-delay, 0ms) + 60ms) backwards;
+}
+
+/* One ring of light that leaves the star when it lands. At rest there is none. */
+.pulse {
+  opacity: 0;
+  animation: leave 720ms cubic-bezier(.2, .6, .3, 1) calc(var(--enter-delay, 0ms) + 330ms);
+}
+
+.star {
+  animation: land 760ms var(--spring) calc(var(--enter-delay, 0ms) + 110ms) backwards;
+}
+
+.spark {
+  animation: land 640ms var(--spring) calc(var(--enter-delay, 0ms) + 400ms) backwards;
+}
+
+/* The far half is drawn from the left, the near one leads back to the start. */
+.back, .front {
+  stroke-dasharray: 1;
+  animation: draw 360ms linear calc(var(--enter-delay, 0ms) + 260ms) backwards;
+}
+
+.front {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(.2, .6, .3, 1);
+  animation-delay: calc(var(--enter-delay, 0ms) + 620ms);
+}
+
+/* They come once their path is there. */
+.moons {
+  animation: appear 420ms var(--ease-vendora) calc(var(--enter-delay, 0ms) + 700ms) backwards;
+}
+
+@keyframes open {
+  from { opacity: 0; transform: scale(.4); }
+}
+
+@keyframes leave {
+  from { opacity: .7; stroke-width: 2; transform: scale(.45); }
+  to { opacity: 0; stroke-width: .4; transform: scale(1.4); }
+}
+
+@keyframes land {
+  from { opacity: 0; transform: rotate(-160deg) scale(.08); }
+  30% { opacity: 1; }
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}

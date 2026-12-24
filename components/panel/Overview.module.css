@@ -1,0 +1,132 @@
+/* Opening of the page, in ms after the first paint. Every block takes its place
+   from --enter-delay and hands it on to its own parts, so what matters comes
+   first and nothing starts at the same moment:
+
+     0  avatar and greeting        360  shortcuts
+    80  heading, search            430  heading of the orders
+   130  what waits for approval    480  orders
+   200  the week of the agent      540  recent sales
+   240  sales, then the ring       700  the last small movements
+
+   A block that is still under the screen waits for its turn (Reveal), which
+   then writes a short delay of its own. Nobody has to wait for any of it: links
+   and fields work from the first moment. */
+.page {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+}
+
+/* ---------------------------------------------------------------- Orders
+   The table is the same as on the page of all orders. Only here its rows come
+   in pieces and answer to the mouse. */
+.orders {
+  --enter-delay: 480ms;
+  /* Resolved here: the rows carry a delay of their own from the shared table. */
+  --block: var(--enter-delay);
+  position: relative;
+  isolation: isolate;
+}
+
+/* Over the rows, because their cells are white. Multiplied it tints the white
+   and leaves the text as dark as it was. */
+.light {
+  z-index: 1;
+  border-radius: var(--radius-md);
+  mix-blend-mode: multiply;
+}
+
+.orders tbody tr {
+  --at: calc(var(--block) + var(--i, 0) * 70ms);
+  animation: row 460ms var(--ease-vendora) var(--at) backwards;
+}
+
+.orders tbody tr:nth-child(2) { --i: 1; }
+.orders tbody tr:nth-child(3) { --i: 2; }
+.orders tbody tr:nth-child(4) { --i: 3; }
+
+/* Avatar, name, number, state and amount, a moment apart. */
+.orders tbody th > span > span:first-child {
+  transition: rotate 420ms var(--spring), scale 420ms var(--spring);
+  animation: face 620ms var(--spring) calc(var(--at) + 60ms) backwards;
+}
+
+.orders tbody th > span > span:last-child > span {
+  animation: text 420ms var(--ease-vendora) calc(var(--at) + 90ms) backwards;
+}
+
+.orders tbody th > span > span:last-child > span:nth-child(n + 2) {
+  animation-delay: calc(var(--at) + 150ms);
+}
+
+.orders tbody td:nth-child(3) > span {
+  transform-origin: 0 50%;
+  animation: state 520ms var(--spring) calc(var(--at) + 170ms) backwards;
+}
+
+.orders tbody td:last-child > span {
+  transition: translate 420ms var(--spring);
+  animation: amount 440ms var(--ease-vendora) calc(var(--at) + 200ms) backwards;
+}
+
+/* The dot in front of the state. */
+.orders tbody td:nth-child(3) > span > span {
+  transition: scale 420ms var(--spring);
+}
+
+/* A line that is drawn at the left end of the row. */
+.orders tbody th {
+  position: relative;
+}
+
+.orders tbody th::before {
+  content: "";
+  position: absolute;
+  top: 24%;
+  left: 6px;
+  width: 3px;
+  height: 52%;
+  border-radius: 3px;
+  background: var(--color-accent);
+  transform: scaleY(0);
+  transition: transform 380ms var(--ease-vendora);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .orders tbody tr:hover th::before {
+    transform: scaleY(1);
+  }
+
+  .orders tbody tr:hover th > span > span:first-child {
+    rotate: -8deg;
+    scale: 1.07;
+  }
+
+  .orders tbody tr:hover td:nth-child(3) > span > span {
+    scale: 1.5;
+  }
+
+  .orders tbody tr:hover td:last-child > span {
+    translate: -4px 0;
+  }
+}
+
+@keyframes row {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes face {
+  from { opacity: 0; transform: scale(.4) rotate(-40deg); }
+  35% { opacity: 1; }
+}
+
+@keyframes text {
+  from { opacity: 0; transform: translateX(-7px); }
+}
+
+@keyframes state {
+  from { opacity: 0; transform: scale(.8); }
+  35% { opacity: 1; }
+}
+
+@keyframes amount {
+  from { opacity: 0; transform: translateY(10px); }
+}

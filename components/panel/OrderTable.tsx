@@ -41,7 +41,7 @@ export function OrderTable({ orders, caption }: { orders: readonly Order[]; capt
               <OrderBadge status={status} />
             </td>
             <td className={`${cell} rounded-r-md pr-5 text-right text-sm font-medium whitespace-nowrap`}>
-              {exactMoney(total)}
+              <span className="inline-block">{exactMoney(total)}</span>
             </td>
           </tr>
         ))}

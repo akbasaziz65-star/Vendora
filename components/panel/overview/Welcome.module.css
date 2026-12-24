@@ -1,0 +1,65 @@
+.avatar {
+  position: relative;
+  flex: none;
+  perspective: 260px;
+  animation: avatar 720ms var(--spring) backwards;
+}
+
+/* The disc turns, the box around it does not, so its edge never slips away
+   from the mouse. */
+.face {
+  display: block;
+  transform:
+    rotateX(calc(var(--look-y, 0) * -20deg))
+    rotateY(calc(var(--look-x, 0) * 20deg));
+}
+
+/* One thin ring that leaves the avatar when it lands. Never again after that. */
+.avatar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: ripple 860ms cubic-bezier(.2, .6, .3, 1) 230ms;
+}
+
+/* Cuts off what lies below the line. The padding leaves room for ğ, ş and İ,
+   the margin takes it back, so the line keeps its height. */
+.mask {
+  display: inline-block;
+  max-width: 100%;
+  padding: .18em .08em;
+  margin: -.18em -.08em;
+  overflow: hidden;
+  overflow: clip;
+  vertical-align: top;
+}
+
+.word {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transform-origin: 0 100%;
+  animation: word 520ms cubic-bezier(.2, .8, .2, 1) 20ms backwards;
+}
+
+.name {
+  animation-delay: 105ms;
+}
+
+@keyframes avatar {
+  from { opacity: 0; transform: rotate(-38deg) scale(.45); }
+  30% { opacity: 1; }
+}
+
+@keyframes ripple {
+  from { opacity: .9; transform: scale(.94); }
+  to { opacity: 0; transform: scale(1.62); }
+}
+
+@keyframes word {
+  from { transform: translateY(118%) rotate(5deg); }
+}

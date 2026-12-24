@@ -1,22 +1,24 @@
-/* The ring draws itself once. A new period moves both arcs to their share. */
-.arc {
-  transition:
-    stroke-dasharray 450ms var(--ease-vendora),
-    stroke-dashoffset 450ms var(--ease-vendora);
-  animation: draw 700ms var(--ease-vendora) 250ms backwards;
-}
-@keyframes draw {
-  from { stroke-dasharray: 0 200; opacity: 0; }
+/* The ring has its own styles in overview/SalesRing.module.css. */
+.period svg {
+  transition: translate 300ms var(--ease-vendora);
 }
 
-.label {
-  translate: -50% -50%;
-  pointer-events: none;
-  transition:
-    left 450ms var(--ease-vendora),
-    top 450ms var(--ease-vendora);
-  animation: pop 360ms var(--ease-vendora) 750ms backwards;
+.name .dot {
+  transition: transform 420ms var(--spring);
 }
-@keyframes pop {
-  from { opacity: 0; scale: .8; }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .period:hover svg {
+    translate: 0 2px;
+  }
+
+  .name:hover .dot {
+    transform: rotate(90deg) scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .name:focus-visible .dot {
+    transform: rotate(90deg) scale(1.25);
+  }
 }

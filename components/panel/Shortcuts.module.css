@@ -1,0 +1,78 @@
+/* overview/shortcutMotion.ts opens the wave where the mouse comes in and writes
+   --pull-x and --pull-y (px towards the mouse) and --near (0 to 1). The link
+   keeps its size and its place: only the disc and the label lean over. */
+.block {
+  --enter-delay: 360ms;
+}
+
+.shortcuts {
+  container-type: inline-size;
+}
+
+.item {
+  animation: item 620ms var(--spring) calc(var(--enter-delay, 0ms) + var(--i) * 60ms) backwards;
+}
+
+.wave {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-accent-soft);
+  clip-path: circle(0px at 2rem 50%);
+  pointer-events: none;
+}
+
+.waveOnAccent {
+  background: var(--color-info);
+}
+
+.tile {
+  flex: none;
+  translate: calc(var(--pull-x, 0) * 1px) calc(var(--pull-y, 0) * 1px);
+  scale: calc(1 + var(--near, 0) * .08);
+}
+
+.disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  transition: scale 260ms var(--ease-vendora);
+  animation: disc 640ms var(--spring) calc(var(--enter-delay, 0ms) + 90ms + var(--i) * 60ms) backwards;
+}
+
+/* The label follows its icon at half the way. */
+.label {
+  translate: calc(var(--pull-x, 0) * .5px + var(--near, 0) * 2px) 0;
+}
+
+@container (width < 21rem) {
+  .action {
+    flex-direction: column;
+    gap: .5rem;
+    text-align: center;
+  }
+
+  .label {
+    translate: calc(var(--pull-x, 0) * .5px) 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .action:active .disc {
+    scale: .86;
+    transition-duration: 90ms;
+  }
+}
+
+@keyframes item {
+  from { opacity: 0; transform: translateY(16px) scale(.95); }
+  45% { opacity: 1; }
+}
+
+@keyframes disc {
+  from { transform: scale(.3) rotate(-50deg); }
+}

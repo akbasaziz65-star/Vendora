@@ -1,0 +1,129 @@
+/* The box around the list. The light lies behind the rows and on the card. */
+.sales {
+  --enter-delay: 540ms;
+  position: relative;
+  isolation: isolate;
+}
+
+.light {
+  --spill: -4px -8px;
+  z-index: -1;
+  border-radius: var(--radius-md);
+}
+
+.sale {
+  position: relative;
+}
+
+/* A channel that is pointed at in the ring or by its name finds its sales. They
+   light up one after the other and go out together. */
+.sale::before {
+  content: "";
+  position: absolute;
+  inset: -4px -8px;
+  z-index: -1;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  opacity: 0;
+  transform: scaleX(.6);
+  transform-origin: left;
+  transition: opacity 260ms var(--ease-vendora), transform 460ms var(--ease-vendora);
+}
+
+.sale[data-channel="marketplace"]::before {
+  background: var(--color-fill);
+}
+
+[data-preview="web"] .sale[data-channel="web"]::before,
+[data-preview="marketplace"] .sale[data-channel="marketplace"]::before {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i) * 45ms);
+}
+
+/* ---------------------------------------------------------------- Entrance
+   Icon, name, detail and amount of a row come a moment apart. */
+.icon {
+  animation: icon 620ms var(--spring) calc(var(--enter-delay, 0ms) + var(--i) * 65ms) backwards;
+}
+
+.mask {
+  display: block;
+  overflow: hidden;
+  overflow: clip;
+  /* Room for ğ, ç and ş below the line and for İ above it. */
+  padding-block: 2px;
+  margin-block: -2px;
+}
+
+.product {
+  animation: product 460ms var(--ease-vendora) calc(var(--enter-delay, 0ms) + 60ms + var(--i) * 65ms) backwards;
+}
+
+.detail {
+  animation: detail 420ms ease-out calc(var(--enter-delay, 0ms) + 170ms + var(--i) * 65ms) backwards;
+}
+
+.amount {
+  animation: amount 460ms var(--ease-vendora) calc(var(--enter-delay, 0ms) + 200ms + var(--i) * 65ms) backwards;
+}
+
+/* ---------------------------------------------------------------- Hover
+   The box leans over and what is in it behaves like the thing it stands for. */
+.icon {
+  transition: rotate 420ms var(--spring), scale 420ms var(--spring);
+}
+
+.icon svg {
+  transform-origin: 50% 85%;
+  transition: transform 520ms var(--spring);
+}
+
+.sale[data-kind="basket"] .icon svg {
+  transform-origin: 50% 10%;
+}
+
+.amount {
+  transition: translate 420ms var(--spring);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .sale:hover .icon {
+    rotate: -5deg;
+    scale: 1.05;
+  }
+
+  .sale:hover .amount {
+    translate: -3px 0;
+  }
+
+  .sale:hover .icon svg { transform: translateY(-1.5px) scale(1.1); }
+  /* A cup is poured, a cloth is shaken out, a soap slips up. */
+  .sale[data-kind="cup"]:hover .icon svg { transform: rotate(-20deg) translate(-1px, -1px); }
+  .sale[data-kind="cloth"]:hover .icon svg { transform: skewX(-13deg) scale(1.04); }
+  .sale[data-kind="soap"]:hover .icon svg { transform: translateY(-2.5px) rotate(11deg); }
+  /* A board is pushed forward, a flame grows, a plate comes closer. */
+  .sale[data-kind="board"]:hover .icon svg { transform: translateX(2.5px) rotate(-6deg); }
+  .sale[data-kind="candle"]:hover .icon svg { transform: scale(1.02, 1.17); }
+  .sale[data-kind="plate"]:hover .icon svg { transform: scale(1.18); }
+  /* A jar is turned open, a basket swings on its handle. */
+  .sale[data-kind="jar"]:hover .icon svg { transform: rotate(13deg); }
+  .sale[data-kind="basket"]:hover .icon svg { transform: rotate(-15deg); }
+}
+
+@keyframes icon {
+  from { opacity: 0; transform: scale(.4) rotate(-28deg); }
+  35% { opacity: 1; }
+}
+
+@keyframes product {
+  from { transform: translateY(115%); }
+}
+
+@keyframes detail {
+  from { opacity: 0; }
+}
+
+@keyframes amount {
+  from { opacity: 0; transform: translateY(12px); }
+}

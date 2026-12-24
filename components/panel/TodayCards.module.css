@@ -1,0 +1,49 @@
+/* Place of the two cards in the opening of the page. Reveal writes its own
+   short delay when a card scrolls in instead. */
+.slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.queue { --enter-delay: 130ms; }
+.agent { --enter-delay: 200ms; }
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The figure comes first, the lines around it follow. */
+.line {
+  animation: line 420ms var(--ease-vendora)
+    calc(var(--enter-delay, 0ms) + 170ms + var(--i) * 80ms) backwards;
+}
+
+.figure {
+  animation: line 460ms var(--ease-vendora)
+    calc(var(--enter-delay, 0ms) + 240ms + var(--i) * 90ms) backwards;
+}
+
+/* Light surface that runs over the button from where the mouse comes in. */
+.wave {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  clip-path: circle(0px at 50% 50%);
+  pointer-events: none;
+}
+
+/* Glides from one figure to the next, behind the text. */
+.light {
+  --spill: -6px -10px;
+  z-index: -1;
+  border-radius: var(--radius-md);
+}
+
+@keyframes line {
+  from { opacity: 0; transform: translateY(9px); }
+}

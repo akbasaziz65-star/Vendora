@@ -1,0 +1,112 @@
+/* Places on the ring are percentages of its width, counted from its center.
+   React writes them for the ring at rest on .place; ringMotion.ts writes its
+   own on .marker, which is closer, while something moves. */
+.chart {
+  --unit: min(.13rem, 1cqi); /* 1% of the ring: 13rem or the whole chart */
+  --enter-delay: 0ms; /* from the moment it opens, ringMotion.ts adds the wait for the card */
+  container-type: inline-size;
+  margin-top: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.total {
+  font-size: clamp(.6875rem, min(8cqi, 12rem / var(--characters)), var(--text-title));
+}
+
+.hit {
+  stroke: transparent;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+/* --dock: the amount stands above the ring. A long one always does, and every
+   one where the chart is too narrow to have room at its sides. */
+.place {
+  --dock: 0;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chart[data-wide="true"] .place {
+  --dock: 1;
+}
+
+@container (width < 16rem) {
+  .place {
+    --dock: 1;
+  }
+}
+
+.place[data-empty] {
+  --pin: 0;
+  --amount: 0;
+}
+
+.marker {
+  position: absolute;
+  inset: 0;
+}
+
+.pin, .amount {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.pin {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+  transform:
+    translate(calc(var(--pin-x) * var(--unit)), calc(var(--pin-y) * var(--unit)))
+    scale(var(--pin, 1));
+  transition: background-color 300ms var(--ease-vendora);
+}
+
+/* It goes around with the pin and stays upright. At the sides it stops 12px
+   outside the chart, which is still inside the card. */
+.amount {
+  width: max-content;
+  max-width: 100cqi;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px var(--color-card);
+  opacity: var(--amount, 1);
+  transform:
+    translate(
+      clamp(
+        calc(50% - 50cqi - .75rem),
+        calc(var(--amount-x) * var(--unit) * (1 - var(--dock))),
+        calc(50cqi + .75rem - 50%)
+      ),
+      calc(var(--amount-y) * var(--unit) * (1 - var(--dock)) - (50 * var(--unit) + 1rem) * var(--dock))
+    )
+    scale(calc(.8 + .2 * var(--amount, 1)));
+}
+
+/* Before the ring opens there is only its thin track. Should the script never
+   come, everything appears by itself. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .chart:not([data-ring]) .late {
+    animation: hold 3s;
+  }
+
+  .chart[data-ring="waiting"] .late {
+    opacity: 0;
+  }
+
+  .chart:is(:not([data-ring]), [data-ring="waiting"]) .track {
+    opacity: 1;
+  }
+
+  /* The figures roll together with the ring, not before it. */
+  .chart:not([data-ring="playing"]) .late * {
+    animation-name: none !important;
+  }
+}
+
+@keyframes hold {
+  from, to { opacity: 0; }
+}
