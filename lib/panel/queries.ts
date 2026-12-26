@@ -366,14 +366,15 @@ export async function getChats(): Promise<Chat[]> {
     id: string; title: string; created_at: string;
     messages: {
       id: number; sender: ChatMessage["from"]; body: string;
-      ranking: { rows: NonNullable<ChatMessage["ranking"]>; after?: string } | null;
+      ranking: { rows: NonNullable<ChatMessage["ranking"]>; after?: string; period?: string } | null;
+      by_model: boolean;
     }[];
   };
-  const [db, { now }] = await Promise.all([database(), getShop()]);
+  const [db, { now, today }] = await Promise.all([database(), getShop()]);
   const rows = rowsOf<Row>(
     await db
       .from("chats")
-      .select("id, title, created_at, messages:chat_messages(id, sender, body, ranking)")
+      .select("id, title, created_at, messages:chat_messages(id, sender, body, ranking, by_model)")
       .order("created_at", { ascending: false })
       .order("id", { referencedTable: "chat_messages" })
       .limit(50),
@@ -381,13 +382,16 @@ export async function getChats(): Promise<Chat[]> {
   return rows.map(({ id, title, created_at, messages }) => ({
     id,
     title,
-    today: dayKey(new Date(created_at)) === dayKey(now),
+    // Own chats in a sample shop are newer than its figures.
+    today: [dayKey(now), dayKey(today)].includes(dayKey(new Date(created_at))),
     messages: messages.map((message) => ({
       id: String(message.id),
       from: message.sender,
       text: message.body,
       ranking: message.ranking?.rows,
       after: message.ranking?.after,
+      period: message.ranking?.period,
+      byModel: message.by_model,
     })),
   }));
 }

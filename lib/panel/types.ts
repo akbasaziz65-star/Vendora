@@ -146,9 +146,16 @@ export type ChatMessage = {
   from: "seller" | "agent";
   text: string;
   /** Best sellers under an answer. */
-  ranking?: readonly { name: string; stock: number; sold: number; amount: number; low?: boolean }[];
+  ranking?: readonly { name: string; stock?: number; sold: number; amount: number; low?: boolean }[];
   after?: string;
+  /** The days the best sellers belong to. */
+  period?: string;
+  /** Written by a model, not read from the tables. */
+  byModel?: boolean;
 };
+export type ChatRefusal =
+  | "not_connected" | "missing" | "chats" | "full" | "minute" | "running" | "day" | "site_day" | "busy" | "failed";
+export type ChatResult = { chat: string } | { refused: ChatRefusal };
 export type Chat = { id: string; title: string; today: boolean; messages: readonly ChatMessage[] };
 
 /** What every page of the panel shares. */

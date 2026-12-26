@@ -3,55 +3,111 @@
 import { useEffect, useRef, useState } from "react";
 import { ChatIcon, PlusIcon } from "@/components/marketing/icons";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { cx } from "@/lib/cx";
+import { askAgent, deleteChat } from "@/lib/panel/actions";
 import { searchable } from "@/lib/panel/format";
-import type { Chat, ChatMessage } from "@/lib/panel/types";
+import type { Chat, ChatRefusal } from "@/lib/panel/types";
 import { ArrowUpIcon, GridIcon, SearchIcon, StarIcon } from "../icons";
+import { failedText } from "../names";
 import { panelRoutes } from "../navigation";
-import { Note } from "../Notes";
+import { Note, Outcome } from "../Notes";
 import { SampleLabel } from "../StatusBadge";
 import { AgentMessage } from "./AgentMessage";
 
 const suggestions = ["Bugün kaç sipariş geldi?", "Kargoda bekleyenleri listele", "Yılbaşı için kampanya öner", "Stoğu azalan ürünler"];
 const welcome = "Merhaba! Satış, stok, kargo ya da kampanyalarınla ilgili ne öğrenmek istersin?";
-const notConnected = "Yapay zekâ henüz bağlı değil, bu yüzden cevap veremiyorum. Mesajın hiçbir yere gönderilmedi ve kaydedilmedi.";
+const known = "Siparişlerini, satışlarını, stoğunu, kargoyu ve uyarılarını hemen yanıtlayabilirim.";
 
-const message = (from: ChatMessage["from"], text: string): ChatMessage => ({ id: crypto.randomUUID(), from, text });
+/** Why a question got no answer. It is not stored then. */
+const reasons: Record<ChatRefusal | "lost", string> = {
+  lost: "Bağlantı koptu. Sayfayı yenile, yanıt yoksa yeniden sor.",
+  not_connected: `Serbest sorular için yapay zekâ henüz bağlı değil. ${known}`,
+  busy: `Yapay zekâ hizmeti şu an yoğun, bu soruya yanıt yazamadım. ${known}`,
+  running: "Başka bir sorun hâlâ yanıtlanıyor. Biraz sonra yeniden dene.",
+  minute: "Çok hızlı gidiyoruz. Bir dakika sonra yeniden dene.",
+  day: `Bugünkü serbest soru hakkın doldu, yarın yenilenir. ${known}`,
+  site_day: `Yapay zekâ bugün daha fazla soru yanıtlayamıyor, yarın yeniden dene. ${known}`,
+  full: "Bu sohbet doldu. Yeni sohbet açıp sorabilirsin.",
+  chats: "En fazla 50 sohbet saklanıyor. Eski bir sohbeti silip yeniden dene.",
+  missing: "Bu sohbet bulunamadı. Sayfayı yenileyip tekrar bak.",
+  failed: "Yanıt yazılamadı. Yeniden deneyebilirsin.",
+};
 
-/** Sample chats can be read. A new message gets an honest answer, not a made up one. */
-export function AssistantView({ chats: saved, week, sample }: { chats: readonly Chat[]; week: string; sample: boolean }) {
-  const [chats, setChats] = useState(saved);
-  const [selectedId, setSelectedId] = useState<string | undefined>(saved[0]?.id);
+/** A question on its way, until the stored chat has it. */
+type Asked = { chatId?: string; before: number; text: string; failure?: string };
+
+/** Questions about the shop are answered from its figures, free ones by the model. */
+export function AssistantView({ chats, week, sample, connected }: {
+  chats: readonly Chat[];
+  week: string;
+  sample: boolean;
+  /** A model answers free questions. */
+  connected: boolean;
+}) {
+  const [selectedId, setSelectedId] = useState<string | undefined>(chats[0]?.id);
+  const [asked, setAsked] = useState<Asked>();
+  /** Changes when the seller opens another chat, not when a new one gets its id. */
+  const [view, setView] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState<boolean>();
   const [search, setSearch] = useState("");
   const [text, setText] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const busy = useRef(false);
   const chat = chats.find(({ id }) => id === selectedId);
   const messages = chat?.messages ?? [{ id: "welcome", from: "agent" as const, text: welcome }];
   const found = chats.filter(({ title }) => searchable(title).includes(searchable(search.trim())));
 
-  const length = messages.length;
-  const before = useRef({ selectedId, length });
+  const arrived = asked && (chats.find(({ id }) => id === asked.chatId)?.messages.length ?? 0) > asked.before;
+  const waiting = arrived ? undefined : asked;
+  const shown = waiting?.chatId === selectedId ? waiting : undefined;
+  const answering = Boolean(waiting && !waiting.failure);
+
+  const length = messages.length + (shown ? (shown.failure ? 2 : 1) : 0);
+  const before = useRef({ view, length });
   useEffect(() => {
     const last = before.current;
-    before.current = { selectedId, length };
+    before.current = { view, length };
     // Only a new message in the same chat moves the view.
-    if (length > last.length) log.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
-  }, [selectedId, length]);
+    if (view === last.view && length !== last.length) log.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [view, length]);
 
-  function send(question: string) {
+  function open(id?: string) {
+    setSelectedId(id);
+    setView((last) => last + 1);
+    setAsking(false);
+    setDeleted(undefined);
+  }
+
+  async function send(question: string) {
     const clean = question.trim();
     if (!clean) return field.current?.focus();
-    const added = [message("seller", clean), message("agent", notConnected)];
-    if (chat) {
-      setChats(chats.map((other) => (other === chat ? { ...chat, messages: [...chat.messages, ...added] } : other)));
-    } else {
-      const id = crypto.randomUUID();
-      setChats([{ id, title: clean, today: true, messages: [message("agent", welcome), ...added] }, ...chats]);
-      setSelectedId(id);
-    }
+    if (busy.current || answering) return;
+    busy.current = true;
+    const next: Asked = { chatId: chat?.id, before: chat?.messages.length ?? 0, text: clean };
+    setAsked(next);
+    setDeleted(undefined);
     setText("");
     field.current?.focus();
+    const result = await askAgent(chat?.id ?? null, clean).catch(() => ({ refused: "lost" as const }));
+    busy.current = false;
+    if ("refused" in result) return setAsked({ ...next, failure: reasons[result.refused] });
+    setAsked({ ...next, chatId: result.chat });
+    // Unless the seller looks at another chat by now.
+    setSelectedId((last) => (last === next.chatId ? result.chat : last));
+  }
+
+  async function remove() {
+    if (!chat) return;
+    setDeleting(true);
+    const done = await deleteChat(chat.id).catch(() => false);
+    setDeleting(false);
+    if (done) open(chats.find(({ id }) => id !== chat.id)?.id);
+    setAsking(false);
+    setDeleted(done);
+    heading.current?.focus({ preventScroll: true });
   }
 
   return (
@@ -62,7 +118,7 @@ export function AssistantView({ chats: saved, week, sample }: { chats: readonly 
           fullWidth
           leadingIcon={<PlusIcon />}
           onClick={() => {
-            setSelectedId(undefined);
+            open();
             field.current?.focus();
           }}
         >
@@ -91,7 +147,7 @@ export function AssistantView({ chats: saved, week, sample }: { chats: readonly 
                       <button
                         type="button"
                         aria-current={id === selectedId || undefined}
-                        onClick={() => setSelectedId(id)}
+                        onClick={() => open(id)}
                         className="hover-fill flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-ui aria-[current=true]:bg-fill aria-[current=true]:font-medium"
                       >
                         <ChatIcon className="size-4" />
@@ -106,8 +162,14 @@ export function AssistantView({ chats: saved, week, sample }: { chats: readonly 
           <p role="status" className="px-3 text-ui text-muted">{!found.length && (search ? "Sohbet bulunamadı" : "Henüz sohbet yok")}</p>
         </div>
         <div className="rounded-lg bg-accent-soft p-4 text-xs">
-          <h2 className="font-semibold">Henüz bağlı değil</h2>
-          <p className="mt-1 text-body">{sample && "Buradaki sohbetler örnek. "}Asistan açıldığında siparişlerini, stoğunu ve satışlarını okuyarak yanıt verecek.</p>
+          <h2 className="font-semibold">Yanıtlar nereden geliyor?</h2>
+          <p className="mt-1 text-body">
+            {sample && "Mağazandaki veriler örnek, yanıtlar da onları anlatır. "}
+            Sipariş, satış, stok, kargo ve uyarı soruları panelindeki verilerden yanıtlanır.
+            {connected
+              ? " Diğer sorular satış toplamların ve ürün bilgilerinle birlikte dış bir yapay zekâ hizmetine gider."
+              : " Diğer sorular için yapay zekâ henüz bağlı değil."}
+          </p>
         </div>
       </aside>
 
@@ -119,30 +181,55 @@ export function AssistantView({ chats: saved, week, sample }: { chats: readonly 
             </span>
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-title leading-snug font-semibold">Vendora AI</h1>
+                <h1 ref={heading} tabIndex={-1} className="text-title leading-snug font-semibold">Vendora AI</h1>
                 {sample && <SampleLabel />}
               </div>
               <p className="flex items-center gap-2 text-xs text-muted">
-                <span aria-hidden="true" className="size-2 rounded-full bg-decor" />
-                Henüz bağlı değil
+                <span aria-hidden="true" className={connected ? "size-2 rounded-full bg-success-ink" : "size-2 rounded-full bg-decor"} />
+                {connected ? "Bağlı" : "Yalnız mağaza soruları"}
               </p>
             </div>
           </div>
-          <ButtonLink href={panelRoutes.overview} size="sm" leadingIcon={<GridIcon />}>Panele dön</ButtonLink>
+          <div className="flex flex-wrap items-center gap-3">
+            {chat && !asking && (
+              <Button size="sm" variant="secondary" disabled={answering} onClick={() => setAsking(true)}>Sohbeti sil</Button>
+            )}
+            <ButtonLink href={panelRoutes.overview} size="sm" leadingIcon={<GridIcon />}>Panele dön</ButtonLink>
+          </div>
         </header>
+        {chat && asking && (
+          <div className="mb-2 flex flex-wrap items-center gap-3 rounded-lg bg-card px-5 py-4">
+            <p className="min-w-0 flex-1 text-sm font-medium wrap-break-word">“{chat.title}” geri getirilemez. Silinsin mi?</p>
+            <Button size="sm" variant="destructive" disabled={deleting} onClick={remove}>{deleting ? "Siliniyor…" : "Evet, sil"}</Button>
+            <Button size="sm" variant="secondary" disabled={deleting} onClick={() => setAsking(false)}>Vazgeç</Button>
+          </div>
+        )}
+        <Outcome
+          failed={deleted === false}
+          text={deleted === undefined ? undefined : deleted ? "Sohbet silindi." : failedText}
+          className="mb-2"
+        />
 
         <div tabIndex={0} role="log" aria-label="Mesajlar" className="min-h-0 flex-1 overflow-y-auto rounded-md p-1">
-          <div ref={log} key={selectedId ?? "new"} className="grid gap-5 py-4">
+          <div ref={log} key={view} className="grid grid-cols-[minmax(0,1fr)] gap-5 py-4">
             {messages.map((item) =>
               item.from === "seller" ? (
-                <p key={item.id} className="ml-auto max-w-[85%] animate-fade-up rounded-lg rounded-br-sm bg-dark px-5 py-3 text-sm text-white">
-                  {item.text}
-                </p>
-              ) : item.text === notConnected ? (
-                <Note key={item.id} look="info" className="animate-fade-up [--enter-delay:150ms]">{item.text}</Note>
+                <SellerMessage key={item.id}>{item.text}</SellerMessage>
               ) : (
                 <AgentMessage key={item.id} message={item} week={week} />
               ),
+            )}
+            {shown && <SellerMessage>{shown.text}</SellerMessage>}
+            {shown && !shown.failure && (
+              <p className="animate-fade-up text-sm text-body [--enter-delay:150ms]">Yanıt hazırlanıyor… Yoğunlukta bir dakikayı bulabilir.</p>
+            )}
+            {shown?.failure && (
+              <Note look="info" className="animate-fade-up">
+                <p>{shown.failure}</p>
+                <button type="button" onClick={() => send(shown.text)} className="min-h-11 rounded-sm font-medium underline underline-offset-3">
+                  Yeniden dene
+                </button>
+              </Note>
             )}
           </div>
         </div>
@@ -150,7 +237,7 @@ export function AssistantView({ chats: saved, week, sample }: { chats: readonly 
         <ul aria-label="Örnek sorular" className="flex flex-wrap gap-2 py-3">
           {suggestions.map((question) => (
             <li key={question}>
-              <button type="button" onClick={() => send(question)} className="raise press min-h-11 rounded-full border bg-card px-4 text-xs">
+              <button type="button" disabled={answering} onClick={() => send(question)} className="raise press min-h-11 rounded-full border bg-card px-4 text-xs disabled:opacity-60">
                 {question}
               </button>
             </li>
@@ -166,7 +253,7 @@ export function AssistantView({ chats: saved, week, sample }: { chats: readonly 
           <textarea
             ref={field}
             rows={2}
-            maxLength={2000}
+            maxLength={1000}
             aria-label="Mesajın"
             placeholder="Vendora AI’ya mağazanla ilgili bir şey sor…"
             value={text}
@@ -176,12 +263,20 @@ export function AssistantView({ chats: saved, week, sample }: { chats: readonly 
               event.preventDefault();
               send(text);
             }}
-            className={cx("min-w-0 flex-1 resize-none rounded-md border border-transparent bg-card px-3 py-2 pointer-fine:text-sm")}
+            className="min-w-0 flex-1 resize-none rounded-md border border-transparent bg-card px-3 py-2 pointer-fine:text-sm"
           />
-          <Button type="submit" size="sm" iconOnly aria-label="Gönder"><ArrowUpIcon /></Button>
+          <Button type="submit" size="sm" iconOnly aria-label="Gönder" disabled={answering}><ArrowUpIcon /></Button>
         </form>
-        <p className="pt-3 text-center text-2xs text-muted">Vendora AI hata yapabilir. Önemli kararlardan önce raporları kontrol et.</p>
+        <p className="pt-3 text-center text-2xs text-muted">Vendora AI hata yapabilir. Müşteri adı, telefon gibi kişisel bilgileri yazma.</p>
       </section>
     </main>
+  );
+}
+
+function SellerMessage({ children }: { children: string }) {
+  return (
+    <p className="ml-auto max-w-[85%] animate-fade-up rounded-lg rounded-br-sm bg-dark px-5 py-3 text-sm wrap-break-word whitespace-pre-line text-white">
+      {children}
+    </p>
   );
 }

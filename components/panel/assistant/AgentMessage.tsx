@@ -5,19 +5,19 @@ import type { ChatMessage } from "@/lib/panel/types";
 import { StarIcon } from "../icons";
 import { panelRoutes } from "../navigation";
 
-export function AgentMessage({ message: { text, ranking, after }, week }: { message: ChatMessage; week: string }) {
+export function AgentMessage({ week, message: { text, ranking, after, period = week, byModel } }: { message: ChatMessage; week: string }) {
   return (
     <div className="flex animate-fade-up items-start gap-3">
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-card">
         <StarIcon className="size-3" />
       </span>
       <div className="min-w-0 flex-1 pt-1.5 text-sm">
-        <p>{text}</p>
+        <p className="wrap-break-word whitespace-pre-line">{text}</p>
         {ranking && (
           <div className="mt-3 rounded-lg bg-card px-5 py-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-3">
               <h2 className="text-sm font-semibold">En çok satanlar</h2>
-              <p className="text-xs text-muted">{week}</p>
+              <p className="text-xs text-muted">{period}</p>
             </div>
             <ol>
               {ranking.map(({ name, stock, sold, amount, low }, index) => (
@@ -28,7 +28,7 @@ export function AgentMessage({ message: { text, ranking, after }, week }: { mess
                   <span className="min-w-24 flex-1 leading-snug">
                     <span className="block font-medium">{name}</span>
                     <span className={cx("block text-xs", low ? "text-danger-ink" : "text-muted")}>
-                      Stok: {stock} adet{low && " · azaldı"}
+                      {stock === undefined ? "Stok bilinmiyor" : `Stok: ${stock} adet`}{low && " · azaldı"}
                     </span>
                   </span>
                   <span className="ml-auto flex items-center justify-end gap-3">
@@ -46,6 +46,7 @@ export function AgentMessage({ message: { text, ranking, after }, week }: { mess
             <ButtonLink href={panelRoutes.summary} size="sm" variant="secondary" className="mt-3">Raporu aç</ButtonLink>
           </>
         )}
+        {byModel && <p className="mt-2 text-xs text-muted">Yapay zekâ yazdı, sayıları kontrol et.</p>}
       </div>
     </div>
   );

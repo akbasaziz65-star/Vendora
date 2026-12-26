@@ -6,8 +6,12 @@ import "server-only";
 
 const key = process.env.OPENROUTER_API_KEY?.trim();
 const photoModel = process.env.OPENROUTER_PHOTO_MODEL?.trim();
+const chatModel = process.env.OPENROUTER_CHAT_MODEL?.trim();
 
 /** Free models only: a typing error must not start to cost money. */
 const isFree = (model: string) => /^[a-z0-9][\w.-]*\/[\w.-]+:free$/i.test(model);
 
-export const photoWriter = key && photoModel && isFree(photoModel) ? { key, model: photoModel } : undefined;
+const writer = (model?: string) => (key && model && isFree(model) ? { key, model } : undefined);
+
+export const photoWriter = writer(photoModel);
+export const chatWriter = writer(chatModel);

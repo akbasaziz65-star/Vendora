@@ -57,7 +57,8 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 | `drafts` | Metin, fiyat, `decision`, `approved_tone` | Ajan: ilan taslağı ve `warning`. Backend: cevap taslağı, `sent_at` |
 | `alerts` | `status` | Backend |
 | `weekly_summaries` | `requested` | Backend |
-| `monthly_usage`, `chats`, `chat_messages` | Hiçbir şey | Backend |
+| `monthly_usage` | Hiçbir şey | Ajan: ilan sayısı. Backend: kalanı |
+| `chats`, `chat_messages` | Yalnız işlevlerle: soru sorma, sohbet silme | Ajan: yanıt |
 
 - **Backend:** `service_role` ile yazar. Anahtar yalnız sunucuda durur, bu projede kullanılmaz. Pazaryeri anahtarlarını `marketplace_connections` tablosuna yazma, satıcı o tabloyu okuyabilir.
 - **Gönderim:** `decision = 'approved'` ve `sent_at is null` olan taslaklar gönderilmeyi bekler. Pazaryerine ulaşınca `sent_at` yazılır, satır bir daha değişmez.
@@ -81,6 +82,22 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 - **Giden veri:** Yalnız fotoğraf ve yazı tonu. Mağaza, müşteri ve hesap bilgisi gitmez. Tarayıcı fotoğrafı yüklemeden önce yeniden çizer, konum bilgisi silinir.
 - **Haklar:** Her deneme model çağrılmadan önce `claim_listing` ile veritabanında ayrılır. Aylık paket hakkı, mağaza başına günde 10, bütün site için günde 45 ve dakikada 5 deneme. Sağlayıcının yoğunluktan reddettiği deneme günlük haktan düşmez, mağaza bunlarla birlikte günde en fazla 30 kez deneyebilir. Aylık haktan yalnız yazılan taslak düşer. Paket sayıları `pricingData.ts` ile aynı kalmalı.
 - **Uyarı:** Modelin emin olmadığı noktalar ile metindeki fiyat, ölçü ve bağlantılar `warning` alanına yazılır. Böyle taslak toplu onaylanmaz.
+
+## Vendora AI sohbeti
+
+`lib/panel/actions.ts` içindeki `askAgent` çalışır. Bilinen soru tablolardan, serbest soru modelden yanıtlanır. Soru ve yanıt birlikte kaydedilir, yanıtsız soru kaydedilmez.
+
+| Dosya | Görev |
+|---|---|
+| `lib/panel/answers.ts` | Soru tanıma, hazır cevaplar ve modele giden mağaza özeti |
+| `lib/ai/chat.ts` | Talimat, kişisel bilgi temizliği ve yanıtın denetimi |
+| `supabase/migrations/20261226140000_answer_chats.sql` | Kayıt, silme ve haklar |
+
+- **Hazır cevap:** Satış, kargo, stok, çok satan, onay ve uyarı soruları. Her kelimesi tanınmayan soru hazır cevap almaz, böylece "geçen yıl kaç sipariş geldi" bugünün sayısını göstermez. Yeni kelime eklerken olumsuz ve emir biçimlerini dışarıda bırak.
+- **Modele giden:** Soru, son 6 mesaj, satış ve sipariş toplamları, en fazla 30 ürünün adı, stoğu ve fiyatı. Müşteri, mağaza ve hesap adı gitmez. Sipariş numarası, e-posta ve uzun numaralar metinden silinir.
+- **Saklama:** İstek `zdr` ve `data_collection: "deny"` ile gider. Bu şartı sağlayan sunucu yoksa istek yanıtsız kalır.
+- **Haklar:** Mağaza başına günde 10 serbest soru ve aynı anda tek soru. Bütün site için günde 20 soru, ilanlarla birlikte 45. Yoğunluk reddi haktan düşmez, onlarla birlikte en fazla 30. Dakikada 20 mesaj, en fazla 50 sohbet, sohbet başına 200 mesaj.
+- **Model:** `z-ai/glm-5.3:free`, `OPENROUTER_CHAT_MODEL`. 26 Aralık 2026'da 49 denemenin hiçbirine yanıt vermedi, hepsi yoğunluk. Türkçe kalitesi görülmedi. Değişken boşsa yalnız hazır cevaplar çalışır.
 
 ### Anahtar
 

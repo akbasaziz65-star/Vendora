@@ -2,12 +2,15 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { photoWriter } from "@/lib/ai/config";
+import { chatQuestion, readReply } from "@/lib/ai/chat";
+import { chatWriter, photoWriter } from "@/lib/ai/config";
 import { listingQuestion, readListing } from "@/lib/ai/listing";
 import { ask } from "@/lib/ai/openrouter";
 import { createClient } from "@/lib/supabase/server";
+import { answerFrom, readQuestion, shopFacts } from "./answers";
 import { photoTypes, largestPhoto } from "./photos";
-import type { Draft, Marketplace, Permission, ShopSettings, Tone, WriteResult } from "./types";
+import { getShop } from "./queries";
+import type { ChatRefusal, ChatResult, Draft, Marketplace, Permission, ShopSettings, Tone, WriteResult } from "./types";
 
 /* Every export can be called by anybody with any value, whatever the types say.
    Each checks its input; row level security and the column grants of the
@@ -231,4 +234,64 @@ export async function writeListing(productId: string): Promise<WriteResult> {
 /** Leaves an empty shop on the free plan. Settings and own photos stay. */
 export async function clearSample(): Promise<boolean> {
   return asSeller(async (db) => !(await db.rpc("clear_sample")).error);
+}
+
+const chatRefusals: readonly ChatRefusal[] = ["missing", "chats", "full", "minute", "running", "day", "site_day"];
+
+/**
+ * Answers a question of the seller: from the tables when it is known, otherwise
+ * by the model. Question and answer are stored together, a failed one not at all.
+ */
+export async function askAgent(chatId: string | null, text: string): Promise<ChatResult> {
+  if ((chatId !== null && !isId(chatId)) || !isText(text, 1000)) return { refused: "missing" };
+  const question = text.trim();
+  return asSeller(async (db): Promise<ChatResult> => {
+    const outcome = ({ data, error }: { data: { chat?: string; refused?: string } | null; error: unknown }): ChatResult => {
+      if (!error && data?.chat) return { chat: data.chat };
+      return { refused: chatRefusals.find((refusal) => refusal === data?.refused) ?? "failed" };
+    };
+    let request: string | undefined;
+    const give = async (refused: ChatRefusal, reason: string): Promise<ChatResult> => {
+      // The code only, for the logs of the host.
+      console.error(`question not answered: ${reason}`);
+      if (request) await db.rpc("fail_listing", { request, reason });
+      return { refused };
+    };
+    try {
+      const { now } = await getShop();
+      const known = readQuestion(question);
+      if (known) {
+        const { text: answer, ranking, after, period } = await answerFrom(db, known, now);
+        return outcome(await db.rpc("save_ready_answer", {
+          chat: chatId, question, answer, ranking: ranking ? { rows: ranking, after, period } : null,
+        }));
+      }
+
+      if (!chatWriter) return { refused: "not_connected" };
+      const claim = await db.rpc("claim_chat", { chat: chatId });
+      if (claim.error || !claim.data?.request) return outcome({ data: claim.data, error: claim.error });
+      request = claim.data.request as string;
+
+      const [facts, { data: last }] = await Promise.all([
+        shopFacts(db, now),
+        chatId
+          ? db.from("chat_messages").select("from:sender, text:body").eq("chat_id", chatId).order("id", { ascending: false }).limit(6)
+          : { data: [] },
+      ]);
+      const before = ((last ?? []) as { from: "seller" | "agent"; text: string }[]).reverse();
+      const answer = await ask(chatWriter, { ...chatQuestion(question, before, facts), unkept: true, hurry: 25_000 });
+      if (!answer.ok) return await give(answer.reason === "limit" || answer.reason === "service" ? "busy" : "failed", answer.reason);
+      const reply = readReply(answer.text);
+      if (!reply) return await give("failed", "answer");
+      const saved = outcome(await db.rpc("finish_chat", { request, chat: chatId, question, answer: reply }));
+      return "chat" in saved || saved.refused === "missing" ? saved : await give("failed", "save");
+    } catch {
+      return give("failed", "error");
+    }
+  });
+}
+
+export async function deleteChat(id: string): Promise<boolean> {
+  if (!isId(id)) return false;
+  return asSeller(async (db) => (await db.rpc("delete_chat", { chat: id })).data === true);
 }
