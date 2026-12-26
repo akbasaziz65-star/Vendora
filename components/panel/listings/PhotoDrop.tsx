@@ -5,21 +5,18 @@ import { CameraIcon, PlusIcon } from "@/components/marketing/icons";
 import { Button } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/Input";
 import { cx } from "@/lib/cx";
-import { addPhoto, startPhoto } from "@/lib/panel/actions";
-import { largestPhoto, photoTypes } from "@/lib/panel/photos";
+import { addPhoto } from "@/lib/panel/actions";
+import { isPhoto, photoFiles } from "@/lib/panel/photos";
+import { sendPhoto } from "@/lib/panel/sendPhoto";
 import { shrinkPhoto } from "@/lib/panel/shrinkPhoto";
 import { Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
 
-const accepted = Object.keys(photoTypes);
-
-/** Straight to the storage, so a large photo does not pass through the site. */
+/** Answers the id of the new product. */
 async function upload(photo: Blob) {
-  const target = await startPhoto(photo.type, photo.size);
-  if (!target) return undefined;
-  const { ok } = await fetch(target.url, { method: "PUT", body: photo, headers: { "content-type": photo.type } });
+  const path = await sendPhoto(photo);
   // The file is named after the product.
-  return ok && (await addPhoto(target.path)) ? target.path.split(/[/.]/)[1] : undefined;
+  return path && (await addPhoto(path)) ? path.split(/[/.]/)[1] : undefined;
 }
 
 type PhotoDropProps = {
@@ -46,7 +43,7 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
   async function add(files: FileList) {
     if (busy) return;
     const all = [...files];
-    const good = all.filter(({ type, size }) => accepted.includes(type) && size > 0 && size <= largestPhoto);
+    const good = all.filter(isPhoto);
     const refused = all.length - good.length;
     setDone(undefined);
     setError(refused ? `${refused} dosya eklenmedi. En fazla 10 MB boyutunda JPG, PNG ya da WebP seç.` : undefined);
@@ -72,7 +69,7 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
     setError(problems.join(" ") || undefined);
     if (!stored.length) return;
     if (!automatic) {
-      setDone(`${stored.length} fotoğraf kaydedildi, taslaklarında duruyor. ${connected ? "Hazır olduğunda “İlanı yazdır” düğmesine bas." : "İlan metni yapay zekâ bağlandığında yazılacak."}`);
+      setDone(`${stored.length} fotoğraf kaydedildi, taslaklarında duruyor. ${connected ? "Hazır olduğunda “İlanı yazdır” düğmesine bas." : "İlanını “Düzenle” ile kendin yazabilirsin."}`);
       return;
     }
     const written = await onWrite(stored);
@@ -110,7 +107,7 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
           <h2 id="yeni-urun" className="text-title leading-snug font-semibold">Yeni ürün mü var?</h2>
           <p className="mt-1 text-sm text-body">
             {!connected
-              ? "Fotoğrafını buraya bırak. Yapay zekâ bağlandığında ilanı ajan yazacak."
+              ? "Fotoğrafını buraya bırak, sonra “Düzenle” ile ilanını yaz. Yapay zekâ bağlandığında ilanı ajan yazacak."
               : automatic
                 ? "Fotoğrafını buraya bırak, ilan taslağını ajan yazsın. Onay yine senden."
                 : "Fotoğrafını buraya bırak, ilanı ne zaman yazdıracağını sen seç."}
@@ -124,7 +121,7 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
         <input
           ref={input}
           type="file"
-          accept={accepted.join()}
+          accept={photoFiles}
           multiple
           hidden
           onChange={({ target }) => {

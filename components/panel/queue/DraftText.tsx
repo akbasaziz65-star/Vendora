@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { FieldError, Input } from "@/components/ui/Input";
-import { priceText } from "@/lib/panel/format";
+import { priceInput, priceText, readPrice } from "@/lib/panel/format";
 import type { AnswerDraft, Draft, ListingDraft, Tone } from "@/lib/panel/types";
 import { marketplaceNames } from "../names";
+import { TextArea } from "../TextArea";
 import { draftProblem } from "./draftRules";
 
 /** The text of the agent. The seller reads it here and changes it here. */
@@ -51,7 +52,7 @@ function Editor({ draft, tone, onSave, onCancel }: { draft: Draft; tone: Tone; o
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const [value, setValue] = useState(draft);
-  const [price, setPrice] = useState(draft.type === "listing" ? String(draft.price ?? "").replace(".", ",") : "");
+  const [price, setPrice] = useState(draft.type === "listing" ? priceInput(draft.price) : "");
   const [error, setError] = useState<string>();
 
   useEffect(() => {
@@ -105,38 +106,7 @@ function Editor({ draft, tone, onSave, onCancel }: { draft: Draft; tone: Tone; o
   );
 }
 
-function TextArea({ id, label, value, describedBy, onChange }: {
-  id: string;
-  label: string;
-  value: string;
-  describedBy?: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-ui font-medium">{label}</label>
-      <textarea
-        id={id}
-        rows={5}
-        maxLength={2000}
-        value={value}
-        aria-invalid={Boolean(describedBy)}
-        aria-describedby={describedBy}
-        onChange={({ target }) => onChange(target.value)}
-        className="block w-full rounded-md border bg-card px-4 py-3 leading-relaxed hover:border-decor aria-invalid:border-danger-ink! pointer-fine:text-sm"
-      />
-    </div>
-  );
-}
-
 const withAnswer = (draft: AnswerDraft, tone: Tone, text: string): AnswerDraft => ({
   ...draft,
   answers: { ...draft.answers, [tone]: text },
 });
-
-/** "1.120,50" and "1120,50" are the same. Undefined when it is not a price. */
-function readPrice(text: string) {
-  const plain = text.replace(/[\s₺]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
-  const price = /^\d+(\.\d{1,2})?$/.test(plain) ? Number(plain) : 0;
-  return price > 0 ? price : undefined;
-}

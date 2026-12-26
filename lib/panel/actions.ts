@@ -10,7 +10,10 @@ import { createClient } from "@/lib/supabase/server";
 import { answerFrom, readQuestion, shopFacts } from "./answers";
 import { photoTypes, largestPhoto } from "./photos";
 import { getShop } from "./queries";
-import type { ChatRefusal, ChatResult, Draft, Marketplace, Permission, ShopSettings, Tone, WriteResult } from "./types";
+import { isKind } from "./kinds";
+import type {
+  ChatRefusal, ChatResult, Draft, ListingRefusal, ListingSaved, ListingValues, Marketplace, Permission, ShopSettings, Tone, WriteResult,
+} from "./types";
 
 /* Every export can be called by anybody with any value, whatever the types say.
    Each checks its input; row level security and the column grants of the
@@ -184,6 +187,71 @@ export async function addPhoto(path: string): Promise<boolean> {
     await bucket.remove([path]);
     return false;
   });
+}
+
+const listingRefusal = (value: unknown): ListingRefusal => (value === "missing" || value === "running" ? value : "failed");
+
+/** The seller's own text. `submit` sends it to the queue; nothing is published. */
+export async function saveListing(
+  id: string,
+  values: ListingValues,
+  submit: boolean,
+): Promise<{ saved: ListingSaved } | { refused: ListingRefusal }> {
+  const { title, description, kind, price, stock, marketplaces } = values ?? {};
+  const right =
+    isId(id) &&
+    isText(title, 120) &&
+    typeof description === "string" && description.length <= 2000 &&
+    isKind(kind) &&
+    (price === undefined || (typeof price === "number" && price >= 0.01 && price < 1e10)) &&
+    (stock === undefined || (Number.isInteger(stock) && stock >= 0 && stock <= 1_000_000)) &&
+    Array.isArray(marketplaces) && marketplaces.length <= 3 && marketplaces.every(isMarketplace) &&
+    typeof submit === "boolean";
+  if (!right) return { refused: "failed" };
+  return asSeller(async (db) => {
+    const { data, error } = await db.rpc("save_listing", {
+      product: id, title, description, kind, price: price ?? null, stock: stock ?? null, marketplaces, submit,
+    });
+    return !error && data?.saved ? { saved: data.saved as ListingSaved } : { refused: listingRefusal(data?.refused) };
+  });
+}
+
+/** Files nobody uses any more. A file that stays behind harms nothing. */
+async function dropPhoto(db: Database, path: string | null | undefined) {
+  if (!path) return;
+  const { error } = await db.storage.from("product-photos").remove([path]);
+  if (error) console.error("photo not removed");
+}
+
+/** Puts an uploaded photo in the place of the last one. */
+export async function changePhoto(id: string, path: string): Promise<"saved" | ListingRefusal> {
+  if (!isId(id) || !isText(path, 200)) return "failed";
+  return asSeller(async (db, userId) => {
+    const { data, error } = await db.rpc("change_listing_photo", { product: id, path });
+    if (!error && data?.saved) {
+      await dropPhoto(db, data.old);
+      return "saved";
+    }
+    // Only a sure "no" makes the new file useless, and never one that a product shows.
+    if (data?.refused && path.startsWith(`${userId}/`)) {
+      const { data: used } = await db.from("products").select("id").eq("photo_path", path).limit(1);
+      if (used && !used.length) await dropPhoto(db, path);
+    }
+    return listingRefusal(data?.refused);
+  });
+}
+
+/** Removes the product, its waiting draft and its photo. Opens the list when it worked. */
+export async function removeListing(id: string): Promise<ListingRefusal> {
+  if (!isId(id)) return "missing";
+  const db = await createClient();
+  const user = (await db?.auth.getUser())?.data.user;
+  if (!db || !user) redirect("/giris");
+  const { data, error } = await db.rpc("remove_listing", { product: id });
+  if (error || !data?.saved) return listingRefusal(data?.refused);
+  await dropPhoto(db, data.old);
+  // From here and not in the browser: the page of the product no longer exists.
+  redirect("/panel/ilanlar?kaldirildi=1");
 }
 
 /** What the model takes in one piece. Photos of this site are far smaller. */

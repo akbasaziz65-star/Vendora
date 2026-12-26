@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { dayKey, lastSevenDays, noonOf } from "./format";
 import { getSeller } from "./session";
 import type {
-  Alert, Channel, Chat, ChatMessage, Draft, Listing, Marketplace, Order, OrderStatus, Overview, ProductKind, Sale,
+  Alert, Channel, Chat, ChatMessage, Draft, Listing, ListingDetails, Marketplace, Order, OrderStatus, Overview, ProductKind, Sale,
   ShopSettings, ShopState, StoreConnection, Tone, Usage, WeeklySummary,
 } from "./types";
 
@@ -232,6 +232,46 @@ export async function getListings(): Promise<Listing[]> {
     price: price ?? undefined,
     photo: (photo_path && photos.get(photo_path)) || undefined,
   }));
+}
+
+/** Undefined when it does not exist or belongs to somebody else. */
+export async function getListing(id: string): Promise<ListingDetails | undefined> {
+  type Text = { title: string | null; description: string | null; price: number | null; marketplaces: Marketplace[] };
+  type Row = Text & { id: string; title: string; kind: ProductKind; stock: number | null; status: "live" | "draft"; photo_path: string | null };
+  type DraftRow = Text & { id: string; decision: "pending" | "approved" };
+  const db = await database();
+  const [products, drafts] = await Promise.all([
+    db.from("products").select("id, title, description, kind, price, stock, status, marketplaces, photo_path").eq("id", id),
+    db
+      .from("drafts")
+      .select("id, title, description, price, marketplaces, decision")
+      .eq("product_id", id)
+      .eq("type", "listing")
+      .in("decision", ["pending", "approved"])
+      .is("sent_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1),
+  ]);
+  const [row] = rowsOf<Row>(products);
+  const [draft] = rowsOf<DraftRow>(drafts);
+  if (!row) return undefined;
+  const { data: signed } = row.photo_path
+    ? await db.storage.from("product-photos").createSignedUrl(row.photo_path, 60 * 60)
+    : { data: null };
+  const text: Text = draft ?? row;
+  return {
+    id: row.id,
+    kind: row.kind,
+    stock: row.stock ?? undefined,
+    photo: signed?.signedUrl,
+    title: text.title ?? "",
+    description: text.description ?? "",
+    price: text.price ?? undefined,
+    marketplaces: text.marketplaces,
+    status: draft ? (draft.decision === "approved" ? "approved" : "waiting") : row.status,
+    published: row.status === "live",
+    draftId: draft?.id,
+  };
 }
 
 type SalesRow = { day: string; channel: Channel; total: number };

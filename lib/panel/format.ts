@@ -13,6 +13,14 @@ export const money = (amount: number) => `₺\u00a0${whole.format(amount)}`;
 export const exactMoney = (amount: number) => `₺\u00a0${exact.format(amount)}`;
 /** ₺ 1.120, ₺ 1.250,50: a price is never rounded. */
 export const priceText = (amount: number) => (Number.isInteger(amount) ? money(amount) : exactMoney(amount));
+/** The way a price stands in a field. */
+export const priceInput = (amount = 0) => (amount ? amount.toFixed(Number.isInteger(amount) ? 0 : 2).replace(".", ",") : "");
+/** "1.120,50" and "1120,50" are the same. Undefined when it is not a price. */
+export function readPrice(text: string) {
+  const plain = text.replace(/[\s₺]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const price = /^\d+(\.\d{1,2})?$/.test(plain) ? Number(plain) : 0;
+  return price > 0 ? price : undefined;
+}
 /** 18 Ara 2026 */
 export const shortDate = (value: Date) => date.format(value);
 

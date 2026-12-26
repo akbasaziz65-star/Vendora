@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { CameraIcon, ChatIcon, CheckIcon, InfoIcon } from "@/components/marketing/icons";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { cx } from "@/lib/cx";
 import { ago } from "@/lib/panel/format";
 import type { Draft } from "@/lib/panel/types";
 import { ChoiceBar } from "../ChoiceBar";
 import { DoubleCheckIcon } from "../icons";
 import { marketplaceNames } from "../names";
+import { panelRoutes } from "../navigation";
 import { EmptyState, Note, Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
 import { useGlide } from "../useGlide";
@@ -34,7 +35,7 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
   const from = (draft: Draft) =>
     draft.type === "answer"
       ? `${draft.customer} · ${marketplaceNames[draft.marketplace]} · ${ago(draft.receivedAt, now)}`
-      : `Fotoğraf ${ago(draft.receivedAt, now)} yüklendi`;
+      : `İlan ${ago(draft.receivedAt, now)} hazırlandı`;
 
   return (
     <>
@@ -107,7 +108,7 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
                   </div>
                 )}
                 <div className={cx("mt-4", selected.type === "answer" && !editing && "ml-6 md:ml-12")}>
-                  <h2 className="mb-2 text-ui font-medium text-info-ink">Ajanın taslağı</h2>
+                  <h2 className="mb-2 text-ui font-medium text-info-ink">{selected.type === "answer" ? "Ajanın taslağı" : "İlan metni"}</h2>
                   <DraftText
                     draft={selected}
                     tone={settings.tone}
@@ -128,6 +129,11 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
               {!editing && (
                 <div className="mt-5 flex flex-wrap items-center gap-3 border-t pt-4">
                   <Button size="sm" variant="secondary" onClick={() => review.setEditing(true)}>Düzenle</Button>
+                  {selected.type === "listing" && (
+                    <ButtonLink size="sm" variant="secondary" href={`${panelRoutes.listings}/${selected.productId}`}>
+                      Fotoğraf ve pazaryeri
+                    </ButtonLink>
+                  )}
                   <Button size="sm" variant="destructive" onClick={() => review.reject(selected)}>Reddet</Button>
                   <Button size="sm" leadingIcon={<CheckIcon />} onClick={() => review.approve(selected, settings.tone)} className="ml-auto">
                     Onayla

@@ -46,6 +46,23 @@ export type Listing = {
   photo?: string;
 };
 
+/** One listing with everything the seller may change. A waiting draft stands before the product. */
+export type ListingDetails = Listing & {
+  description: string;
+  /** Undefined when nobody has counted. */
+  stock?: number;
+  /** The marketplace shows an earlier text, whatever waits here. */
+  published: boolean;
+  /** Draft in the queue. */
+  draftId?: string;
+};
+export type ListingValues = Pick<ListingDetails, "title" | "description" | "kind" | "price" | "stock" | "marketplaces">;
+
+/** Why a change to a listing was not made. */
+export type ListingRefusal = "missing" | "running" | "failed";
+/** Where the listing stands after it was saved. */
+export type ListingSaved = ListingStatus;
+
 /** How an attempt to write a listing from a photo ended. */
 export type WriteResult =
   | "done" | "not_connected" | "missing" | "written" | "running" | "month" | "day" | "site_day" | "minute"

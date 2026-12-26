@@ -1,10 +1,17 @@
-import type { Marketplace, ProductKind } from "@/lib/panel/types";
+import type { ListingStatus, Marketplace, ProductKind } from "@/lib/panel/types";
 
 export const marketplaceNames: Record<Marketplace, string> = {
   trendyol: "Trendyol",
   hepsiburada: "Hepsiburada",
   etsy: "Etsy",
 };
+
+export const listingLooks = {
+  live: { tone: "success", label: "Yayında" },
+  approved: { tone: "info", label: "Onaylandı" },
+  waiting: { tone: "warning", label: "Onay bekliyor" },
+  draft: { tone: "neutral", label: "Taslak" },
+} as const satisfies Record<ListingStatus, { tone: string; label: string }>;
 
 /** Field behind the icon, where a listing has no photo. */
 export const productTones: Record<ProductKind, string> = {
@@ -17,6 +24,19 @@ export const productTones: Record<ProductKind, string> = {
   jar: "bg-warning text-warning-ink",
   basket: "bg-track text-body",
   other: "bg-track text-body",
+};
+
+/** What a seller calls the kind of a product. */
+export const productKindNames: Record<ProductKind, string> = {
+  cup: "Kupa, fincan, bardak",
+  cloth: "Örtü, kumaş, tekstil",
+  soap: "Sabun",
+  board: "Kesme ve sunum tahtası",
+  candle: "Mum",
+  plate: "Tabak, kâse",
+  jar: "Kavanoz, şişe",
+  basket: "Sepet",
+  other: "Diğer",
 };
 
 /** Follows an approval. Nothing leaves Vendora yet, and the text says so. */

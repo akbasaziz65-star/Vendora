@@ -52,7 +52,7 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 | `shops` | Hiçbir şey | Backend: paket ve dönem |
 | `shop_settings` | Bütün tercihler | |
 | `marketplace_connections` | Üç izin, `disconnected_at` | Backend: bağlantı ve eşitleme |
-| `products` | Fotoğrafla yeni satır | Ajan: metin ve tür. Backend: fiyat, stok, durum |
+| `products` | Fotoğrafla yeni satır, işlevlerle düzenleme ve silme | Ajan: metin ve tür. Backend: fiyat, stok, durum |
 | `orders`, `order_items`, `daily_sales`, `questions` | Hiçbir şey | Backend |
 | `drafts` | Metin, fiyat, `decision`, `approved_tone` | Ajan: ilan taslağı ve `warning`. Backend: cevap taslağı, `sent_at` |
 | `alerts` | `status` | Backend |
@@ -66,7 +66,24 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 - **Toplu onay:** Birden fazla taslak onaylanırken `warning` olanlar sunucuda da reddedilir.
 - **Fotoğraf:** Özel `product-photos` alanı, `<hesap kimliği>/<ürün kimliği>.<uzantı>`. JPG, PNG, WebP, en fazla 10 MB, hesap başına 200. Tarayıcı dosyayı tek kullanımlık adrese gönderir, görüntüleme adresi bir saat geçerlidir.
 - **Örnek mağaza:** E-posta doğrulanınca veritabanı yazar (`private.open_shop`). `shops.sample_since` doluysa veri örnektir ve panel o ana göre gösterilir, yoksa örnek hafta birkaç gün sonra boşalırdı. `clear_sample()` hepsini siler.
-- **Eksik:** Hesap silinince satırlar gider, fotoğraf dosyaları kalır. Satıcı eklediği fotoğrafı silemez.
+- **Eksik:** Hesap silinince satırlar gider, fotoğraf dosyaları kalır.
+
+## İlanı düzenleme
+
+`/panel/ilanlar/<ürün kimliği>` sayfası `lib/panel/actions.ts` içindeki `saveListing`, `changePhoto` ve `removeListing` eylemlerini çağırır. Yazma işini üç veritabanı işlevi yapar, satıcının `products` tablosunu doğrudan değiştirme izni yoktur.
+
+| İşlev | Yaptığı |
+|---|---|
+| `save_listing` | Metin, tür, fiyat, stok ve pazaryeri. `submit` doğruysa ilanı onay kuyruğuna koyar |
+| `change_listing_photo` | Yüklenmiş dosyayı ürüne bağlar, eski dosyanın yolunu döndürür |
+| `remove_listing` | Ürünü ve gönderilmemiş ilan taslağını siler. Sipariş ve soru satırları ürün bağlantısı olmadan kalır |
+
+- **Taslak ürün:** Bilgiler ürüne yazılır. Onaya göndermek için başlık, açıklama, fiyat ve en az bir pazaryeri gerekir.
+- **Bekleyen ya da onaylı taslak:** Aynı taslak güncellenir. Metin, fiyat veya pazaryeri değişirse onay kalkar.
+- **Yayındaki ürün:** Stok ve tür hemen değişir. Metin, fiyat ve pazaryeri yeni taslak olarak onay bekler. Fotoğraf Vendora'da hemen değişir ve ilan uyarıyla onaya düşer.
+- **Ajan yazarken** üç işlev de `running` yanıtı verir.
+- **Dosyalar:** Eski fotoğraf, değişiklik kaydedildikten sonra silinir. Silinen dosyanın eski adresi, dağıtım önbelleği yüzünden kısa süre daha açılabilir.
+- **Pazaryeri:** Seçim yalnız kaydedilir. Kaldırma, pazaryerindeki ilanı kapatmaz.
 
 ## Fotoğraftan ilan
 

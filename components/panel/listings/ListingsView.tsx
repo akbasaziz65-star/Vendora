@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/Input";
 import { ArrowPair } from "@/components/marketing/ArrowPair";
 import { cx } from "@/lib/cx";
 import type { Listing, ListingStatus } from "@/lib/panel/types";
 import { ChoiceBar } from "../ChoiceBar";
-import { marketplaceNames } from "../names";
+import { listingLooks, marketplaceNames } from "../names";
 import { panelRoutes } from "../navigation";
 import { EmptyState, Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
@@ -20,26 +20,26 @@ import { PhotoDrop } from "./PhotoDrop";
 import { useWriter } from "./useWriter";
 import { priceText } from "@/lib/panel/format";
 
-const looks = {
-  live: { tone: "success", label: "Yayında" },
-  approved: { tone: "info", label: "Onaylandı" },
-  waiting: { tone: "warning", label: "Onay bekliyor" },
-  draft: { tone: "neutral", label: "Taslak" },
-} as const satisfies Record<ListingStatus, { tone: string; label: string }>;
-
 type ListingsViewProps = {
   listings: readonly Listing[];
   used: number;
   limit: number;
   /** The model that writes from a photo is connected. */
   connected: boolean;
+  /** Just came back from removing a product. */
+  removed: boolean;
 };
 
-export function ListingsView({ listings, used, limit, connected }: ListingsViewProps) {
+export function ListingsView({ listings, used, limit, connected, removed }: ListingsViewProps) {
   const { drafts, approved } = usePanel();
   const { write, queued, failures } = useWriter(listings.map(({ id }) => id));
   /** A draft was written from a card, not from the field above. */
   const [ready, setReady] = useState(false);
+  // Out of the address, so that a reload does not say it again.
+  useEffect(() => {
+    if (removed) window.history.replaceState(null, "", panelRoutes.listings);
+  }, [removed]);
+  const [gone] = useState(removed);
   const [filter, setFilter] = useState<ListingStatus | "all">("all");
 
   // A text on its way to the marketplace shows here as it stands in the queue.
@@ -57,6 +57,7 @@ export function ListingsView({ listings, used, limit, connected }: ListingsViewP
 
   return (
     <>
+      <Outcome text={gone ? "Ürün Vendora’dan kaldırıldı." : undefined} className="mb-5" />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <PhotoDrop connected={connected} writing={queued.length} onWrite={write} />
         <section aria-labelledby="ilan-hakki" className="flex flex-col justify-between gap-3 rounded-xl bg-dark p-5 text-white md:p-6">
@@ -79,7 +80,7 @@ export function ListingsView({ listings, used, limit, connected }: ListingsViewP
           onChange={setFilter}
           choices={[
             { value: "all", label: "Tümü", count: all.length },
-            ...statuses.map((status) => ({ value: status, label: looks[status].label, count: count(status) })),
+            ...statuses.map((status) => ({ value: status, label: listingLooks[status].label, count: count(status) })),
           ]}
         />
         <p role="status" className="text-ui text-muted">{rows.length} ilan gösteriliyor</p>
@@ -87,7 +88,7 @@ export function ListingsView({ listings, used, limit, connected }: ListingsViewP
       <Outcome text={ready ? "İlan taslağı onayını bekliyor. Fiyatını ekleyip kontrol et." : undefined} className="mt-5" />
       <ul ref={list} aria-label="İlanlar" className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-4">
         {rows.map((listing) => {
-          const { tone, label } = looks[listing.status];
+          const { tone, label } = listingLooks[listing.status];
           const writing = queued.includes(listing.id);
           const failure = listing.status === "draft" && !writing ? failures.get(listing.id) : undefined;
           return (
@@ -104,8 +105,27 @@ export function ListingsView({ listings, used, limit, connected }: ListingsViewP
                     <li key={name} className="rounded-full bg-fill px-3 py-1 text-2xs">{name}</li>
                   ))}
                 </ul>
-                {listing.status === "waiting" && (
-                  <div className="mt-auto pt-3">
+                <div className="mt-auto grid gap-3 pt-3">
+                  {connected && listing.photo && listing.status === "draft" && (
+                    <div>
+                      <div role="alert">{failure && <FieldError id={`yazilamadi-${listing.id}`}>{failure}</FieldError>}</div>
+                      <Button
+                        size="sm"
+                        fullWidth
+                        className={cx(failure && "mt-3")}
+                        aria-label={`${writing ? "İlan yazılıyor" : failure ? "Yeniden dene" : "İlanı yazdır"}: ${listing.title}`}
+                        aria-disabled={queued.length > 0}
+                        onClick={async () => {
+                          if (queued.length) return;
+                          setReady(false);
+                          setReady((await write([listing.id])) > 0);
+                        }}
+                      >
+                        {writing ? "İlan yazılıyor…" : failure ? "Yeniden dene" : "İlanı yazdır"}
+                      </Button>
+                    </div>
+                  )}
+                  {listing.status === "waiting" && (
                     <ButtonLink
                       href={`${panelRoutes.queue}?taslak=${listing.draftId}`}
                       size="sm"
@@ -115,28 +135,17 @@ export function ListingsView({ listings, used, limit, connected }: ListingsViewP
                     >
                       Onaya git
                     </ButtonLink>
-                  </div>
-                )}
-                {connected && listing.photo && listing.status === "draft" && (
-                  <div className="mt-auto pt-3">
-                    <div role="alert">{failure && <FieldError id={`yazilamadi-${listing.id}`}>{failure}</FieldError>}</div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      fullWidth
-                      className={cx(failure && "mt-3")}
-                      aria-label={`${writing ? "İlan yazılıyor" : failure ? "Yeniden dene" : "İlanı yazdır"}: ${listing.title}`}
-                      aria-disabled={queued.length > 0}
-                      onClick={async () => {
-                        if (queued.length) return;
-                        setReady(false);
-                        setReady((await write([listing.id])) > 0);
-                      }}
-                    >
-                      {writing ? "İlan yazılıyor…" : failure ? "Yeniden dene" : "İlanı yazdır"}
-                    </Button>
-                  </div>
-                )}
+                  )}
+                  <ButtonLink
+                    href={`${panelRoutes.listings}/${listing.id}`}
+                    variant="secondary"
+                    size="sm"
+                    fullWidth
+                    aria-label={`Düzenle: ${listing.title}`}
+                  >
+                    Düzenle
+                  </ButtonLink>
+                </div>
               </div>
             </li>
           );

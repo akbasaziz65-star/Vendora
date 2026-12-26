@@ -1,4 +1,5 @@
 import "server-only";
+import { isKind } from "@/lib/panel/kinds";
 import type { ProductKind, Tone } from "@/lib/panel/types";
 
 /* What the model is asked for a listing, and what is taken from its answer. */
@@ -14,7 +15,6 @@ const kinds: Record<ProductKind, string> = {
   basket: "sepet",
   other: "bunların dışındaki her ürün",
 };
-const isKind = (value: unknown): value is ProductKind => typeof value === "string" && Object.hasOwn(kinds, value);
 
 const voices: Record<Tone, string> = {
   friendly: "Sıcak ve samimi yaz, alıcıya “sen” diye seslen.",

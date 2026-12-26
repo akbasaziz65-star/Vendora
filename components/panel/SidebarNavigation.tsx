@@ -7,7 +7,7 @@ import { SlidingIndicator } from "@/components/ui/SlidingIndicator";
 import { signOut } from "@/lib/authActions";
 import { cx } from "@/lib/cx";
 import { LogoutIcon } from "./icons";
-import { panelNavigation, type Counter } from "./navigation";
+import { panelNavigation, panelRoutes, type Counter } from "./navigation";
 import styles from "./PanelFrame.module.css";
 
 const row = cx(
@@ -44,7 +44,8 @@ export function SidebarNavigation({
               <Link
                 href={href}
                 title={narrow ? label : undefined}
-                aria-current={pathname === href ? "page" : undefined}
+                // A product belongs to the list it was opened from.
+                aria-current={pathname === href || (href === panelRoutes.listings && pathname.startsWith(`${href}/`)) ? "page" : undefined}
                 className={cx(row, "group/item aria-[current=page]:text-ink forced-colors:aria-[current=page]:underline")}
               >
                 <SlidingIndicator className="text-accent group-aria-[current=page]/item:visible [&>:first-child]:rounded-md [&>:last-child]:rounded-md" />
