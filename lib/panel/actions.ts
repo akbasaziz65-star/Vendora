@@ -2,9 +2,12 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { photoWriter } from "@/lib/ai/config";
+import { listingQuestion, readListing } from "@/lib/ai/listing";
+import { ask } from "@/lib/ai/openrouter";
 import { createClient } from "@/lib/supabase/server";
 import { photoTypes, largestPhoto } from "./photos";
-import type { Draft, Marketplace, Permission, ShopSettings, Tone } from "./types";
+import type { Draft, Marketplace, Permission, ShopSettings, Tone, WriteResult } from "./types";
 
 /* Every export can be called by anybody with any value, whatever the types say.
    Each checks its input; row level security and the column grants of the
@@ -12,7 +15,7 @@ import type { Draft, Marketplace, Permission, ShopSettings, Tone } from "./types
 
 type Database = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
-async function asSeller(work: (db: Database, userId: string) => Promise<boolean>) {
+async function asSeller<Result>(work: (db: Database, userId: string) => Promise<Result>) {
   const db = await createClient();
   const user = (await db?.auth.getUser())?.data.user;
   if (!db || !user) redirect("/giris");
@@ -177,6 +180,51 @@ export async function addPhoto(path: string): Promise<boolean> {
     if (!error || error.code === "23505") return true;
     await bucket.remove([path]);
     return false;
+  });
+}
+
+/** What the model takes in one piece. Photos of this site are far smaller. */
+const largestForModel = 6 * 1024 * 1024;
+const refusals: readonly WriteResult[] = ["missing", "written", "running", "month", "day", "site_day", "minute"];
+
+/**
+ * The agent writes a draft from the photo. The database hands out the attempt
+ * and counts it before the model is asked, and the draft waits for the seller.
+ */
+export async function writeListing(productId: string): Promise<WriteResult> {
+  if (!isId(productId)) return "missing";
+  const writer = photoWriter;
+  if (!writer) return "not_connected";
+  return asSeller(async (db): Promise<WriteResult> => {
+    const { data: claim, error } = await db.rpc("claim_listing", { product: productId });
+    if (error || !claim) return "failed";
+    if (!claim.request) return refusals.find((refusal) => refusal === claim.refused) ?? "failed";
+
+    const give = async (result: WriteResult, reason: string) => {
+      // The code only, for the logs of the host.
+      console.error(`listing not written: ${reason}`);
+      await db.rpc("fail_listing", { request: claim.request, reason });
+      return result;
+    };
+    try {
+      const { data: photo } = await db.storage.from("product-photos").download(claim.photo);
+      const type = Object.keys(photoTypes).find((name) => claim.photo.endsWith(`.${photoTypes[name]}`));
+      if (!photo || !type) return await give("failed", "photo");
+      if (photo.size > largestForModel) return await give("large", "large");
+
+      const image = `data:${type};base64,${Buffer.from(await photo.arrayBuffer()).toString("base64")}`;
+      const answer = await ask(writer, { ...listingQuestion(claim.tone), image });
+      if (!answer.ok) return await give(answer.reason === "limit" || answer.reason === "service" ? "provider_limit" : "failed", answer.reason);
+
+      const listing = readListing(answer.text);
+      if (!listing) return await give("failed", "answer");
+      if (listing === "no_product") return await give("no_product", "no_product");
+
+      const saved = await db.rpc("finish_listing", { request: claim.request, ...listing });
+      return saved.data === true ? "done" : await give("failed", "save");
+    } catch {
+      return give("failed", "error");
+    }
   });
 }
 

@@ -52,9 +52,9 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 | `shops` | Hiçbir şey | Backend: paket ve dönem |
 | `shop_settings` | Bütün tercihler | |
 | `marketplace_connections` | Üç izin, `disconnected_at` | Backend: bağlantı ve eşitleme |
-| `products` | Fotoğrafla yeni satır | Backend: metin, fiyat, stok, durum |
+| `products` | Fotoğrafla yeni satır | Ajan: metin ve tür. Backend: fiyat, stok, durum |
 | `orders`, `order_items`, `daily_sales`, `questions` | Hiçbir şey | Backend |
-| `drafts` | Metin, fiyat, `decision`, `approved_tone` | Backend: taslağın kendisi, `warning`, `sent_at` |
+| `drafts` | Metin, fiyat, `decision`, `approved_tone` | Ajan: ilan taslağı ve `warning`. Backend: cevap taslağı, `sent_at` |
 | `alerts` | `status` | Backend |
 | `weekly_summaries` | `requested` | Backend |
 | `monthly_usage`, `chats`, `chat_messages` | Hiçbir şey | Backend |
@@ -66,3 +66,26 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 - **Fotoğraf:** Özel `product-photos` alanı, `<hesap kimliği>/<ürün kimliği>.<uzantı>`. JPG, PNG, WebP, en fazla 10 MB, hesap başına 200. Tarayıcı dosyayı tek kullanımlık adrese gönderir, görüntüleme adresi bir saat geçerlidir.
 - **Örnek mağaza:** E-posta doğrulanınca veritabanı yazar (`private.open_shop`). `shops.sample_since` doluysa veri örnektir ve panel o ana göre gösterilir, yoksa örnek hafta birkaç gün sonra boşalırdı. `clear_sample()` hepsini siler.
 - **Eksik:** Hesap silinince satırlar gider, fotoğraf dosyaları kalır. Satıcı eklediği fotoğrafı silemez.
+
+## Fotoğraftan ilan
+
+`lib/panel/actions.ts` içindeki `writeListing` çalışır. Fotoğraf OpenRouter üzerinden ücretsiz bir modele gider, yanıt denetlenir ve taslak onay kuyruğuna düşer. Hiçbir şey kendiliğinden yayınlanmaz.
+
+| Dosya | Görev |
+|---|---|
+| `lib/ai/config.ts` | Anahtarı okuyan tek yer. İki değişken yoksa "bağlı değil" |
+| `lib/ai/openrouter.ts` | Dışarı giden tek çağrı. Sabit adres, yönlendirme yok, 45 saniye. Model yoğunsa 8 saniye arayla en fazla 6 kez sorar |
+| `lib/ai/listing.ts` | Talimat ve yanıtın denetimi |
+| `supabase/migrations/20261226120000_write_listings.sql`, `20261226130000_forgive_busy_provider.sql` | Hak sayımı ve taslağın yazılması |
+
+- **Giden veri:** Yalnız fotoğraf ve yazı tonu. Mağaza, müşteri ve hesap bilgisi gitmez. Tarayıcı fotoğrafı yüklemeden önce yeniden çizer, konum bilgisi silinir.
+- **Haklar:** Her deneme model çağrılmadan önce `claim_listing` ile veritabanında ayrılır. Aylık paket hakkı, mağaza başına günde 10, bütün site için günde 45 ve dakikada 5 deneme. Sağlayıcının yoğunluktan reddettiği deneme günlük haktan düşmez, mağaza bunlarla birlikte günde en fazla 30 kez deneyebilir. Aylık haktan yalnız yazılan taslak düşer. Paket sayıları `pricingData.ts` ile aynı kalmalı.
+- **Uyarı:** Modelin emin olmadığı noktalar ile metindeki fiyat, ölçü ve bağlantılar `warning` alanına yazılır. Böyle taslak toplu onaylanmaz.
+
+### Anahtar
+
+- `OPENROUTER_API_KEY` yalnız Vercel'de durur: yalnız Production, Sensitive açık. Depoya, sohbete, ekran görüntüsüne ve loga yazılmaz. Adına `NEXT_PUBLIC_` eklenmez.
+- OpenRouter'da anahtara düşük bir harcama sınırı ve bitiş tarihi verilir.
+- **Sızarsa:** OpenRouter'da anahtarı sil, yenisini oluştur, Vercel'de değiştir ve siteyi yeniden yayınla. Commit'i silmek yetmez, depo herkese açık.
+- Model: `particle-ai/particle-1:free`. 26 Aralık 2026'da beş ücretsiz model arasında yanıt veren tek model. Sık sık yoğun.
+- Ücretsiz modeller fotoğrafı saklayabilir ve eğitimde kullanabilir. Gerçek satıcılara açmadan önce veri saklamayan bir model seçilmeli, o zaman `config.ts` içindeki `:free` şartı değişir.

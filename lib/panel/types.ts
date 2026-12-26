@@ -46,6 +46,11 @@ export type Listing = {
   photo?: string;
 };
 
+/** How an attempt to write a listing from a photo ended. */
+export type WriteResult =
+  | "done" | "not_connected" | "missing" | "written" | "running" | "month" | "day" | "site_day" | "minute"
+  | "provider_limit" | "large" | "no_product" | "failed";
+
 type DraftBase = {
   id: string;
   receivedAt: Date;

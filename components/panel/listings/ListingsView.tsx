@@ -2,19 +2,22 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { FieldError } from "@/components/ui/Input";
 import { ArrowPair } from "@/components/marketing/ArrowPair";
+import { cx } from "@/lib/cx";
 import type { Listing, ListingStatus } from "@/lib/panel/types";
 import { ChoiceBar } from "../ChoiceBar";
 import { marketplaceNames } from "../names";
 import { panelRoutes } from "../navigation";
-import { EmptyState } from "../Notes";
+import { EmptyState, Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
 import { ProgressBar } from "../ProgressBar";
 import { StatusBadge } from "../StatusBadge";
 import { useGlide } from "../useGlide";
 import { ListingPicture } from "./ListingPicture";
 import { PhotoDrop } from "./PhotoDrop";
+import { useWriter } from "./useWriter";
 import { priceText } from "@/lib/panel/format";
 
 const looks = {
@@ -24,8 +27,19 @@ const looks = {
   draft: { tone: "neutral", label: "Taslak" },
 } as const satisfies Record<ListingStatus, { tone: string; label: string }>;
 
-export function ListingsView({ listings, used, limit }: { listings: readonly Listing[]; used: number; limit: number }) {
+type ListingsViewProps = {
+  listings: readonly Listing[];
+  used: number;
+  limit: number;
+  /** The model that writes from a photo is connected. */
+  connected: boolean;
+};
+
+export function ListingsView({ listings, used, limit, connected }: ListingsViewProps) {
   const { drafts, approved } = usePanel();
+  const { write, queued, failures } = useWriter(listings.map(({ id }) => id));
+  /** A draft was written from a card, not from the field above. */
+  const [ready, setReady] = useState(false);
   const [filter, setFilter] = useState<ListingStatus | "all">("all");
 
   // A text on its way to the marketplace shows here as it stands in the queue.
@@ -34,7 +48,7 @@ export function ListingsView({ listings, used, limit }: { listings: readonly Lis
     const draft = drafted.find((other) => other.type === "listing" && other.productId === listing.id);
     if (draft?.type !== "listing") return listing;
     const status = draft.decision === "approved" ? "approved" : "waiting";
-    return { ...listing, title: draft.title, price: draft.price, status, draftId: draft.id };
+    return { ...listing, title: draft.title, price: draft.price, marketplaces: draft.marketplaces, status, draftId: draft.id };
   });
   const rows = all.filter(({ status }) => filter === "all" || status === filter);
   const list = useGlide<HTMLUListElement>(rows.map(({ id }) => id));
@@ -44,7 +58,7 @@ export function ListingsView({ listings, used, limit }: { listings: readonly Lis
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <PhotoDrop />
+        <PhotoDrop connected={connected} writing={queued.length} onWrite={write} />
         <section aria-labelledby="ilan-hakki" className="flex flex-col justify-between gap-3 rounded-xl bg-dark p-5 text-white md:p-6">
           <div className="flex items-start justify-between gap-3">
             <h2 id="ilan-hakki" className="text-ui text-on-dark-muted">Bu ayki ilan hakkın</h2>
@@ -70,9 +84,12 @@ export function ListingsView({ listings, used, limit }: { listings: readonly Lis
         />
         <p role="status" className="text-ui text-muted">{rows.length} ilan gösteriliyor</p>
       </div>
+      <Outcome text={ready ? "İlan taslağı onayını bekliyor. Fiyatını ekleyip kontrol et." : undefined} className="mt-5" />
       <ul ref={list} aria-label="İlanlar" className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-4">
         {rows.map((listing) => {
           const { tone, label } = looks[listing.status];
+          const writing = queued.includes(listing.id);
+          const failure = listing.status === "draft" && !writing ? failures.get(listing.id) : undefined;
           return (
             <li key={listing.id} data-row={listing.id} className="group/listing flex flex-col overflow-clip rounded-lg bg-card">
               <ListingPicture listing={listing} />
@@ -98,6 +115,26 @@ export function ListingsView({ listings, used, limit }: { listings: readonly Lis
                     >
                       Onaya git
                     </ButtonLink>
+                  </div>
+                )}
+                {connected && listing.photo && listing.status === "draft" && (
+                  <div className="mt-auto pt-3">
+                    <div role="alert">{failure && <FieldError id={`yazilamadi-${listing.id}`}>{failure}</FieldError>}</div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      fullWidth
+                      className={cx(failure && "mt-3")}
+                      aria-label={`${writing ? "İlan yazılıyor" : failure ? "Yeniden dene" : "İlanı yazdır"}: ${listing.title}`}
+                      aria-disabled={queued.length > 0}
+                      onClick={async () => {
+                        if (queued.length) return;
+                        setReady(false);
+                        setReady((await write([listing.id])) > 0);
+                      }}
+                    >
+                      {writing ? "İlan yazılıyor…" : failure ? "Yeniden dene" : "İlanı yazdır"}
+                    </Button>
                   </div>
                 )}
               </div>
