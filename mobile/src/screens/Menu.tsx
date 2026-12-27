@@ -7,7 +7,7 @@ import { limitOf, planOf } from "@/lib/panel/limits";
 import { api } from "~/data";
 import { useNav } from "~/nav";
 import { useLoad, useShop } from "~/shop";
-import { Button, Failed, IconBox, Loading, Screen, type Icon } from "~/ui/kit";
+import { Button, IconBox, Screen, type Icon } from "~/ui/kit";
 
 const istanbul = { timeZone: "Europe/Istanbul" } as const;
 const dayOf = new Intl.DateTimeFormat("tr-TR", { day: "numeric", ...istanbul });
@@ -56,21 +56,7 @@ export function Menu() {
   const [signingOut, setSigningOut] = useState(false);
   const summary = useLoad(() => api.summary());
 
-  if (summary.error && summary.data === undefined) {
-    return (
-      <Screen title="Menü" subtitle={seller.storeName}>
-        <Failed retry={() => void summary.reload()} />
-      </Screen>
-    );
-  }
-  if (summary.loading && summary.data === undefined) {
-    return (
-      <Screen title="Menü" subtitle={seller.storeName}>
-        <Loading />
-      </Screen>
-    );
-  }
-
+  // Without the summary the menu still opens: settings and signing out live here.
   const freshAlerts = state.alerts.filter((alert) => alert.status === "open" && alert.fresh).length;
   const connected = state.stores.filter((store) => store.connected).map((store) => marketplaceNames[store.marketplace]);
   const plan = planOf(usage.plan);
@@ -93,7 +79,7 @@ export function Menu() {
         <span className="min-w-0 flex-1">
           <span className="block text-md font-semibold">{seller.name}</span>
           <span className="block text-xs text-on-dark-muted">
-            {plan.name} paketi · {connected.length} mağaza bağlı
+            {plan.name} {plan.id === "free" ? "paket" : "paketi"} · {connected.length} mağaza bağlı
           </span>
         </span>
         <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-on-dark-muted" />

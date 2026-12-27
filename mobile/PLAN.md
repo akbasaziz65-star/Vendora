@@ -35,4 +35,6 @@ Android uygulaması, APK olarak dağıtılır. Mağazaya çıkmaz.
 | Opus 2 | `Queue`, `Questions`, `Listings`, `ListingEdit`, `Assistant` | Çok durumlu akışlar, onay kuralları, fotoğraf yükleme |
 | Haiku 1 | `data/mock.ts`, sonra `Home`, `Orders`, `Menu` | Tasarımdan veri aktarma ve okunan veriyi gösterme: net tarif, düşük risk |
 | Haiku 2 | `Auth`, `Stores`, `Plan` | Sözleşmesi hazır formlar ve listeler |
-| Antigravity | `Alerts`, `Summary`, `Settings`, sonra bütün ekranların tasarımla görsel karşılaştırması | Farklı model ailesi, görüntüyü okur: kendi işimizi denetleyen ikinci göz |
+| Opus 2 (ikinci tur) | `Alerts`, `Summary`, `Settings` | Antigravity için ayrılmıştı. API anahtarı gelmeyince kullanıcı Opus'un bitirmesine karar verdi |
+
+Antigravity bu projede görev yapmadı. Görsel denetimi yönetici yaptı.

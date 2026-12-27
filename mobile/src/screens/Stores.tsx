@@ -70,7 +70,7 @@ export function Stores() {
       <section aria-labelledby="magaza-hakki" className="mt-4 rounded-lg bg-card p-5">
         <div className="flex items-baseline justify-between gap-4">
           <h2 id="magaza-hakki" className="font-semibold">{connected} / {limit} mağaza bağlı</h2>
-          <p className="text-xs text-muted">{plan} paketi</p>
+          <p className="text-xs text-muted">{plan} {shop.plan === "free" ? "paket" : "paketi"}</p>
         </div>
         <div className="mt-3">
           <Progress value={connected} most={limit} label="Bağlı mağaza hakkı" tone="ink" />

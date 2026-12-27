@@ -252,6 +252,16 @@ function detailsOf(product: Product): ListingDetails {
   };
 }
 
+/** `?demo&bos` is the shop of somebody who has just signed up. */
+const empty = new URLSearchParams(location.search).has("bos");
+if (empty) {
+  Object.assign(db, { products: [], drafts: [], alerts: [], orders: [], chats: [] });
+  db.stores = db.stores.map(({ marketplace }) => ({
+    marketplace, connected: false, permissions: { read: true, questions: true, publish: true },
+  }));
+  db.usage = { plan: "free", billing: "monthly", listings: { used: 0, approved: 0 }, answers: { used: 0, sent: 0 }, alerts: 0, summaries: 0 };
+}
+
 const sales: Overview["sales"] = {
   week: { web: 60780, marketplace: 35700 },
   lastWeek: { web: 52400, marketplace: 33740 },
@@ -267,7 +277,7 @@ const recentSales: Sale[] = [
 const CANNED_ANSWER =
   "Bu demo mağazada gerçek satış verisine bakamıyorum. Bu hafta en çok satan ürünlerini Özet ekranında görebilirsin.";
 
-const shopOf = (): Shop => ({ plan: "starter", billing: "monthly", sample: true, now: ago(0), today: ago(0) });
+const shopOf = (): Shop => ({ plan: db.usage.plan, billing: "monthly", sample: !empty, now: ago(0), today: ago(0) });
 
 function setSignedIn(value: boolean) {
   db.signedIn = value;
@@ -340,6 +350,8 @@ export const mock: Api = {
   },
   async overview(): Promise<Overview> {
     await wait();
+    const none = { web: 0, marketplace: 0 };
+    if (empty) return { agent: { listings: 0, answers: 0, alerts: 0 }, sales: { week: none, lastWeek: none, month: none }, recentSales: [] };
     return copy({ agent: db.summary.agent, sales, recentSales });
   },
   async usage(): Promise<Usage> {
@@ -369,7 +381,7 @@ export const mock: Api = {
   },
   async summary() {
     await wait();
-    return copy(db.summary);
+    return empty ? undefined : copy(db.summary);
   },
   async chats() {
     await wait();
@@ -430,7 +442,7 @@ export const mock: Api = {
   async requestPoints(summaryId, points) {
     await wait();
     if (db.summary.id !== summaryId) return false;
-    db.summary.requested = [...db.summary.requested, ...points];
+    db.summary.requested = [...points];
     return true;
   },
   async saveSettings(settings, profile) {
