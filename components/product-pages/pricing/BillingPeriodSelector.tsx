@@ -1,6 +1,5 @@
 import { cx } from "@/lib/cx";
 import styles from "./Pricing.module.css";
-import { yearlyDiscount } from "./pricingData";
 import type { BillingPeriod } from "./pricingData";
 
 const periods: readonly { value: BillingPeriod; label: string }[] = [
@@ -70,11 +69,6 @@ export function BillingPeriodSelector({ className }: { className?: string }) {
               {label}
             </span>
           </span>
-          {value === "yearly" && (
-            <span className={cx(styles.discount, "rounded-full bg-success px-2 py-1 text-2xs font-medium whitespace-nowrap text-success-ink")}>
-              {yearlyDiscount}
-            </span>
-          )}
         </label>
       ))}
     </div>

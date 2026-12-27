@@ -65,7 +65,7 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 - **Yazma sonucu:** Her işlem `true` veya `false` döner. `false` ise ekran eski haline döner ve "Kaydedilemedi" yazar. Oturum yoksa `/giris` açılır.
 - **Toplu onay:** Birden fazla taslak onaylanırken `warning` olanlar sunucuda da reddedilir.
 - **Fotoğraf:** Özel `product-photos` alanı, `<hesap kimliği>/<ürün kimliği>.<uzantı>`. JPG, PNG, WebP, en fazla 10 MB, hesap başına 200. Tarayıcı dosyayı tek kullanımlık adrese gönderir, görüntüleme adresi bir saat geçerlidir.
-- **Örnek mağaza:** E-posta doğrulanınca veritabanı yazar (`private.open_shop`). `shops.sample_since` doluysa veri örnektir ve panel o ana göre gösterilir, yoksa örnek hafta birkaç gün sonra boşalırdı. `clear_sample()` hepsini siler.
+- **Örnek mağaza:** Yeni mağazalar boş ve Ücretsiz paketle açılır (`private.open_shop`, e-posta doğrulanınca). Örnek veri yalnız daha önce açılmış mağazalarda bulunur. `shops.sample_since` doluysa veri örnektir ve panel o ana göre gösterilir, yoksa örnek hafta birkaç gün sonra boşalırdı. `clear_sample()` hepsini siler.
 - **Eksik:** Hesap silinince satırlar gider, fotoğraf dosyaları kalır.
 
 ## İlanı düzenleme
@@ -91,8 +91,8 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 
 | Dosya | Görev |
 |---|---|
-| `lib/ai/config.ts` | Anahtarı okuyan tek yer. İki değişken yoksa "bağlı değil" |
-| `lib/ai/openrouter.ts` | Dışarı giden tek çağrı. Sabit adres, yönlendirme yok, 45 saniye. Model yoğunsa 8 saniye arayla en fazla 6 kez sorar |
+| `lib/ai/config.ts` | Anahtarı okuyan tek yer. Anahtar ya da model adı yoksa "bağlı değil". Fotoğraf ve ücretsiz sohbet modeli `:free` ile bitmeli, ücretli sohbet modeli ayrı değişkendedir ve adında `:` olamaz ve `openrouter/` ile başlayamaz |
+| `lib/ai/openrouter.ts` | Dışarı giden tek çağrı. Sabit adres, yönlendirme yok. İlanda 45 saniye, model yoğunsa 8 saniye arayla en fazla 6 kez sorar. Sohbette 15 saniye, 1,5 saniye arayla en fazla 2 kez, toplam en çok 20 saniye kadar |
 | `lib/ai/listing.ts` | Talimat ve yanıtın denetimi |
 | `supabase/migrations/20261226120000_write_listings.sql`, `20261226130000_forgive_busy_provider.sql` | Hak sayımı ve taslağın yazılması |
 
@@ -110,11 +110,11 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 | `lib/ai/chat.ts` | Talimat, kişisel bilgi temizliği ve yanıtın denetimi |
 | `supabase/migrations/20261226140000_answer_chats.sql` | Kayıt, silme ve haklar |
 
-- **Hazır cevap:** Satış, kargo, stok, çok satan, onay ve uyarı soruları. Her kelimesi tanınmayan soru hazır cevap almaz, böylece "geçen yıl kaç sipariş geldi" bugünün sayısını göstermez. Yeni kelime eklerken olumsuz ve emir biçimlerini dışarıda bırak.
+- **Hazır cevap:** Satış, kargo, stok, çok satan, onay, uyarı, paket hakkı ve kampanya önerisi soruları ile selam ve teşekkür. Model çağrılmaz, hak düşmez. Kampanya önerisi son 7 günün satışından ve stoktan yazılır. Yalnız stoğu 10 adetin üstünde ve o haftaki satışının en az 4 katı olan ürün önerilir. Her kelimesi tanınmayan soru hazır cevap almaz, böylece "geçen yıl kaç sipariş geldi" bugünün sayısını göstermez. Yeni kelime eklerken olumsuz ve emir biçimlerini dışarıda bırak.
 - **Modele giden:** Soru, son 6 mesaj, satış ve sipariş toplamları, en fazla 30 ürünün adı, stoğu ve fiyatı. Müşteri, mağaza ve hesap adı gitmez. Sipariş numarası, e-posta ve uzun numaralar metinden silinir.
-- **Saklama:** İstek `zdr` ve `data_collection: "deny"` ile gider. Bu şartı sağlayan sunucu yoksa istek yanıtsız kalır.
-- **Haklar:** Mağaza başına günde 10 serbest soru ve aynı anda tek soru. Bütün site için günde 20 soru, ilanlarla birlikte 45. Yoğunluk reddi haktan düşmez, onlarla birlikte en fazla 30. Dakikada 20 mesaj, en fazla 50 sohbet, sohbet başına 200 mesaj.
-- **Model:** `z-ai/glm-5.3:free`, `OPENROUTER_CHAT_MODEL`. 26 Aralık 2026'da 49 denemenin hiçbirine yanıt vermedi, hepsi yoğunluk. Türkçe kalitesi görülmedi. Değişken boşsa yalnız hazır cevaplar çalışır.
+- **Saklama:** İstek `zdr` ve `data_collection: "deny"` ile gider. Bu şartı sağlayan sunucu yoksa istek yanıtsız kalır. En hızlı sunucu önce denenir (`sort: "latency"`), milyon token başına giriş 1, çıkış 3 doların üstündeki sunucu kullanılmaz (`max_price`).
+- **Haklar:** Mağaza başına günde 10 serbest soru ve aynı anda tek soru. Bütün site için günde 20 soru, ilanlarla birlikte 45. Yalnız yoğunluk reddi haktan düşmez, onlarla birlikte en fazla 30. Zaman aşımı satıcıya yoğunluk olarak gösterilir ama günlük haktan düşer. Dakikada 20 mesaj, en fazla 50 sohbet, sohbet başına 200 mesaj. Ücretli modelde de aynı kalır, çünkü harcamayı da sınırlar. Model kendini kanıtlayınca yeni bir migration ile artırılır.
+- **Model:** `z-ai/glm-5.3:free`, `OPENROUTER_CHAT_MODEL`. 26 Aralık 2026'da 49 denemenin hiçbirine yanıt vermedi, hepsi yoğunluk. Türkçe kalitesi görülmedi. `OPENROUTER_PAID_CHAT_MODEL` geçerli bir ad taşıyorsa ücretsiz modelin yerine geçer. Para harcar: OpenRouter'da kredi ve anahtarda harcama sınırı ister. Kurduktan sonra gerçek bir soruyla dene, `max_price` altında sunucu yoksa "Yanıt yazılamadı" görünür. İki değişken de boşsa yalnız hazır cevaplar çalışır.
 
 ### Anahtar
 

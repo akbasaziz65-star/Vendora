@@ -28,6 +28,9 @@ export default function PricingPage() {
           lead="Ücretsiz başla. Ajanın senin için yazdığı ilan ve cevap sayısı arttıkça paketini yükselt."
         />
         <PricingPlans />
+        <p className="mt-6 text-center text-sm text-muted">
+          Ödeme henüz açık değil. Şimdilik her yeni hesap Ücretsiz paketle açılır.
+        </p>
       </div>
       <PlanComparison />
       <FAQSection

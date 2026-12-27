@@ -1,5 +1,8 @@
+import { formatLimit } from "@/components/product-pages/pricing/pricingData";
 import type { createClient } from "@/lib/supabase/server";
 import { dateRange, dayKey, lastSevenDays, longDate, money, monthOf, noonOf, priceText, searchable } from "./format";
+import { limitOf, planOf } from "./limits";
+import { getUsage } from "./queries";
 import type { Channel, ChatMessage } from "./types";
 
 /* Answers that come straight from the tables, without a model. A question
@@ -9,7 +12,8 @@ import type { Channel, ChatMessage } from "./types";
 type Database = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 type Period = "today" | "yesterday" | "week" | "last_week" | "month";
 export type Known =
-  | { topic: "hello" | "stock" | "shipping" | "pending" | "alerts" }
+  | { topic: "hello" | "thanks" | "stock" | "shipping" | "pending" | "alerts" | "usage" }
+  | { topic: "campaign"; newYear: boolean }
   | { topic: "sales" | "best"; period: Period };
 export type Answer = Pick<ChatMessage, "text" | "ranking" | "after"> & { period?: string };
 
@@ -28,7 +32,7 @@ const small = "lutfen|bana|benim|simdi|su|an|anda|var|mi|mu|merhaba|selam|goster
 const products = "urun(ler|lerim|lerin|lerimi|lerimin|u|um)?";
 const orders = "siparis(ler|lerim|leri|lerimi|im|i|in)?";
 const which = "hangi|hangisi|hangileri|neler|listele|kac|tane|adet|olan|olanlar";
-const topics: readonly { topic: Exclude<Known["topic"], "hello">; needs: RegExp; words: string }[] = [
+const topics: readonly { topic: Exclude<Known["topic"], "hello" | "thanks">; needs: RegExp; words: string }[] = [
   { topic: "best", needs: /\ben cok sat(an|ilan|tigim)/, words: `en|cok|sat(an|anlar|anlari|ilan|ilanlar|tigim)|${products}|${which}` },
   {
     topic: "stock",
@@ -49,13 +53,28 @@ const topics: readonly { topic: Exclude<Known["topic"], "hello">; needs: RegExp;
   {
     topic: "sales",
     needs: /\bsiparis|\bsatis|\bsatt|\bciro/,
-    words: `siparis(im|ler|lerim)?|satis(im|lar|larim)?|satt(im|ik)|ciro(m|su)?|gel(di|en)|al(dim|dik)|yap(tim|tik|ildi)|ol(du|an)|kac|ne|kadar|tane|adet|nedir`,
+    words: `siparis(im|ler|lerim)?|satis(im|lar|larim)?|satt(im|ik)|ciro(m|su)?|gel(di|en)|al(dim|dik)|yap(tim|tik|ildi)|ol(du|an)|kac|ne|kadar|tane|adet|nedir|nasil|gidiyor`,
+  },
+  // Other occasions than the new year are for the model.
+  {
+    topic: "campaign",
+    // Only when advice is asked for, not "kampanya var mı".
+    needs: /^(?=.*\bkampanya)(?=.*\b(oner|fikir|fikri|yap))/,
+    words: `kampanya(lar|si)?|oner(i|ir|isi|iler)?|yilbasi(na|nda)?|icin|ne|yap(abilirim|ayim|sam)|fikir|fikri`,
+  },
+  {
+    topic: "usage",
+    needs: /\bhak(kim|larim)|\bpaket(im|imde|teyim)\b/,
+    words: `hak(kim|kimi|larim|larimi)|paket(im|imde|teyim)?|kal(di|an)|kullan(dim)|ilan|cevap|ne|kadar|hangi|kac`,
   },
 ];
 
 export function readQuestion(question: string): Known | undefined {
   let text = searchable(question).replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  if (/^(merhaba|selam|selamlar|merhabalar)$/.test(text)) return { topic: "hello" };
+  if (/^(merhaba|selam|selamlar|merhabalar|neler yapabilirsin|ne yapabilirsin|yardim|gunaydin|iyi aksamlar)$/.test(text)) {
+    return { topic: "hello" };
+  }
+  if (/^(tesekkurler|tesekkur ederim|sag ol|sagol)$/.test(text)) return { topic: "thanks" };
   const found = periods.filter(([pattern, period]) => {
     const rest = text.replace(pattern, " ");
     const hit = rest !== text;
@@ -72,7 +91,20 @@ export function readQuestion(question: string): Known | undefined {
     const known = new RegExp(`^(${words}|${small})$`);
     if (!text.split(" ").every((word) => known.test(word))) continue;
     if (topic === "best") return { topic, period: period ?? "week" };
-    if (topic === "sales") return period && { topic, period };
+    if (topic === "sales") {
+      // "nasıl gidiyor" and a closing "nasıl" ask about these days. "nasıl sipariş aldım" does not.
+      const asked = period ?? (/\bnasil( gidiyor\b|$)/.test(text) ? "week" : undefined);
+      return asked && { topic, period: asked };
+    }
+    if (topic === "campaign") {
+      if (period && period !== "week") return undefined;
+      return { topic, newYear: /\byilbasi/.test(text) };
+    }
+    if (topic === "usage") {
+      // "paketim ne kadar" asks for the price.
+      if (/\bne kadar\b/.test(text) && !/\b(hak|kal|kullan)/.test(text)) return undefined;
+      return !period || period === "month" ? { topic } : undefined;
+    }
     // These tell how things stand now.
     if (!period || period === "today") return { topic };
   }
@@ -153,7 +185,57 @@ const lines = (...parts: (string | false | undefined)[]) => parts.filter(Boolean
 export async function answerFrom(db: Database, known: Known, now: Date): Promise<Answer> {
   switch (known.topic) {
     case "hello":
-      return { text: "Merhaba! Siparişlerini, satışlarını, stoğunu, kargoyu ve uyarılarını sorabilirsin." };
+      return {
+        text: "Merhaba! Siparişlerini, satışlarını, stoğunu, kargoyu, uyarılarını ve paket hakkını sorabilir, kampanya önerisi isteyebilirsin.",
+      };
+
+    case "thanks":
+      return { text: "Rica ederim. Başka bir sorun olursa yaz." };
+
+    case "usage": {
+      const usage = await getUsage();
+      const plan = planOf(usage.plan);
+      const right = (feature: "listings" | "answers", kind: string) => {
+        const limit = limitOf(plan.id, feature);
+        const { used } = usage[feature];
+        return `Bu ay ${formatLimit(limit)} ${kind} hakkının ${formatLimit(used)} tanesini kullandın, ${formatLimit(Math.max(0, limit - used))} hakkın kaldı.`;
+      };
+      const answers = limitOf(plan.id, "answers") > 0 ? right("answers", "cevap") : "Müşteri cevabı bu pakette yok.";
+      return { text: `${plan.name} paketindesin. ${right("listings", "ilan")} ${answers}` };
+    }
+
+    case "campaign": {
+      const { from, to, dates } = spanOf("week", now);
+      const [{ products, orders }, sales] = await Promise.all([bestOf(db, from, to), salesOf(db, from, to)]);
+      // Counted, not low, and enough for four weeks like the last one.
+      const enough = ({ stock, sold }: (typeof products)[number]) =>
+        stock !== undefined && stock > lowStock && stock >= 4 * sold;
+      const [first, second] = products.filter(enough);
+      const short = products.find((product) => product.stock !== undefined && !enough(product));
+      const leaveOut = short && `• Kampanyaya katma: ${short.name}, stokta ${short.stock} adet kaldı.`;
+      const missing = products.length > 0 && sales.count > orders &&
+        `Ürün dökümü ${orders} siparişte kayıtlı, dönemin toplamı ${sales.count} sipariş. Öneri yalnız dökümü olanlara göre.`;
+      const byHand = "indirimi maliyetine göre belirle ve bitiş tarihi koy.";
+      if (!first) {
+        const why = products.length
+          ? "Son 7 günde satılanlar arasında kampanyaya yetecek stoğu kayıtlı bir ürün yok."
+          : sales.count
+            ? "Son 7 günde sipariş var ama ürün dökümü kayıtlı değil, bu yüzden satışlara bakarak ürün öneremiyorum."
+            : "Kampanya önerecek kadar satış ve stok verin henüz yok.";
+        return { text: lines(why, leaveOut, missing, `Başlangıç için stoğu yeterli bir ürün seç, ${byHand}`) };
+      }
+      return {
+        text: lines(
+          `Bu bir öneri, son 7 günün (${dates}) satışlarına bakarak yazdım:`,
+          `• Öne çıkar: ${first.name}. ${first.sold} adet sattı, stokta ${first.stock} adet var.`,
+          second && `• Birlikte sun: ${first.name} ve ${second.name}.`,
+          leaveOut,
+          known.newYear && "• Kargonun yılbaşından önceki son gönderim gününü ilana yaz.",
+          missing,
+          "İndirim oranını maliyetine göre sen belirle. Fiyatları ben değiştiremem.",
+        ),
+      };
+    }
 
     case "sales": {
       const { from, to, name, dates } = spanOf(known.period, now);

@@ -672,12 +672,11 @@ Bütün paket verisi `pricing/pricingData.ts` içindedir. Kartlar, karşılaşt�
 
 | Değişiklik | Yer |
 |---|---|
-| Fiyat | `paid` nesnesi. İki ücretli paketin fiyatı ayrışınca her pakete kendi `prices` değerini ver |
-| Yıllık indirim | `yearlyDiscount` |
+| Fiyat | Paketin `prices` değeri: `paid(aylık dolar)` |
 | Limit veya özellik | `features` |
 | Karttaki satırlar ve sırası | Paketin `highlights` dizisi |
 
-- `[FİYAT]`, `[YILLIK FİYAT]` ve `[İNDİRİM]` yer tutucudur. Karar verilmeden değer yazma.
+- Yıllık fiyat 12 aylık tutardır, indirim içermez. Fiyatlar bilgi içindir, ödeme henüz açık değil.
 - **`BillingPeriodSelector`:** İki gerçek radyo düğmesidir, seçimi tarayıcı tutar. Fiyatı `Pricing.module.css` değiştirir, bu yüzden seçici `styles.plans` içinde kalmalı. JavaScript olmadan da çalışır.
 - **Dönem geçişi:** `PlanStage`, seçiciyi ve kartları `periodMotion.ts` dosyasına bağlar. Işık seçiciden ücretli kartlara gider, fiyat ışık varınca döner, ardından 12 ay göstergesi dolar veya boşalır. Fikir değişirse yoldaki ışık seçiciye geri döner. 1024 px altında çizgi yoktur, kartlar sırayla tepki verir. Fiyatı dönemle değişmeyen paket hareket etmez.
 - **Kartlar:** 1024 px'ten sonra satırları `subgrid` ile ortaktır, fiyat, buton ve liste aynı hizada başlar. Bir karta altıncı satır ekleme. Işığın kart kenarındaki çizimi `absolute` olduğu için satır kaplamaz. 768–1023 px arasında liste sağ kolona geçer.
@@ -808,6 +807,7 @@ Kabuk `app/(panel)/panel/layout.tsx`, parçalar `components/panel/`, veriler `li
 | `useGlide` | Listede kalan satırları yeni yerine kaydırır. Satırlara `data-row` ver |
 | `queue/` | Onay kuyruğu ve sorular. `useReview` seçme, düzenleme, onaylama, reddetme ve geri almayı ortak yürütür |
 | `listings/`, `alerts/`, `summary/`, `assistant/`, `stores/`, `settings/` | Kendi sayfalarının parçaları |
+| `plan/` | Paket sayfasının yükseltme bölümü. Ödeme kapalıdır, düğmeler yalnız bunu söyler, paketi değiştirmez |
 | `PanelFrame` | Kenar çubuğu, daraltma ve açık yüzey. Tercih `vendora-sidebar` çerezinde durur. Logo Genel bakış'a gider, oradayken sayfayı yeniden istemez |
 | `SidebarNavigation`, `navigation.ts` | Menü, sayaçlar ve bütün panel adresleri. Adresi başka yerde yazma |
 | `HeaderActions` | Vendora AI, uyarılar ve hesap menüsü. `compact` yalnız baş harfleri gösterir |

@@ -6,8 +6,8 @@ import { getChats, getShop } from "@/lib/panel/queries";
 
 export const metadata: Metadata = { title: "Vendora AI — Vendora" };
 
-/** Seconds. The model needs up to 70 with new tries, see lib/ai/openrouter.ts. */
-export const maxDuration = 100;
+/** Seconds. A free question takes about 20 at worst, see lib/ai/openrouter.ts. */
+export const maxDuration = 40;
 
 export default async function AssistantPage() {
   const [chats, { now, sample }] = await Promise.all([getChats(), getShop()]);

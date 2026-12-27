@@ -23,13 +23,13 @@ npm run dev
 | `/fiyatlar` | Aylık ve yıllık paket karşılaştırması |
 | `/giris`, `/kayit` | Giriş, kayıt, şifre sıfırlama ve tek kullanımlık kod |
 | `/yeni-sifre`, `/baglanti-gecersiz` | E-postadaki bağlantıların açtığı ekranlar |
-| `/panel` | Yönetim paneli, yeni hesap örnek veriyle açılır: genel bakış, onay kuyruğu, ilanlar, sorular, uyarılar, haftalık özet, Vendora AI, mağazalar, paket, ayarlar ve siparişler |
+| `/panel` | Yönetim paneli, yeni hesap boş açılır: genel bakış, onay kuyruğu, ilanlar, sorular, uyarılar, haftalık özet, Vendora AI, mağazalar, paket, ayarlar ve siparişler |
 
 ## Entegrasyon durumu
 
 Hesap işlemleri Supabase ile çalışır. [Kurulum ve kararlar](docs/AUTH.md) ile [işlemler ve veri](docs/API.md) ayrı belgelerde. Kullanım koşulları ve KVKK metinleri hazır olmadan gerçek kullanıcı kaydı alınmamalı.
 
-Satış ve mağaza verileri örnektir. Ücretli paket fiyatları ve indirimler yer tutucudur. Ödeme, gerçek mağaza bağlantısı ve ilan yayınlama işlemleri yapılmaz.
+Paket fiyatları yalnız bilgi içindir, ödeme henüz açık değil. Örnek satış ve mağaza verileri yalnız eski mağazalarda bulunur. Gerçek mağaza bağlantısı ve ilan yayınlama işlemleri yapılmaz.
 
 ## Geliştirme
 

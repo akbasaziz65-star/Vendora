@@ -347,8 +347,9 @@ export async function askAgent(chatId: string | null, text: string): Promise<Cha
           : { data: [] },
       ]);
       const before = ((last ?? []) as { from: "seller" | "agent"; text: string }[]).reverse();
-      const answer = await ask(chatWriter, { ...chatQuestion(question, before, facts), unkept: true, hurry: 25_000 });
-      if (!answer.ok) return await give(answer.reason === "limit" || answer.reason === "service" ? "busy" : "failed", answer.reason);
+      const answer = await ask(chatWriter, { ...chatQuestion(question, before, facts), unkept: true, quick: true });
+      // For the seller a slow service is a busy one. The log keeps the real reason.
+      if (!answer.ok) return await give(["limit", "service", "timeout"].includes(answer.reason) ? "busy" : "failed", answer.reason);
       const reply = readReply(answer.text);
       if (!reply) return await give("failed", "answer");
       const saved = outcome(await db.rpc("finish_chat", { request, chat: chatId, question, answer: reply }));

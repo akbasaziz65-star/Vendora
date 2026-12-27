@@ -15,7 +15,7 @@ import { AgentMessage } from "./AgentMessage";
 
 const suggestions = ["Bugün kaç sipariş geldi?", "Kargoda bekleyenleri listele", "Yılbaşı için kampanya öner", "Stoğu azalan ürünler"];
 const welcome = "Merhaba! Satış, stok, kargo ya da kampanyalarınla ilgili ne öğrenmek istersin?";
-const known = "Siparişlerini, satışlarını, stoğunu, kargoyu ve uyarılarını hemen yanıtlayabilirim.";
+const known = "Siparişlerini, satışlarını, stoğunu, kargoyu, uyarılarını ve paket hakkını hemen yanıtlayabilir, kampanya önerebilirim.";
 
 /** Why a question got no answer. It is not stored then. */
 const reasons: Record<ChatRefusal | "lost", string> = {
@@ -165,7 +165,7 @@ export function AssistantView({ chats, week, sample, connected }: {
           <h2 className="font-semibold">Yanıtlar nereden geliyor?</h2>
           <p className="mt-1 text-body">
             {sample && "Mağazandaki veriler örnek, yanıtlar da onları anlatır. "}
-            Sipariş, satış, stok, kargo ve uyarı soruları panelindeki verilerden yanıtlanır.
+            Sipariş, satış, stok, kargo, uyarı, paket hakkı ve kampanya önerisi soruları panelindeki verilerden yanıtlanır.
             {connected
               ? " Diğer sorular satış toplamların ve ürün bilgilerinle birlikte dış bir yapay zekâ hizmetine gider."
               : " Diğer sorular için yapay zekâ henüz bağlı değil."}
@@ -221,7 +221,7 @@ export function AssistantView({ chats, week, sample, connected }: {
             )}
             {shown && <SellerMessage>{shown.text}</SellerMessage>}
             {shown && !shown.failure && (
-              <p className="animate-fade-up text-sm text-body [--enter-delay:150ms]">Yanıt hazırlanıyor… Yoğunlukta bir dakikayı bulabilir.</p>
+              <p className="animate-fade-up text-sm text-body [--enter-delay:150ms]">Yanıt hazırlanıyor… Yaklaşık 20 saniyeyi geçmez.</p>
             )}
             {shown?.failure && (
               <Note look="info" className="animate-fade-up">

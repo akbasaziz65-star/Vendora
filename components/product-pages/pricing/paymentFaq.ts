@@ -1,10 +1,16 @@
 import type { FAQItem } from "../shared/FAQAccordion";
-import { featureValue, formatLimit } from "./pricingData";
+import { featureValue, formatLimit, plans } from "./pricingData";
+import type { PlanId } from "./pricingData";
 
 const freeListings = formatLimit(Number(featureValue("free", "listings")));
 const freeStores = formatLimit(Number(featureValue("free", "stores")));
+const monthlyPrice = (id: PlanId) =>
+  plans.find((plan) => plan.id === id)!.prices.monthly.amount;
 
-/** Payment, renewal and cancellation terms are not decided. Do not guess. */
+/**
+ * Payment is closed, and renewal and cancellation terms are not decided. Do
+ * not guess them.
+ */
 export const paymentFaq: readonly FAQItem[] = [
   {
     id: "free-plan",
@@ -20,8 +26,7 @@ export const paymentFaq: readonly FAQItem[] = [
   {
     id: "prices",
     question: "Fiyatlar neye göre belirleniyor?",
-    answer:
-      "Paketler; ajanın hazırladığı aylık ilan ve cevap sayısına, bağlayabildiğin mağaza sayısına göre ayrılır. Ücretli paketlerin fiyatları ve yıllık indirim henüz kesinleşmedi. Belli olduğunda bu sayfada göreceksin.",
+    answer: `Paketler; ajanın hazırladığı aylık ilan ve cevap sayısına, bağlayabildiğin mağaza sayısına göre ayrılır. Başlangıç ayda ${monthlyPrice("starter")}, Pro ayda ${monthlyPrice("pro")}. Yıllık fiyat 12 aylık tutardır, indirim içermez. Ödeme henüz açık değil.`,
   },
   {
     id: "cancel",

@@ -5,13 +5,15 @@ import "server-only";
    the answer of the provider is logged; what went wrong is told by a code. */
 
 const address = "https://openrouter.ai/api/v1/chat/completions";
-/** For one answer. With the pauses below it stays under maxDuration of the page. */
-const patience = 45_000;
 /* Free models are often busy and say so at once. A few more tries help; after
-   the last moment none is started, so the seller does not wait forever. */
-const tries = 6;
-const pause = 8_000;
-const lastStart = 45_000;
+   the last moment none is started, so the seller does not wait forever.
+   `patience` is for one answer. Each pace stays under maxDuration of its page. */
+const paces = {
+  normal: { tries: 6, pause: 8_000, lastStart: 45_000, patience: 45_000, tokens: 4000 },
+  /* The chat, where somebody is watching: about 20 seconds at worst. */
+  quick: { tries: 2, pause: 1_500, lastStart: 5_000, patience: 15_000, tokens: 1500 },
+};
+type Pace = (typeof paces)[keyof typeof paces];
 
 export type AskFailure = "key" | "credit" | "limit" | "timeout" | "service" | "model" | "answer";
 export type Asked = { ok: true; text: string } | { ok: false; reason: AskFailure };
@@ -28,8 +30,8 @@ type Question = {
   last?: readonly { role: "user" | "assistant"; content: string }[];
   /** Only providers that neither keep nor learn from what they are sent. Without one nothing is sent. */
   unkept?: boolean;
-  /** Milliseconds after which no new try starts. */
-  hurry?: number;
+  /** Fewer tries, less waiting and a shorter answer. */
+  quick?: boolean;
 };
 
 function reasonOf(status: unknown): AskFailure {
@@ -53,28 +55,32 @@ type Writer = { key: string; model: string };
 
 export async function ask(writer: Writer, question: Question): Promise<Asked> {
   const start = Date.now();
+  const pace = paces[question.quick ? "quick" : "normal"];
   for (let turn = 1; ; turn += 1) {
-    const { again, ...answer } = await askOnce(writer, question);
-    if (!again || turn === tries || Date.now() - start + pause > (question.hurry ?? lastStart)) return answer;
-    await new Promise((resolve) => setTimeout(resolve, pause));
+    const { again, ...answer } = await askOnce(writer, question, pace);
+    if (!again || turn === pace.tries || Date.now() - start + pace.pause > pace.lastStart) return answer;
+    await new Promise((resolve) => setTimeout(resolve, pace.pause));
   }
 }
 
-async function askOnce({ key, model }: Writer, question: Question): Promise<Attempt> {
+async function askOnce({ key, model }: Writer, question: Question, pace: Pace): Promise<Attempt> {
   try {
     const response = await fetch(address, {
       method: "POST",
       redirect: "error",
       cache: "no-store",
-      signal: AbortSignal.timeout(patience),
+      signal: AbortSignal.timeout(pace.patience),
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({
         model,
-        max_tokens: 4000,
+        max_tokens: pace.tokens,
         temperature: 0.3,
         reasoning: { effort: "low", exclude: true },
         ...(question.schema && { response_format: { type: "json_schema", json_schema: { ...question.schema, strict: true } } }),
-        ...(question.unkept && { provider: { zdr: true, data_collection: "deny" } }),
+        // The fastest provider first, never above these dollars per million tokens.
+        ...(question.unkept && {
+          provider: { zdr: true, data_collection: "deny", sort: "latency", max_price: { prompt: 1, completion: 3 } },
+        }),
         messages: [
           { role: "system", content: question.system },
           ...(question.last ?? []),

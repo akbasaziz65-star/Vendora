@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { BarsIcon, CameraIcon, ChatIcon } from "@/components/marketing/icons";
+import { BarsIcon, CameraIcon, ChatIcon, CheckIcon } from "@/components/marketing/icons";
 import { BellIcon } from "@/components/panel/icons";
 import { PanelPage } from "@/components/panel/PanelPage";
+import { UpgradePlans } from "@/components/panel/plan/UpgradePlans";
 import { UsageStores } from "@/components/panel/stores/UsageStores";
 import { UsageRow } from "@/components/panel/UsageRow";
-import { ButtonLink } from "@/components/ui/Button";
+import { planHighlights } from "@/components/product-pages/pricing/pricingData";
 import { dateRange, longDate, monthOf } from "@/lib/panel/format";
 import { limitOf, planOf } from "@/lib/panel/limits";
 import { getShop, getUsage } from "@/lib/panel/queries";
@@ -33,7 +34,7 @@ export default async function PlanPage() {
   ];
 
   return (
-    <PanelPage title="Paket ve kullanım" lead="Bu ayki haklarının ne kadarını kullandığını gör.">
+    <PanelPage title="Paket ve kullanım" lead="Hangi pakette olduğunu, ne kadar hakkın kaldığını ve yükseltme seçeneklerini gör.">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section aria-labelledby="paket" className="flex flex-col items-start rounded-xl bg-ink p-5 text-white md:p-6">
           <div className="flex w-full items-center justify-between gap-3">
@@ -47,8 +48,18 @@ export default async function PlanPage() {
           <p className="mt-2 text-ui text-on-dark-muted">
             Haklarının yenileneceği tarih: <strong className="text-white">{longDate(month.next)}</strong> · {month.daysLeft} gün kaldı
           </p>
-          <ButtonLink href="/fiyatlar" variant="onDark" size="sm" className="mt-5">Paketleri karşılaştır</ButtonLink>
-          <p className="mt-4 text-xs text-on-dark-muted">Ödeme henüz açık değil. Paket değişikliği açıldığında buradan yapılacak.</p>
+          <ul className="mt-5 grid w-full gap-3 border-t border-shell pt-5 text-ui">
+            {planHighlights(plan)
+              .filter(({ included }) => included)
+              .map(({ text }) => (
+                <li key={text} className="flex gap-3">
+                  <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-ink">
+                    <CheckIcon className="size-3" strokeWidth="2.5" />
+                  </span>
+                  <span className="min-w-0">{text}</span>
+                </li>
+              ))}
+          </ul>
         </section>
 
         <section aria-labelledby="kullanim" className="rounded-xl bg-card p-5 md:p-6">
@@ -63,6 +74,8 @@ export default async function PlanPage() {
           </div>
         </section>
       </div>
+
+      <UpgradePlans current={plan.id} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
         <section aria-labelledby="harcama" className="rounded-xl bg-card p-5 md:p-6">

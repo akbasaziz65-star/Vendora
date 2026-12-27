@@ -2,8 +2,8 @@
  * The only source of plan data. The cards, the comparison table and the
  * payment questions all read it, so a limit is changed in one place.
  *
- * Prices in square brackets are placeholders until they are decided. Replace
- * them here; never fill in an estimate.
+ * The prices are for display only: payment is not open yet. A year costs
+ * twelve months, so it includes no discount.
  */
 
 export type PlanId = "free" | "starter" | "pro";
@@ -74,14 +74,11 @@ export type Plan = {
   highlights: readonly Highlight[];
 };
 
-const free = { amount: "₺0", unit: "her zaman" };
-const paid: Plan["prices"] = {
-  monthly: { amount: "[FİYAT]", unit: "/ ay" },
-  yearly: { amount: "[YILLIK FİYAT]", unit: "/ yıl" },
-};
-
-/** Shown next to "Yıllık". */
-export const yearlyDiscount = "[İNDİRİM]";
+const free = { amount: "$0", unit: "her zaman" };
+const paid = (dollars: number): Plan["prices"] => ({
+  monthly: { amount: `$${dollars}`, unit: "/ ay" },
+  yearly: { amount: `$${dollars * 12}`, unit: "/ yıl" },
+});
 
 export const plans: readonly Plan[] = [
   {
@@ -96,7 +93,7 @@ export const plans: readonly Plan[] = [
     id: "starter",
     name: "Başlangıç",
     audience: "Tek başına satış yapanlar için",
-    prices: paid,
+    prices: paid(20),
     action: "Başlangıç ile başla",
     featured: true,
     highlights: ["listings", "answers", "alerts", "summary", "stores"],
@@ -105,7 +102,7 @@ export const plans: readonly Plan[] = [
     id: "pro",
     name: "Pro",
     audience: "2-3 kişilik ekipler için",
-    prices: paid,
+    prices: paid(50),
     action: "Pro ile başla",
     highlights: [
       "listings",
