@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent, FocusEvent } from "react";
-import type { AuthError, AuthField, AuthResult, FieldErrors } from "@/lib/auth";
+import { auth, type AuthError, type AuthField, type AuthResult, type FieldErrors } from "@/lib/auth";
 import type { FieldRule } from "@/lib/authValidation";
 
 export type Notice = {
@@ -25,6 +25,19 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
   const [announcement, setAnnouncement] = useState("");
   const [notice, setNotice] = useState<Notice>({ key: 0 });
   const [pending, setPending] = useState<string>();
+  const [confirmationEmail, setConfirmationEmail] = useState<string>();
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = window.setTimeout(() => setWait(wait - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+
+  function resetConfirmation() {
+    setConfirmationEmail(undefined);
+    setWait(0);
+    setNotice(({ key }) => ({ key }));
+  }
 
   /** Shows exactly these errors and goes to the first. False without any. */
   function showErrors(form: HTMLFormElement, found: FieldErrors) {
@@ -58,8 +71,10 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
     success?: string,
   ): Promise<boolean> {
     if (pending) return false;
+    const email = action === "signUp" || action === "signIn" ? inputOf(form, "email").value.trim() : undefined;
+    if (action !== "resendConfirmation") resetConfirmation();
+    else setNotice(({ key }) => ({ key }));
     setPending(action);
-    setNotice(({ key }) => ({ key }));
 
     const result = await request().catch(
       (): AuthResult => ({
@@ -73,6 +88,15 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
       return true;
     }
     setPending(undefined);
+    if (email && inputOf(form, "email").value.trim() === email) {
+      if (action === "signUp" && result.ok) {
+        setConfirmationEmail(email);
+        setWait(60);
+      } else if (!result.ok && result.error.code === "email_not_confirmed") {
+        setConfirmationEmail(email);
+      }
+    }
+    if (action === "resendConfirmation" && (result.ok || result.error.code === "email_rate_limited")) setWait(60);
     if (result.ok) {
       setNotice(({ key }) => ({ key: key + 1, success }));
       return true;
@@ -83,6 +107,16 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
       return false;
     setNotice(({ key }) => ({ key: key + 1, error }));
     return false;
+  }
+
+  function resend(form: HTMLFormElement | null) {
+    if (!form || pending || wait || !confirmationEmail) return;
+    if (inputOf(form, "email").value.trim() !== confirmationEmail) {
+      resetConfirmation();
+      return;
+    }
+    void send(form, "resendConfirmation", () => auth.resendConfirmation({ email: confirmationEmail }),
+      "Bu adreste doğrulama bekleyen bir kayıt varsa yeni bağlantı için gelen kutunu ve spam klasörünü kontrol et. En son gelen bağlantıyı kullan.");
   }
 
   /** On the way to another text field, checks the ones already filled in. */
@@ -111,6 +145,7 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
     const target: EventTarget = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     const field = fieldOf(target);
+    if (field === "email" && confirmationEmail && target.value.trim() !== confirmationEmail) resetConfirmation();
     if (!errors[field] || rules[field]?.(target) === errors[field]) return;
     setErrors((current) => ({ ...current, [field]: undefined }));
     setAnnouncement("");
@@ -121,6 +156,10 @@ export function useAuthForm(rules: Partial<Record<AuthField, FieldRule>>) {
     announcement,
     notice,
     pending,
+    confirming: Boolean(confirmationEmail),
+    wait,
+    resend,
+    resetConfirmation,
     check,
     send,
     fieldEvents: { onFocus: handleFocus, onChange: handleChange },

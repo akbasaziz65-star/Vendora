@@ -1,7 +1,7 @@
 import { isAuthRetryableFetchError, type AuthError as ServiceError } from "@supabase/supabase-js";
 import type { AuthResult } from "@/lib/auth";
 import {
-  askedTwice, authMessages, badCode, badEmail, checkedSignUp, codeFailure, emailOf, failure, invalid, notConnected, otpOf,
+  askedTwice, authMessages, badCode, badEmail, checkedSignUp, codeFailure, confirmationFailure, emailOf, failure, invalid, notConnected, otpOf,
   revealsAccount,
 } from "@/lib/authRules";
 import type { AuthApi, AuthOutcome } from "./contract";
@@ -10,6 +10,13 @@ import { client, closeSession, hasStoredSession, onSessionChange, remember, site
 /* The account, with the rules of lib/authActions.ts. Values are never logged. */
 
 const fields = ["fullName", "storeName", "email", "password", "code"] as const;
+
+const messages = {
+  ...authMessages,
+  // Only the site can send the link again.
+  email_not_confirmed:
+    "E-posta adresin henüz doğrulanmadı. Gelen kutunu ve spam klasörünü kontrol et. Yeni bağlantıyı web sitesinin giriş sayfasından isteyebilirsin.",
+};
 
 /** One message to show; the first field in the order of the form. */
 function outcomeOf(result: AuthResult): AuthOutcome {
@@ -21,7 +28,7 @@ function outcomeOf(result: AuthResult): AuthOutcome {
       if (message) return { ok: false, message, field };
     }
   }
-  return { ok: false, message: authMessages[error.code] };
+  return { ok: false, message: messages[error.code] };
 }
 
 /** The request never got an answer. Says nothing about the address or the password. */
@@ -76,6 +83,7 @@ export const auth: AuthApi = {
         options: { emailRedirectTo: `${siteUrl}/auth/confirm`, data: { full_name: fullName, store_name: storeName } },
       }),
       ({ data }) => ({ ok: true, signedIn: data.session !== null }),
+      confirmationFailure,
     );
   },
 

@@ -1,5 +1,6 @@
 "use server";
 
+import type { AuthError as ServiceError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type {
@@ -11,7 +12,7 @@ import type {
   SignUpInput,
 } from "./auth";
 import {
-  askedTwice, badCode, badEmail, checkedSignUp, codeFailure, emailOf, failure, invalid, notConnected, otpOf, passwordError,
+  askedTwice, badCode, badEmail, checkedSignUp, codeFailure, confirmationFailure, emailOf, failure, invalid, notConnected, otpOf, passwordError,
   revealsAccount, text,
 } from "./authRules";
 import { signedInCookie } from "./signedInCookie";
@@ -21,6 +22,15 @@ import { createClient } from "./supabase/server";
 
 /* Every export can be called by anybody with any value: nothing that arrives
    here has been checked, whatever the types say. Values are never logged. */
+
+/** Only codes reach the log: no provider messages and no account details. */
+function loggedFailure(action: "signup" | "resend", error: ServiceError): AuthResult {
+  const result = confirmationFailure(error);
+  if (!result.ok && ["email_delivery_restricted", "email_rate_limited"].includes(result.error.code)) {
+    console.warn("auth", action, error.code);
+  } else if (error.status && error.status >= 500) console.warn("auth", action, "provider_error", error.status);
+  return result;
+}
 
 async function chooseSession(remember: unknown) {
   const store = await cookies();
@@ -58,7 +68,25 @@ export async function signUp(input: SignUpInput): Promise<AuthResult> {
       data: { full_name: values.fullName, store_name: values.storeName },
     },
   });
-  return error ? failure(error) : { ok: true, signedIn: data.session !== null };
+  return error ? loggedFailure("signup", error) : { ok: true, signedIn: data.session !== null };
+}
+
+/** Request a new confirmation for a pending signup without resubmitting credentials. */
+export async function resendConfirmation(input: { email: string }): Promise<AuthResult> {
+  const email = emailOf(input?.email);
+  if (!email) return badEmail;
+  const supabase = await createClient();
+  if (!supabase || !siteUrl) return notConnected;
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${siteUrl}/auth/confirm` },
+  });
+  // Do not disclose whether this address exists or was already confirmed.
+  if (!error || askedTwice(error) || ["user_not_found", "email_exists", "user_already_exists"].includes(error.code ?? "")) {
+    return { ok: true };
+  }
+  return loggedFailure("resend", error);
 }
 
 export async function requestPasswordReset(input: PasswordResetInput): Promise<AuthResult> {

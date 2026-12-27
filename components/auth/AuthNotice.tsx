@@ -21,6 +21,14 @@ const looks: Record<AuthError["code"], Look> = {
     icon: <InfoIcon />,
     colors: "bg-info text-info-ink",
   },
+  email_delivery_restricted: {
+    icon: <AlertIcon />,
+    colors: "bg-warning text-warning-ink",
+  },
+  email_rate_limited: {
+    icon: <ClockIcon />,
+    colors: "bg-warning text-warning-ink",
+  },
   session_expired: {
     icon: <ClockIcon />,
     colors: "bg-warning text-warning-ink",

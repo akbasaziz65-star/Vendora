@@ -9,7 +9,12 @@ export const authMessages: Record<AuthError["code"], string> = {
   not_connected: "Hesap hizmeti henüz bağlı değil. Bilgilerin gönderilmedi.",
   // Never says which of the two is wrong, nor whether the account exists.
   invalid_credentials: "E-posta veya şifre yanlış. Kontrol edip yeniden dene.",
-  email_not_confirmed: "E-posta adresin henüz doğrulanmadı. Kayıt olurken gönderilen e-postadaki bağlantıya tıkla.",
+  email_not_confirmed:
+    "E-posta adresin henüz doğrulanmadı. Gelen kutunu ve spam klasörünü kontrol et veya yeni bir bağlantı iste.",
+  email_delivery_restricted:
+    "E-posta hizmeti bu adrese gönderime izin vermiyor. Site yöneticisinin gönderim ayarlarını kontrol etmesi gerekiyor.",
+  email_rate_limited:
+    "E-posta gönderim sınırına ulaşıldı. Gelen kutunu ve spam klasörünü kontrol et. E-posta yoksa daha sonra tekrar dene.",
   session_expired: "Bağlantının süresi doldu. Giriş sayfasından yeni bir bağlantı iste.",
   network_error: "Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.",
   rate_limited: "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.",
@@ -61,6 +66,13 @@ export function failure(error: ServiceError): AuthResult {
     return { ok: false, error: { code: "session_expired" } };
   if (error.status === 429) return { ok: false, error: { code: "rate_limited" } };
   return { ok: false, error: { code: "server_error" } };
+}
+
+/** For the e-mail that confirms a new account. */
+export function confirmationFailure(error: ServiceError): AuthResult {
+  if (error.code === "email_address_not_authorized") return { ok: false, error: { code: "email_delivery_restricted" } };
+  if (error.code === "over_email_send_rate_limit") return { ok: false, error: { code: "email_rate_limited" } };
+  return failure(error);
 }
 
 /**
