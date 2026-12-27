@@ -58,7 +58,9 @@ Kayıt ekranı ilk istekten 60 saniye sonra yeniden gönderime izin verir. Giri�
 
 1. Supabase projesinde Authentication → Users bölümünde adresin doğrulanma durumuna bak. Hesap zaten doğrulanmışsa giriş veya şifre sıfırlama akışını kullan.
 2. Logs → Auth bölümünde deneme saatindeki `/signup` ve `/resend` olaylarını incele. `email_address_not_authorized` için [özel SMTP](https://supabase.com/docs/guides/auth/auth-smtp) yapılandır. `over_email_send_rate_limit` için gönderim sınırlarına bak.
-3. Sağlayıcı isteği kabul etmişse [teslimat kayıtlarında](https://supabase.com/kb/troubleshooting/not-receiving-auth-emails-from-the-supabase-project-OFSNzw) ret, engelleme ve gecikme durumunu incele. Gmail'de spam klasörüne bak. Tam günlükleri, doğrulama bağlantılarını veya SMTP parolasını paylaşma.
+3. Günlükte `user_repeated_signup` varsa adres zaten doğrulanmıştır ve Supabase e-posta göndermez. Ekran, hesabın varlığını söylememek için aynı yanıtı verir. Giriş yap veya şifreyi sıfırla.
+4. Linke tıklanınca `localhost` açılıyorsa Redirect URLs listesinde canlı adres yoktur. Adres doğrulanmış olur ama oturum açılmaz. E-posta göndermeden denemek için `<SUPABASE_URL>/auth/v1/verify?token=x&type=signup&redirect_to=<adres>/auth/confirm` aç: yönlendirme canlı adrese gitmeli.
+5. Sağlayıcı isteği kabul etmişse [teslimat kayıtlarında](https://supabase.com/kb/troubleshooting/not-receiving-auth-emails-from-the-supabase-project-OFSNzw) ret, engelleme ve gecikme durumunu incele. Gmail'de spam klasörüne bak. Tam günlükleri, doğrulama bağlantılarını veya SMTP parolasını paylaşma.
 
 ## Açık kalanlar
 

@@ -43,7 +43,7 @@ export function SignupForm() {
         email: inputOf(element, "email").value,
         password: inputOf(element, "password").value, // exactly as typed
       }),
-      "Doğrulama bağlantısı için gelen kutunu ve spam klasörünü kontrol et. Hesabın zaten açıksa giriş yap.",
+      "Doğrulama bağlantısı için gelen kutunu ve spam klasörünü kontrol et. Bu adresle hesabın zaten açıksa yeni e-posta gelmez, giriş yap.",
     );
   }
 
