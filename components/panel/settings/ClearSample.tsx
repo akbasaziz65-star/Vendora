@@ -34,7 +34,7 @@ export function ClearSample({ sample }: { sample: boolean }) {
             Paneldeki siparişler, satışlar, taslaklar, uyarılar, sohbetler ve bağlı mağazalar örnek. Temizlersen hepsi silinir ve
             mağazan Ücretsiz pakette boş açılır. Ayarların ve eklediğin fotoğraflar kalır.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div key={asking ? "ask" : "start"} className="stagger mt-4 flex flex-wrap items-center gap-3 [&>*]:animate-fade-up">
             {asking ? (
               <>
                 <p className="w-full text-sm font-medium">Örnek veri geri getirilemez. Silinsin mi?</p>

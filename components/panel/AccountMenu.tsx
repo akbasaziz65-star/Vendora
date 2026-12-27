@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { PersonIcon } from "@/components/marketing/icons";
+import { order } from "@/components/marketing/service-previews/order";
 import { signOut } from "@/lib/authActions";
 import { cx } from "@/lib/cx";
 import { initials } from "@/lib/panel/format";
+import styles from "./Header.module.css";
 import { ChevronDownIcon } from "./icons";
 import { panelRoutes } from "./navigation";
 
@@ -79,9 +81,11 @@ export function AccountMenu({ name, storeName, compact }: { name: string; storeN
       <div
         id={id}
         inert={!open}
+        data-open={open || undefined}
         className={cx(
-          "absolute top-full right-0 isolate z-overlay mt-2 w-64 max-w-[80vw] origin-top-right rounded-lg border bg-card p-2 shadow-float transition-motion",
-          !open && "pointer-events-none -translate-y-2 scale-95 opacity-0",
+          styles.menu,
+          "absolute top-full right-0 isolate z-overlay mt-2 w-64 max-w-[80vw] origin-top-right rounded-lg border bg-card p-2 shadow-float",
+          !open && "pointer-events-none -translate-y-3 scale-90 opacity-0",
         )}
       >
         <div className="border-b px-4 pt-2 pb-3">
@@ -89,14 +93,14 @@ export function AccountMenu({ name, storeName, compact }: { name: string; storeN
           {storeName && <p className="truncate text-xs text-muted">{storeName}</p>}
         </div>
         <ul className="mt-2">
-          {links.map(({ label, href }) => (
-            <li key={href}>
+          {links.map(({ label, href }, index) => (
+            <li key={href} style={order(index)}>
               <Link href={href} onClick={() => setOpen(false)} className={row}>
                 {label}
               </Link>
             </li>
           ))}
-          <li>
+          <li style={order(links.length)}>
             <form action={signOut}>
               <button type="submit" className={row}>
                 Çıkış yap

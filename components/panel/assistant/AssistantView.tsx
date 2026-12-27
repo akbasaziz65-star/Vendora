@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatIcon, PlusIcon } from "@/components/marketing/icons";
+import { order } from "@/components/marketing/service-previews/order";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { showIndicator, slideIndicator, SlidingIndicator } from "@/components/ui/SlidingIndicator";
+import { cx } from "@/lib/cx";
 import { askAgent, deleteChat } from "@/lib/panel/actions";
 import { searchable } from "@/lib/panel/format";
 import type { Chat, ChatRefusal } from "@/lib/panel/types";
@@ -12,6 +15,7 @@ import { panelRoutes } from "../navigation";
 import { Note, Outcome } from "../Notes";
 import { SampleLabel } from "../StatusBadge";
 import { AgentMessage } from "./AgentMessage";
+import styles from "./Assistant.module.css";
 
 const suggestions = ["Bugün kaç sipariş geldi?", "Kargoda bekleyenleri listele", "Yılbaşı için kampanya öner", "Stoğu azalan ürünler"];
 const welcome = "Merhaba! Satış, stok, kargo ya da kampanyalarınla ilgili ne öğrenmek istersin?";
@@ -56,11 +60,17 @@ export function AssistantView({ chats, week, sample, connected }: {
   const log = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const busy = useRef(false);
+  const rooms = useRef<HTMLDivElement>(null);
+  /** Row of the open chat, null for a new one. Undefined before the first look. */
+  const row = useRef<HTMLElement | null>(undefined);
+  /** Messages sent so far. Each one lets the arrow of the button fly. */
+  const [flights, setFlights] = useState(0);
   const chat = chats.find(({ id }) => id === selectedId);
   const messages = chat?.messages ?? [{ id: "welcome", from: "agent" as const, text: welcome }];
   const found = chats.filter(({ title }) => searchable(title).includes(searchable(search.trim())));
 
   const arrived = asked && (chats.find(({ id }) => id === asked.chatId)?.messages.length ?? 0) > asked.before;
+  const deliveredIndex = asked && arrived && asked.chatId === selectedId ? asked.before : -1;
   const waiting = arrived ? undefined : asked;
   const shown = waiting?.chatId === selectedId ? waiting : undefined;
   const answering = Boolean(waiting && !waiting.failure);
@@ -73,6 +83,16 @@ export function AssistantView({ chats, week, sample, connected }: {
     // Only a new message in the same chat moves the view.
     if (view === last.view && length !== last.length) log.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
   }, [view, length]);
+
+  // The mark behind the open chat glides over from the last one.
+  useLayoutEffect(() => {
+    const last = row.current;
+    const next = rooms.current?.querySelector<HTMLElement>("[aria-current=true]") ?? null;
+    row.current = next;
+    if (last === undefined || !next || next === last) return;
+    if (last?.isConnected) slideIndicator(last, next);
+    else showIndicator(next);
+  }, [selectedId, chats, search]);
 
   function open(id?: string) {
     setSelectedId(id);
@@ -90,6 +110,7 @@ export function AssistantView({ chats, week, sample, connected }: {
     setAsked(next);
     setDeleted(undefined);
     setText("");
+    setFlights((count) => count + 1);
     field.current?.focus();
     const result = await askAgent(chat?.id ?? null, clean).catch(() => ({ refused: "lost" as const }));
     busy.current = false;
@@ -112,11 +133,12 @@ export function AssistantView({ chats, week, sample, connected }: {
 
   return (
     <main id="icerik" tabIndex={-1} className="grid gap-5 p-4 outline-none lg:h-[calc(100dvh-28px)] lg:grid-cols-[264px_minmax(0,1fr)]">
-      <aside aria-label="Sohbetler" className="flex min-h-0 flex-col rounded-xl bg-card p-4">
+      <aside aria-label="Sohbetler" className={cx(styles.side, "flex min-h-0 flex-col rounded-xl bg-card p-4")}>
         <Button
           size="sm"
           fullWidth
           leadingIcon={<PlusIcon />}
+          className={styles.new}
           onClick={() => {
             open();
             field.current?.focus();
@@ -135,21 +157,22 @@ export function AssistantView({ chats, week, sample, connected }: {
             className="h-11 w-full rounded-full border border-transparent bg-fill pr-4 pl-11 pointer-fine:text-ui"
           />
         </div>
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto p-1 max-lg:max-h-60">
+        <div ref={rooms} className="isolate mt-4 min-h-0 flex-1 overflow-y-auto p-1 max-lg:max-h-60">
           {([["Bugün", true], ["Daha önce", false]] as const).map(([label, today]) => {
             const group = found.filter((item) => item.today === today);
             return group.length > 0 && (
               <section key={label} className="mb-4">
                 <h2 className="px-3 pb-1 text-xs text-muted">{label}</h2>
-                <ul className="isolate">
+                <ul>
                   {group.map(({ id, title }) => (
                     <li key={id}>
                       <button
                         type="button"
                         aria-current={id === selectedId || undefined}
                         onClick={() => open(id)}
-                        className="hover-fill flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-ui aria-[current=true]:bg-fill aria-[current=true]:font-medium"
+                        className="group/chat hover-fill flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-ui aria-[current=true]:font-medium"
                       >
+                        <SlidingIndicator className="text-fill group-aria-[current=true]/chat:visible [&>:first-child]:rounded-md [&>:last-child]:rounded-md" />
                         <ChatIcon className="size-4" />
                         <span className="truncate">{title}</span>
                       </button>
@@ -174,9 +197,9 @@ export function AssistantView({ chats, week, sample, connected }: {
       </aside>
 
       <section aria-label="Sohbet" className="flex min-h-0 min-w-0 flex-col lg:pr-3">
-        <header className="flex flex-wrap items-center justify-between gap-3 py-3">
+        <header className={cx(styles.head, "flex flex-wrap items-center justify-between gap-3 py-3")}>
           <div className="flex items-center gap-3">
-            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-dark text-accent">
+            <span aria-hidden="true" className={cx(styles.orb, "grid size-12 shrink-0 place-items-center rounded-full bg-dark text-accent")}>
               <StarIcon className="size-4.5" />
             </span>
             <div>
@@ -212,9 +235,11 @@ export function AssistantView({ chats, week, sample, connected }: {
 
         <div tabIndex={0} role="log" aria-label="Mesajlar" className="min-h-0 flex-1 overflow-y-auto rounded-md p-1">
           <div ref={log} key={view} className="grid grid-cols-[minmax(0,1fr)] gap-5 py-4">
-            {messages.map((item) =>
+            {messages.map((item, index) =>
               item.from === "seller" ? (
-                <SellerMessage key={item.id}>{item.text}</SellerMessage>
+                <SellerMessage key={item.id} alreadyShown={index === deliveredIndex}>
+                  {item.text}
+                </SellerMessage>
               ) : (
                 <AgentMessage key={item.id} message={item} week={week} />
               ),
@@ -224,7 +249,7 @@ export function AssistantView({ chats, week, sample, connected }: {
               <p className="animate-fade-up text-sm text-body [--enter-delay:150ms]">Yanıt hazırlanıyor… Yaklaşık 20 saniyeyi geçmez.</p>
             )}
             {shown?.failure && (
-              <Note look="info" className="animate-fade-up">
+              <Note look="info" className={styles.note}>
                 <p>{shown.failure}</p>
                 <button type="button" onClick={() => send(shown.text)} className="min-h-11 rounded-sm font-medium underline underline-offset-3">
                   Yeniden dene
@@ -234,9 +259,9 @@ export function AssistantView({ chats, week, sample, connected }: {
           </div>
         </div>
 
-        <ul aria-label="Örnek sorular" className="flex flex-wrap gap-2 py-3">
-          {suggestions.map((question) => (
-            <li key={question}>
+        <ul aria-label="Örnek sorular" className={cx(styles.asks, "flex flex-wrap gap-2 py-3")}>
+          {suggestions.map((question, index) => (
+            <li key={question} style={order(index)}>
               <button type="button" disabled={answering} onClick={() => send(question)} className="raise press min-h-11 rounded-full border bg-card px-4 text-xs disabled:opacity-60">
                 {question}
               </button>
@@ -248,7 +273,7 @@ export function AssistantView({ chats, week, sample, connected }: {
             event.preventDefault();
             send(text);
           }}
-          className="flex items-end gap-3 rounded-lg bg-card p-3 shadow-float"
+          className={cx(styles.field, "flex items-end gap-3 rounded-lg bg-card p-3 shadow-float")}
         >
           <textarea
             ref={field}
@@ -265,7 +290,9 @@ export function AssistantView({ chats, week, sample, connected }: {
             }}
             className="min-w-0 flex-1 resize-none rounded-md border border-transparent bg-card px-3 py-2 pointer-fine:text-sm"
           />
-          <Button type="submit" size="sm" iconOnly aria-label="Gönder" disabled={answering}><ArrowUpIcon /></Button>
+          <Button type="submit" size="sm" iconOnly aria-label="Gönder" disabled={answering}>
+            <span key={flights} className={cx("grid", flights > 0 && styles.launch)}><ArrowUpIcon /></span>
+          </Button>
         </form>
         <p className="pt-3 text-center text-2xs text-muted">Vendora AI hata yapabilir. Müşteri adı, telefon gibi kişisel bilgileri yazma.</p>
       </section>
@@ -273,9 +300,10 @@ export function AssistantView({ chats, week, sample, connected }: {
   );
 }
 
-function SellerMessage({ children }: { children: string }) {
+// The pending bubble has already flown in when its saved copy arrives.
+function SellerMessage({ children, alreadyShown }: { children: string; alreadyShown?: boolean }) {
   return (
-    <p className="ml-auto max-w-[85%] animate-fade-up rounded-lg rounded-br-sm bg-dark px-5 py-3 text-sm wrap-break-word whitespace-pre-line text-white">
+    <p className={cx(!alreadyShown && styles.sent, "ml-auto max-w-[85%] rounded-lg rounded-br-sm bg-dark px-5 py-3 text-sm wrap-break-word whitespace-pre-line text-white")}>
       {children}
     </p>
   );

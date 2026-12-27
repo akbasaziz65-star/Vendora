@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { order } from "@/components/marketing/service-previews/order";
 import { useRouteIndicator } from "@/components/site/useRouteIndicator";
 import { SlidingIndicator } from "@/components/ui/SlidingIndicator";
 import { signOut } from "@/lib/authActions";
@@ -20,6 +21,12 @@ const counted: Record<Counter, string> = {
   alerts: "yeni uyarı",
 };
 
+/** Ring around the icon while the server prepares the page. Quick pages never show it. */
+function Fetching() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden="true" data-pending={pending || undefined} className={styles.fetching} />;
+}
+
 export function SidebarNavigation({
   id,
   counters,
@@ -36,11 +43,11 @@ export function SidebarNavigation({
 
   return (
     <nav id={id} aria-label="Panel menüsü" className={cx("mt-7 flex grow flex-col", className)}>
-      <ul ref={list} className="isolate flex grow flex-col gap-1">
-        {panelNavigation.map(({ label, href, icon: Icon, counter, lower }) => {
+      <ul ref={list} className={cx(styles.menu, "isolate flex grow flex-col gap-1")}>
+        {panelNavigation.map(({ label, href, icon: Icon, counter, lower }, index) => {
           const count = counter ? counters[counter] : 0;
           return (
-            <li key={href} className={cx("relative", lower && "lg:mt-auto lg:pt-5")}>
+            <li key={href} style={order(index)} className={cx("relative", lower && "lg:mt-auto lg:pt-5")}>
               <Link
                 href={href}
                 title={narrow ? label : undefined}
@@ -50,9 +57,16 @@ export function SidebarNavigation({
               >
                 <SlidingIndicator className="text-accent group-aria-[current=page]/item:visible [&>:first-child]:rounded-md [&>:last-child]:rounded-md" />
                 <Icon className="size-5" />
+                <Fetching />
                 <span className={styles.label}>{label}</span>
                 {count > 0 && (
-                  <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-warning px-2 text-2xs font-semibold text-ink lg:group-data-narrow/frame:absolute lg:group-data-narrow/frame:-top-1 lg:group-data-narrow/frame:-right-1 lg:group-data-narrow/frame:h-5 lg:group-data-narrow/frame:min-w-5 lg:group-data-narrow/frame:px-1">
+                  <span
+                    key={count}
+                    className={cx(
+                      styles.badge,
+                      "ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-warning px-2 text-2xs font-semibold text-ink lg:group-data-narrow/frame:absolute lg:group-data-narrow/frame:-top-1 lg:group-data-narrow/frame:-right-1 lg:group-data-narrow/frame:h-5 lg:group-data-narrow/frame:min-w-5 lg:group-data-narrow/frame:px-1",
+                    )}
+                  >
                     {count}
                     <span className="sr-only"> {counter && counted[counter]}</span>
                   </span>
@@ -61,7 +75,7 @@ export function SidebarNavigation({
             </li>
           );
         })}
-        <li>
+        <li style={order(panelNavigation.length)}>
           <form action={signOut}>
             <button type="submit" title={narrow ? "Çıkış yap" : undefined} className={row}>
               <LogoutIcon className="size-5" />

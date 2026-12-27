@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BarsIcon, CameraIcon, ChatIcon, CheckIcon } from "@/components/marketing/icons";
 import { BellIcon } from "@/components/panel/icons";
+import { Metric } from "@/components/panel/Metric";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { UpgradePlans } from "@/components/panel/plan/UpgradePlans";
 import { UsageStores } from "@/components/panel/stores/UsageStores";
@@ -35,7 +36,7 @@ export default async function PlanPage() {
 
   return (
     <PanelPage title="Paket ve kullanım" lead="Hangi pakette olduğunu, ne kadar hakkın kaldığını ve yükseltme seçeneklerini gör.">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div data-cascade="" className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section aria-labelledby="paket" className="flex flex-col items-start rounded-xl bg-ink p-5 text-white md:p-6">
           <div className="flex w-full items-center justify-between gap-3">
             <p className="text-ui text-on-dark-muted">Mevcut paketin</p>
@@ -77,11 +78,11 @@ export default async function PlanPage() {
 
       <UpgradePlans current={plan.id} />
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
+      <div data-cascade="" className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
         <section aria-labelledby="harcama" className="rounded-xl bg-card p-5 md:p-6">
           <h2 id="harcama" className="text-title font-semibold">Haklarını nereye harcadın?</h2>
-          <ul className="mt-4">
-            {spent.map(({ icon: Icon, colors, name, detail, count }) => (
+          <ul data-cascade="" className="mt-4">
+            {spent.map(({ icon: Icon, colors, name, detail, count }, index) => (
               <li key={name} className="flex items-center gap-3 border-t py-3">
                 <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-md ${colors}`}>
                   <Icon className="size-4.5" />
@@ -90,7 +91,7 @@ export default async function PlanPage() {
                   <p className="text-sm leading-snug font-medium">{name}</p>
                   <p className="text-xs text-muted">{detail}</p>
                 </div>
-                <p className="font-semibold">{count}</p>
+                <p className="font-semibold"><Metric value={String(count)} delay={260 + index * 70} /></p>
               </li>
             ))}
           </ul>

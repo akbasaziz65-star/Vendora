@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { SlidingIndicator, slideIndicator } from "@/components/ui/SlidingIndicator";
 import { cx } from "@/lib/cx";
+import frame from "./PanelFrame.module.css";
 
 type Choice<T extends string> = { value: T; label: string; count?: number };
 
@@ -65,7 +66,13 @@ export function ChoiceBar<T extends string>({
           />
           {choice.label}
           {choice.count !== undefined && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-1.5 text-2xs font-semibold text-ink transition-motion group-aria-pressed/choice:bg-accent">
+            <span
+              key={choice.count}
+              className={cx(
+                frame.badge,
+                "grid h-6 min-w-6 place-items-center rounded-full bg-fill px-1.5 text-2xs font-semibold text-ink group-aria-pressed/choice:bg-accent",
+              )}
+            >
               {choice.count}
             </span>
           )}

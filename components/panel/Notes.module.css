@@ -1,0 +1,19 @@
+/* Unfolds under the block above it, then the check is written. */
+.outcome {
+  transform-origin: 24px 0;
+  animation: outcome 460ms var(--spring) backwards;
+}
+.outcome[data-done] > svg > * { animation: written 420ms ease-out 200ms backwards; }
+
+@keyframes outcome { from { opacity: 0; transform: translateY(-14px) scale(.96); } }
+@keyframes written {
+  from { stroke-dasharray: 24; stroke-dashoffset: 24; }
+  to { stroke-dasharray: 24; stroke-dashoffset: 0; }
+}
+
+/* An empty list: the frame settles, then the words. */
+.empty { animation: empty 520ms var(--ease-vendora) backwards; }
+.empty > * { animation: words 460ms var(--ease-vendora) 120ms backwards; }
+.empty > :last-child { animation-delay: 190ms; }
+@keyframes empty { from { opacity: 0; transform: scale(.97); } }
+@keyframes words { from { opacity: 0; transform: translateY(10px); } }

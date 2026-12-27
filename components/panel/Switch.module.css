@@ -1,0 +1,36 @@
+/* The knob is thrown over with a small overshoot. While pressed it leans
+   towards the side it will go to. Colors change by opacity of a layer. */
+.track { position: relative; isolation: isolate; }
+.track::before,
+.knob::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 260ms var(--ease-vendora);
+}
+.track::before { inset: -1px; z-index: -1; background: var(--color-ink); }
+.knob::after { background: var(--color-accent); }
+
+.knob {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--color-card);
+  transform-origin: 0 50%;
+  transition: translate 480ms var(--spring), scale 260ms var(--ease-vendora);
+}
+
+[aria-checked="true"] .track::before,
+[aria-checked="true"] .knob::after { opacity: 1; }
+[aria-checked="true"] .knob { translate: 20px 0; transform-origin: 100% 50%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :active > .track > .knob { scale: 1.24 .92; }
+}
+@media (forced-colors: active) {
+  .track::before { display: none; }
+  .knob, .knob::after { background: ButtonText; forced-color-adjust: none; }
+}

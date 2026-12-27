@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { cx } from "@/lib/cx";
 import { saveSettings } from "@/lib/panel/actions";
 import type { ShopSettings, Tone } from "@/lib/panel/types";
 import { Avatar } from "../Avatar";
@@ -11,6 +12,7 @@ import { ChoiceBar, tones } from "../ChoiceBar";
 import { StarIcon } from "../icons";
 import { Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
+import review from "../queue/Review.module.css";
 import { SwitchRow } from "../Switch";
 
 /** The same answer in both tones. The seller stands in for the customer and is
@@ -71,6 +73,7 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
         event.preventDefault();
         if (!busy) void submit(event.currentTarget);
       }}
+      data-cascade=""
       className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start"
     >
       <section aria-labelledby="profil" className="rounded-xl bg-card p-5 md:p-6">
@@ -106,7 +109,7 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
         </div>
       </section>
 
-      <div className="grid gap-4">
+      <div data-cascade="" className="grid gap-4">
         <section aria-labelledby="ajan" className="rounded-xl bg-card p-5 md:p-6">
           <div className="mb-5 flex items-center gap-3">
             <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-md bg-dark text-accent">
@@ -121,7 +124,11 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
             <h3 className="text-xs font-medium text-info-ink">
               {shop ? `${shop} adına örnek cevap` : "Örnek cevap"}
             </h3>
-            <p key={draft.tone} className="mt-1 animate-fade-in text-sm">{examples[draft.tone](person)}</p>
+            <p
+              key={draft.tone}
+              style={{ "--side": draft.tone === "formal" ? 1 : -1 } as CSSProperties}
+              className={cx(review.tone, "mt-1 text-sm")}
+            >{examples[draft.tone](person)}</p>
           </div>
           <Row label="İlan dili" help="Etsy gibi yurt dışı pazaryerleri için İngilizce de yazılabilir">
             <ChoiceBar

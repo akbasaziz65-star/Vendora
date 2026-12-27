@@ -8,6 +8,7 @@ import type { AnswerDraft, Draft, ListingDraft, Tone } from "@/lib/panel/types";
 import { marketplaceNames } from "../names";
 import { TextArea } from "../TextArea";
 import { draftProblem } from "./draftRules";
+import styles from "./Review.module.css";
 
 /** The text of the agent. The seller reads it here and changes it here. */
 export function DraftText({
@@ -25,7 +26,7 @@ export function DraftText({
 }) {
   if (editing) return <Editor draft={draft} tone={tone} onSave={onSave} onCancel={onCancel} />;
   return draft.type === "answer" ? (
-    <p className="rounded-lg bg-accent-soft px-4 py-4 text-sm whitespace-pre-line">{draft.answers[tone]}</p>
+    <p className="animate-fade-in rounded-lg bg-accent-soft px-4 py-4 text-sm whitespace-pre-line">{draft.answers[tone]}</p>
   ) : (
     <ListingText draft={draft} />
   );
@@ -33,7 +34,7 @@ export function DraftText({
 
 function ListingText({ draft }: { draft: ListingDraft }) {
   return (
-    <div className="rounded-lg bg-accent-soft px-4 py-4">
+    <div className={`${styles.listing} rounded-lg bg-accent-soft px-4 py-4`}>
       <p className="font-medium">{draft.title}</p>
       <p className="mt-2 text-sm whitespace-pre-line text-body">{draft.description}</p>
       <p className="mt-3 flex flex-wrap items-center gap-2">

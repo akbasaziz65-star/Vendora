@@ -1,0 +1,104 @@
+/* ------------------------------------------------------------------ Row
+   Frame and bar say which one is open. The frame changes over softly, the bar
+   glides from row to row (useMark.ts). */
+.frame {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--color-ink);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease-vendora);
+}
+
+.mark {
+  position: absolute;
+  top: 26%;
+  bottom: 26%;
+  left: -1px;
+  z-index: 1;
+  width: 5px;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+  background: var(--color-accent);
+  visibility: hidden;
+}
+
+[aria-current] > .frame { opacity: 1; }
+[aria-current] > .mark { visibility: visible; }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* The tile in front leans towards the pointer. */
+  .row > :first-child { transition: rotate 420ms var(--spring), scale 420ms var(--spring); }
+  .row:hover > :first-child { rotate: -5deg; scale: 1.06; }
+}
+
+/* The agent is not sure about this one: its dot calls once. */
+.unsure { position: relative; }
+.unsure::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-warning-ink);
+  opacity: 0;
+  pointer-events: none;
+  animation: call 1000ms ease-out 900ms;
+}
+@keyframes call {
+  from { opacity: .5; transform: none; }
+  to { opacity: 0; transform: scale(3.2); }
+}
+
+/* --------------------------------------------------------------- Detail
+   Its parts come one after the other, from the side of the list on which the
+   chosen row lies. The question grows out of its tail, the draft of the agent
+   answers from the other side. */
+.detail > * {
+  animation: part 460ms var(--ease-vendora) calc(var(--p, 0) * 52ms) backwards;
+}
+.detail > :first-child,
+.actions > :first-child { --p: 0; }
+.detail > :nth-child(2) { --p: 1; }
+.detail > :nth-child(3) { --p: 2; }
+.detail > :nth-child(4) { --p: 3; }
+.detail > :nth-child(n + 5) { --p: 4; }
+
+.detail > .asked {
+  transform-origin: 0 100%;
+  animation: asked 560ms var(--spring) calc(var(--p, 0) * 52ms) backwards;
+}
+.detail > .drafted {
+  transform-origin: 100% 0;
+  animation: drafted 600ms var(--spring) calc(var(--p, 0) * 52ms + 60ms) backwards;
+}
+
+/* Title, text and price of a listing are laid down one after the other. */
+.listing > * { animation: laid 460ms var(--ease-vendora) calc(170ms + var(--p, 0) * 70ms) backwards; }
+.listing > :nth-child(1) { --p: 0; }
+.listing > :nth-child(2) { --p: 1; }
+.listing > :nth-child(3) { --p: 2; }
+
+/* The same answer in another tone comes from the side of its button. */
+.tone { animation: tone 380ms var(--ease-vendora) backwards; }
+
+.actions > * {
+  animation: part 420ms var(--ease-vendora) calc(260ms + var(--p, 0) * 50ms) backwards;
+}
+.actions > :nth-child(2) { --p: 1; }
+.actions > :nth-child(3) { --p: 2; }
+
+/* Pointed at, the check of the approving button is written once more. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .actions > :last-child:hover svg > path,
+  .all:hover:not(:disabled) svg > path { animation: tick 380ms ease-out; }
+}
+
+@keyframes tick {
+  from { stroke-dasharray: 24; stroke-dashoffset: 24; }
+  to { stroke-dasharray: 24; stroke-dashoffset: 0; }
+}
+@keyframes laid { from { opacity: 0; transform: translateY(10px); } }
+@keyframes part { from { opacity: 0; transform: translateY(calc(var(--way, 1) * 16px)); } }
+@keyframes asked { from { opacity: 0; transform: translate(-10px, 10px) scale(.9); } }
+@keyframes drafted { from { opacity: 0; transform: translate(12px, 8px) scale(.94); } }
+@keyframes tone { from { opacity: 0; transform: translateX(calc(var(--side, 1) * 20px)); } }

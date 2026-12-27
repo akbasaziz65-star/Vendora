@@ -1,0 +1,21 @@
+/* Upper right corner: the bell rings out, the star turns by one point, the
+   rows of the account menu follow its opening. */
+.bell { transform-origin: 50% 12%; }
+.star { transition: rotate 620ms var(--spring), scale 420ms var(--spring); }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  a:hover .bell { animation: ring 900ms ease-in-out; }
+  a:hover .star { rotate: 90deg; scale: 1.22; }
+}
+@keyframes ring {
+  0%, 100% { transform: none; }
+  14% { transform: rotate(17deg); }
+  32% { transform: rotate(-13deg); }
+  50% { transform: rotate(9deg); }
+  67% { transform: rotate(-5deg); }
+  83% { transform: rotate(2deg); }
+}
+
+.menu { transition: translate 340ms var(--ease-vendora), scale 420ms var(--spring), opacity 220ms var(--ease-vendora); }
+.menu[data-open] li { animation: item 400ms var(--ease-vendora) calc(50ms + var(--i, 0) * 34ms) backwards; }
+@keyframes item { from { opacity: 0; transform: translateY(-10px); } }

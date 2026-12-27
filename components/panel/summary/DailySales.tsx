@@ -16,21 +16,23 @@ export function DailySales({ days }: { days: WeeklySummary["days"] }) {
         <h2 className="text-title">Günlük satış</h2>
         <p className="text-xs text-muted">bin ₺</p>
       </div>
-      <ol className="mt-4 flex h-56 items-stretch gap-2 sm:gap-4">
+      <ol className={cx(bars.week, "mt-4 flex h-56 items-stretch gap-2 sm:gap-4")}>
         {days.map(({ date, total }, index) => {
           const best = total === most;
           return (
-            <li key={date.getTime()} title={`${shortDate(date)}: ${money(total)}`} className="group/day flex min-w-0 flex-1 flex-col">
+            <li
+              key={date.getTime()}
+              title={`${shortDate(date)}: ${money(total)}`}
+              style={{ "--enter-delay": `${300 + index * 55}ms` } as React.CSSProperties}
+              className="group/day flex min-w-0 flex-1 flex-col"
+            >
               <div aria-hidden="true" className="relative flex flex-1 flex-col justify-end border-b border-decor pt-9">
                 <div className="relative" style={{ height: `${(total / most) * 100}%` }}>
-                  <div
-                    style={{ "--enter-delay": `${index * 40}ms` } as React.CSSProperties}
-                    className={cx(bars.up, "h-full rounded-t-sm", best ? "bg-dark" : "bg-accent")}
-                  />
+                  <div className={cx(bars.up, "h-full rounded-t-sm", best ? "bg-dark" : "bg-accent")} />
                   <span
                     className={cx(
                       "absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-sm px-2 py-1 text-2xs font-medium whitespace-nowrap transition-motion",
-                      best ? "bg-dark text-white" : "bg-track text-ink opacity-0 group-hover/day:opacity-100",
+                      best ? cx(bars.tip, "bg-dark text-white") : "translate-y-1 bg-track text-ink opacity-0 group-hover/day:translate-y-0 group-hover/day:opacity-100",
                     )}
                   >
                     {thousands.format(total / 1000)}

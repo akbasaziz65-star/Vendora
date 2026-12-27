@@ -3,6 +3,7 @@ import type { RefObject } from "react";
 import type { Draft, Tone } from "@/lib/panel/types";
 import { approvedText, failedText } from "../names";
 import { usePanel } from "../PanelState";
+import { announce } from "../useGlide";
 import { draftProblem } from "./draftRules";
 
 /** Selecting, editing and deciding, the same on the queue and the questions. */
@@ -26,6 +27,7 @@ export function useReview(rows: readonly Draft[], detail: RefObject<HTMLElement 
     const left = rows.filter(({ id }) => !ids.includes(id));
     const place = rows.findIndex(({ id }) => id === selected?.id);
     const next = rows.slice(place).find(({ id }) => !ids.includes(id)) ?? left.at(-1);
+    announce(decision);
     const saved = decide(ids, decision, tone);
     setSelectedId(next?.id);
     setEditing(false);
@@ -67,6 +69,7 @@ export function useReview(rows: readonly Draft[], detail: RefObject<HTMLElement 
     },
     undo: outcome?.ids
       ? async () => {
+          announce("restored");
           const saved = decide(outcome.ids!, "pending", settings.tone);
           setSelectedId(outcome.ids![0]);
           setOutcome(undefined);

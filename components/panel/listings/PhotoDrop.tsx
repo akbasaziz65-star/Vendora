@@ -11,6 +11,7 @@ import { sendPhoto } from "@/lib/panel/sendPhoto";
 import { shrinkPhoto } from "@/lib/panel/shrinkPhoto";
 import { Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
+import styles from "./Listings.module.css";
 
 /** Answers the id of the new product. */
 async function upload(photo: Blob) {
@@ -94,12 +95,16 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
         setOver(false);
         add(event.dataTransfer.files);
       }}
-      className={cx("rounded-xl border-2 border-dashed p-5 md:p-6", over ? "border-ink bg-accent-soft" : "border-decor bg-card")}
+      className={cx("relative rounded-xl border-2 border-dashed border-decor p-5 md:p-6", over ? "bg-accent-soft" : "bg-card")}
     >
+      <svg aria-hidden="true" data-over={over || undefined} className={styles.edge}>
+        <rect width="100%" height="100%" rx="27" pathLength={1} />
+      </svg>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
         <span
           aria-hidden="true"
-          className={cx("grid size-16 shrink-0 place-items-center rounded-lg bg-accent-soft text-info-ink transition-motion", over && "motion-safe:-translate-y-1 motion-safe:scale-110")}
+          data-over={over || undefined}
+          className={cx(styles.camera, "grid size-16 shrink-0 place-items-center rounded-lg text-info-ink", over ? "bg-card" : "bg-accent-soft")}
         >
           <CameraIcon className="size-6" />
         </span>
@@ -129,7 +134,7 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
             target.value = "";
           }}
         />
-        <Button size="sm" leadingIcon={<PlusIcon />} aria-disabled={busy} onClick={() => busy || input.current?.click()}>
+        <Button className={styles.pick} size="sm" leadingIcon={<PlusIcon />} aria-disabled={busy} onClick={() => busy || input.current?.click()}>
           {left ? `Yükleniyor… ${left}` : writing ? `İlan yazılıyor… ${writing}` : "Fotoğraf seç"}
         </Button>
       </div>

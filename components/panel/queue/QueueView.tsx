@@ -11,11 +11,14 @@ import { DoubleCheckIcon } from "../icons";
 import { marketplaceNames } from "../names";
 import { panelRoutes } from "../navigation";
 import { EmptyState, Note, Outcome } from "../Notes";
+import { Metric } from "../Metric";
 import { usePanel } from "../PanelState";
 import { useGlide } from "../useGlide";
 import { draftTitle } from "./draftRules";
 import { DraftText } from "./DraftText";
+import styles from "./Review.module.css";
 import { ReviewLayout, ReviewRow } from "./ReviewLayout";
+import { useMark } from "./useMark";
 import { useReview } from "./useReview";
 
 type Filter = "all" | Draft["type"];
@@ -29,6 +32,7 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
   const review = useReview(rows, detail, first);
   const { selected, editing } = review;
   const list = useGlide<HTMLUListElement>(rows.map(({ id }) => id));
+  useMark(list, detail, selected?.id);
   const count = (type: Draft["type"]) => drafts.filter((draft) => draft.type === type).length;
   const sure = rows.filter(({ warning }) => !warning).length;
 
@@ -51,8 +55,8 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
           ]}
         />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className="text-ui text-muted">Bugün onayladığın: {approvedToday}</p>
-          <Button size="sm" leadingIcon={<DoubleCheckIcon />} disabled={!sure} onClick={review.approveAll}>
+          <p className="text-ui text-muted">Bugün onayladığın: <Metric value={String(approvedToday)} /></p>
+          <Button size="sm" leadingIcon={<DoubleCheckIcon />} disabled={!sure} onClick={review.approveAll} className={styles.all}>
             Görünenlerin hepsini onayla
           </Button>
         </div>
@@ -61,7 +65,14 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
 
       <ReviewLayout
         list={
-          <ul ref={list} aria-label="Taslaklar" className={cx("grid gap-2", !rows.length && "hidden")}>
+          <ul
+            ref={list}
+            aria-label="Taslaklar"
+            aria-hidden={!rows.length || undefined}
+            data-cascade=""
+            // Without rows it takes no room, but the last one can still be seen off.
+            className={rows.length ? "relative grid gap-2" : "absolute"}
+          >
             {rows.map((draft) => (
               <ReviewRow key={draft.id} id={draft.id} selected={draft === selected} onSelect={() => review.select(draft.id)}>
                 <span
@@ -79,7 +90,7 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
                   <span className="mt-1 block text-xs text-muted">{from(draft)}</span>
                 </span>
                 {draft.warning && (
-                  <span className="mt-1 size-2.5 shrink-0 rounded-full bg-warning-ink">
+                  <span className={cx(styles.unsure, "mt-1 size-2.5 shrink-0 rounded-full bg-warning-ink")}>
                     <span className="sr-only">Ajan emin değil</span>
                   </span>
                 )}
@@ -96,18 +107,18 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
         >
           {selected ? (
             <>
-              <div key={selected.id} className="animate-fade-up">
+              <div key={selected.id} className={styles.detail}>
                 <p className="flex flex-wrap items-center gap-3 text-ui text-muted">
                   <span className="rounded-full bg-dark px-3 py-1 text-xs font-medium text-white">{typeNames[selected.type]}</span>
                   {from(selected)}
                 </p>
                 {selected.type === "answer" && (
-                  <div className="mt-4 mr-6 rounded-lg rounded-bl-sm bg-fill px-4 py-3 md:mr-12">
+                  <div className={cx(styles.asked, "mt-4 mr-6 rounded-lg rounded-bl-sm bg-fill px-4 py-3 md:mr-12")}>
                     <p className="text-xs text-muted">{selected.customer} · {marketplaceNames[selected.marketplace]}</p>
                     <p className="mt-1 text-sm">{selected.question}</p>
                   </div>
                 )}
-                <div className={cx("mt-4", selected.type === "answer" && !editing && "ml-6 md:ml-12")}>
+                <div className={cx(styles.drafted, "mt-4", selected.type === "answer" && !editing && "ml-6 md:ml-12")}>
                   <h2 className="mb-2 text-ui font-medium text-info-ink">{selected.type === "answer" ? "Ajanın taslağı" : "İlan metni"}</h2>
                   <DraftText
                     draft={selected}
@@ -127,7 +138,7 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
                 {selected.warning && <Note look="warning" className="mt-4">{selected.warning}</Note>}
               </div>
               {!editing && (
-                <div className="mt-5 flex flex-wrap items-center gap-3 border-t pt-4">
+                <div className={cx(styles.actions, "mt-5 flex flex-wrap items-center gap-3 border-t pt-4")}>
                   <Button size="sm" variant="secondary" onClick={() => review.setEditing(true)}>Düzenle</Button>
                   {selected.type === "listing" && (
                     <ButtonLink size="sm" variant="secondary" href={`${panelRoutes.listings}/${selected.productId}`}>

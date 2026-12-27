@@ -28,6 +28,7 @@ export function PanelFrame({
   const pathname = usePathname();
   const surface = useRef<HTMLDivElement>(null);
   const before = useRef<number>(undefined);
+  const top = useRef<number>(undefined);
   const [narrow, setNarrow] = useState(narrowAtStart);
   const [open, setOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
@@ -59,6 +60,25 @@ export function PanelFrame({
     );
   }, [narrow]);
 
+  function toggleMenu() {
+    top.current = surface.current?.getBoundingClientRect().top;
+    setOpen(!open);
+  }
+
+  // The menu of small screens takes its room at once, the page slides after it.
+  useLayoutEffect(() => {
+    const node = surface.current;
+    if (!node || top.current === undefined) return;
+    const distance = top.current - node.getBoundingClientRect().top;
+    top.current = undefined;
+    if (!distance || prefersReducedMotion()) return;
+    node.getAnimations().forEach((animation) => animation.cancel());
+    node.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }], {
+      duration: 420,
+      easing: "cubic-bezier(.2,.7,.2,1)",
+    });
+  }, [open]);
+
   return (
     <div data-narrow={narrow || undefined} className={cx(styles.frame, "group/frame")}>
       <aside className={styles.sidebar}>
@@ -86,7 +106,7 @@ export function PanelFrame({
             type="button"
             aria-expanded={open}
             aria-controls="panel-menu"
-            onClick={() => setOpen(!open)}
+            onClick={toggleMenu}
             className="press min-h-11 rounded-full bg-white px-5 text-ui font-medium text-ink lg:hidden"
           >
             {open ? "Menüyü kapat" : "Menü"}
