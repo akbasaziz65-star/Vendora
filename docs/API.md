@@ -45,7 +45,7 @@ Her işlem `{ ok: true, signedIn? }` veya `{ ok: false, error }` döner. `signed
 
 ## Panel verileri
 
-Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yazmalar `lib/panel/actions.ts` dosyasındadır. Bileşenler Supabase'e başka yoldan ulaşmaz.
+Tablolar `supabase/migrations/` içindedir. Sorgular `lib/panel/reads.ts`, yazmalar ve denetimleri `lib/panel/writes.ts` dosyasındadır, mobil uygulama da bunları kullanır. Panel onlara `lib/panel/queries.ts` ve `lib/panel/actions.ts` üzerinden ulaşır, bileşenler Supabase'e başka yoldan gitmez.
 
 | Tablo | Satıcı ne yazabilir | Kalanını kim yazar |
 |---|---|---|
@@ -87,7 +87,7 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 
 ## Fotoğraftan ilan
 
-`lib/panel/actions.ts` içindeki `writeListing` çalışır. Fotoğraf OpenRouter üzerinden ücretsiz bir modele gider, yanıt denetlenir ve taslak onay kuyruğuna düşer. Hiçbir şey kendiliğinden yayınlanmaz.
+`lib/panel/agent.ts` içindeki `writeListing` çalışır. Fotoğraf OpenRouter üzerinden ücretsiz bir modele gider, yanıt denetlenir ve taslak onay kuyruğuna düşer. Hiçbir şey kendiliğinden yayınlanmaz.
 
 | Dosya | Görev |
 |---|---|
@@ -102,7 +102,7 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 
 ## Vendora AI sohbeti
 
-`lib/panel/actions.ts` içindeki `askAgent` çalışır. Bilinen soru tablolardan, serbest soru modelden yanıtlanır. Soru ve yanıt birlikte kaydedilir, yanıtsız soru kaydedilmez.
+`lib/panel/agent.ts` içindeki `askAgent` çalışır. Bilinen soru tablolardan, serbest soru modelden yanıtlanır. Soru ve yanıt birlikte kaydedilir, yanıtsız soru kaydedilmez.
 
 | Dosya | Görev |
 |---|---|
@@ -123,3 +123,26 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 - **Sızarsa:** OpenRouter'da anahtarı sil, yenisini oluştur, Vercel'de değiştir ve siteyi yeniden yayınla. Commit'i silmek yetmez, depo herkese açık.
 - Model: `particle-ai/particle-1:free`. 26 Aralık 2026'da beş ücretsiz model arasında yanıt veren tek model. Sık sık yoğun.
 - Ücretsiz modeller fotoğrafı saklayabilir ve eğitimde kullanabilir. Gerçek satıcılara açmadan önce veri saklamayan bir model seçilmeli, o zaman `config.ts` içindeki `:free` şartı değişir.
+
+## Mobil uygulama uçları
+
+Mobil uygulama okuma ve yazmada doğrudan Supabase'e gider. OpenRouter anahtarı isteyen iki iş bu uçlardan geçer. Ortak kod `lib/panel/mobileRoute.ts`, uygulama tarafı `mobile/src/data/agent.ts` dosyasındadır.
+
+| Adres | Gövde | Yanıt | Süre sınırı |
+|---|---|---|---|
+| `POST /api/mobile/ilan` | `{ productId }` | `{ result: WriteResult }` | 100 saniye |
+| `POST /api/mobile/sohbet` | `{ chatId, text }`, yeni sohbette `chatId: null` | `ChatResult` | 40 saniye |
+
+Panelin eylemleriyle aynı işlevler çalışır, haklar ve denetimler ortaktır. İş yapılamadığında da yanıt 200'dür, sebep gövdededir. Diğer durumlarda gövde `{ error }` olur:
+
+| Durum | Anlamı |
+|---|---|
+| 400 | Gövde JSON nesnesi değil |
+| 401 | Anahtar yok, geçersiz veya oturum kapatılmış. Uygulama oturumu bir kez yeniler, olmazsa çıkış yapar |
+| 403 | İstek başka bir siteden geliyor |
+| 413 | Gövde 16 KB'den büyük |
+| 500, 503 | Sunucu hatası veya hesap hizmetine ulaşılamıyor. Uygulama "çevrimdışı" sayar |
+
+- **Kimlik:** Yalnız `Authorization: Bearer <Supabase erişim anahtarı>`. Hesap hizmeti her istekte doğrular, veritabanı işlevleri ve satır güvenliği o kişiye göre çalışır. Çerez okunmaz.
+- **CORS:** Yalnız `https://localhost`, Capacitor'ın Android'deki adresi. Geliştirme sunucusundan bu uçlar çalışmaz.
+- **Ortam değişkeni:** Yeni değişken gerekmez.

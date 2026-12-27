@@ -4,7 +4,7 @@ const longest = 1600;
  * A smaller copy, drawn anew in the browser. What the camera wrote into the file,
  * such as the place, stays behind. Undefined when the file is not a picture.
  */
-export async function shrinkPhoto(file: File): Promise<Blob | undefined> {
+export async function shrinkPhoto(file: Blob): Promise<Blob | undefined> {
   try {
     const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, longest / Math.max(picture.width, picture.height));

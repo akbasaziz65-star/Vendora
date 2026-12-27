@@ -1,15 +1,13 @@
 import { formatLimit } from "@/components/product-pages/pricing/pricingData";
-import type { createClient } from "@/lib/supabase/server";
 import { dateRange, dayKey, lastSevenDays, longDate, money, monthOf, noonOf, priceText, searchable } from "./format";
 import { limitOf, planOf } from "./limits";
-import { getUsage } from "./queries";
+import { readUsage, type Database, type ShopNow } from "./reads";
 import type { Channel, ChatMessage } from "./types";
 
 /* Answers that come straight from the tables, without a model. A question
    counts as known only when every word of it is known: "geçen yıl kaç sipariş
    geldi" must not get the figure of today. Everything else is for the model. */
 
-type Database = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 type Period = "today" | "yesterday" | "week" | "last_week" | "month";
 export type Known =
   | { topic: "hello" | "thanks" | "stock" | "shipping" | "pending" | "alerts" | "usage" }
@@ -182,7 +180,8 @@ export async function bestOf(db: Database, from: string, to: string) {
 
 const lines = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join("\n");
 
-export async function answerFrom(db: Database, known: Known, now: Date): Promise<Answer> {
+export async function answerFrom(db: Database, known: Known, shop: ShopNow): Promise<Answer> {
+  const { now } = shop;
   switch (known.topic) {
     case "hello":
       return {
@@ -193,7 +192,7 @@ export async function answerFrom(db: Database, known: Known, now: Date): Promise
       return { text: "Rica ederim. Başka bir sorun olursa yaz." };
 
     case "usage": {
-      const usage = await getUsage();
+      const usage = await readUsage(db, shop);
       const plan = planOf(usage.plan);
       const right = (feature: "listings" | "answers", kind: string) => {
         const limit = limitOf(plan.id, feature);
