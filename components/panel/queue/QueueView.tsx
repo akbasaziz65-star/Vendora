@@ -34,7 +34,7 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
   const list = useGlide<HTMLUListElement>(rows.map(({ id }) => id));
   useMark(list, detail, selected?.id);
   const count = (type: Draft["type"]) => drafts.filter((draft) => draft.type === type).length;
-  const sure = rows.filter(({ warning }) => !warning).length;
+  const skipped = rows.length - review.eligibleCount;
 
   const from = (draft: Draft) =>
     draft.type === "answer"
@@ -56,11 +56,14 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
         />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-ui text-muted">Bugün onayladığın: <Metric value={String(approvedToday)} /></p>
-          <Button size="sm" leadingIcon={<DoubleCheckIcon />} disabled={!sure} onClick={review.approveAll} className={styles.all}>
-            Görünenlerin hepsini onayla
+          <Button size="sm" leadingIcon={<DoubleCheckIcon />} disabled={editing || !review.eligibleCount} onClick={review.approveAll} className={styles.all}>
+            {review.eligibleCount ? `Hazır olanları onayla (${review.eligibleCount})` : "Hazır olanları onayla"}
           </Button>
         </div>
       </div>
+      {skipped > 0 && (
+        <p className="mt-3 text-ui text-body">Eksik bilgisi veya uyarısı olan {skipped} taslağı ayrı incele.</p>
+      )}
       <Outcome text={review.outcome?.text} failed={review.outcome?.failed} onUndo={review.undo} className="mt-5" />
 
       <ReviewLayout
@@ -153,7 +156,7 @@ export function QueueView({ first }: { /** Draft to open with. */ first?: string
               )}
             </>
           ) : (
-            <EmptyState title="Bekleyen taslak yok">
+            <EmptyState scene="queue" title="Bekleyen taslak yok">
               Ajan yeni bir ilan ya da cevap hazırladığında burada görünür. Sen izin vermedikçe hiçbir şey yayınlanmaz.
             </EmptyState>
           )}

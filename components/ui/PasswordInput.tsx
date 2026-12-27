@@ -1,12 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { cx } from "@/lib/cx";
 import { Input, type InputProps } from "./Input";
+import styles from "./Input.module.css";
 
 export type PasswordInputProps = Omit<InputProps, "type" | "trailingAction">;
-
-const layer = "col-start-1 row-start-1 size-5 transition-motion";
 
 /** Password field with a show/hide button. The value is never stored. */
 export function PasswordInput({
@@ -37,17 +35,11 @@ export function PasswordInput({
           onClick={() => setVisible(!visible)}
           className="press grid size-11 place-items-center rounded-md text-ink disabled:text-muted"
         >
-          <svg {...icon} className={cx(layer, visible && "scale-90 opacity-0")}>
+          {/* One eye: the stroke through it is drawn and taken back. */}
+          <svg {...icon} data-visible={visible || undefined} className="size-5">
             <path d={eye} />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <svg
-            {...icon}
-            className={cx(layer, !visible && "scale-90 opacity-0")}
-          >
-            <path d={eye} />
-            <circle cx="12" cy="12" r="3" />
-            <path d="M4 4l16 16" />
+            <circle cx="12" cy="12" r="3" className={styles.pupil} />
+            <path d="M4 4l16 16" pathLength={1} className={styles.stroke} />
           </svg>
         </button>
       }

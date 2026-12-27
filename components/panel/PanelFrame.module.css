@@ -18,6 +18,12 @@
   border-radius: var(--radius-xl);
   background: var(--color-ground);
 }
+/* Where a page comes from, read by PanelPage.module.css: along the menu from
+   below or from above, into a product from the right, back from the left. */
+.surface { --go-x: 0; --go-y: 1; --go-light: 1; }
+.surface[data-way="up"] { --go-y: -1; }
+.surface[data-way="in"] { --go-x: 1; --go-y: 0; --go-light: 0; }
+.surface[data-way="out"] { --go-x: -1; --go-y: 0; --go-light: 0; }
 
 @media (width >= 64rem) {
   .frame {

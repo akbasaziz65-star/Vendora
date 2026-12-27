@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { AlertIcon, CheckIcon, InfoIcon } from "@/components/marketing/icons";
 import { cx } from "@/lib/cx";
+import { EmptyScene, type EmptySceneName } from "./empty/EmptyScene";
 import { BulbIcon } from "./icons";
 import { holdPlace, makeRoom } from "./makeRoom";
 import styles from "./Notes.module.css";
@@ -54,10 +55,11 @@ export function Outcome({ text, failed, onUndo, className }: {
   );
 }
 
-/** What stands in the place of a list without rows. */
-export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
+/** What stands in the place of a list without rows. The drawing says what kind of row. */
+export function EmptyState({ title, scene, children }: { title: string; scene: EmptySceneName; children: ReactNode }) {
   return (
-    <div className={cx(styles.empty, "rounded-lg border border-dashed border-decor px-6 py-10 text-center")}>
+    <div className={cx(styles.empty, "rounded-lg border border-dashed border-decor px-6 py-8 text-center")}>
+      <EmptyScene name={scene} className="mb-4" />
       <p className="text-title">{title}</p>
       <p className="mx-auto mt-2 max-w-100 text-sm text-body">{children}</p>
     </div>

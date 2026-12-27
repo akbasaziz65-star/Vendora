@@ -18,6 +18,45 @@
 }
 .edge[data-over] rect { stroke-dashoffset: 0; }
 
+/* A short line runs around the field as long as a photo is on its way or the
+   agent is writing. */
+.edge .runner {
+  stroke-dasharray: .14 .86;
+  stroke-dashoffset: 0;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 320ms var(--ease-vendora);
+}
+.edge[data-work] .runner { opacity: 1; animation: around 3600ms linear infinite; }
+@keyframes around { to { stroke-dashoffset: -1; } }
+
+/* The tile says which of the two it is: an arrow leaves upwards, or the star
+   writes line after line. */
+.idle,
+.sending,
+.writing { transition: opacity 240ms var(--ease-vendora), scale 460ms var(--spring), rotate 460ms var(--spring); }
+.sending,
+.writing { opacity: 0; scale: .4; rotate: -60deg; }
+.camera[data-work] .idle { opacity: 0; scale: .4; rotate: 60deg; }
+.camera[data-work="sending"] .sending,
+.camera[data-work="writing"] .writing { opacity: 1; scale: none; rotate: none; }
+.camera[data-work="sending"] .sending { animation: send 1200ms cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes send {
+  0%, 12% { transform: none; }
+  52% { transform: translateY(-44px); animation-timing-function: step-end; }
+  53% { transform: translateY(44px); }
+  100% { transform: none; }
+}
+
+.writing { display: grid; justify-items: center; gap: 4px; }
+.writing i { width: 26px; height: 3px; border-radius: 2px; background: currentColor; transform-origin: 0 50%; }
+.camera[data-work="writing"] .writing svg { animation: think 2200ms var(--ease-vendora) infinite; }
+.camera[data-work="writing"] .writing i { animation: write 2200ms cubic-bezier(.3, 0, .2, 1) infinite; }
+.camera[data-work="writing"] .writing i:last-child { animation-name: write2; }
+@keyframes think { 0% { transform: none; } 60%, 100% { transform: rotate(90deg); } }
+@keyframes write { 0% { transform: scaleX(0); } 36%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes write2 { 0%, 30% { transform: scaleX(0); } 66%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
 /* The camera opens up for it, and settles once the photo is dropped. */
 .camera { transition: translate 460ms var(--spring), scale 460ms var(--spring), rotate 460ms var(--spring); }
 @media (prefers-reduced-motion: no-preference) {
@@ -25,6 +64,10 @@
 }
 
 .pick svg { transition: rotate 560ms var(--spring); }
+
+/* The name the agent found is written into the card. */
+.written { animation: title 900ms cubic-bezier(.3, 0, .2, 1) 420ms backwards; }
+@keyframes title { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -2px 0 0); } }
 
 .picture { transition: scale 620ms var(--spring), rotate 620ms var(--spring); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import * as actions from "@/lib/panel/actions";
 import { dayKey } from "@/lib/panel/format";
 import type { Alert, Draft, Marketplace, Permission, ShopState, Tone } from "@/lib/panel/types";
+import { useWriter } from "./listings/useWriter";
 
 type Change = (state: ShopState) => ShopState;
 
@@ -89,9 +90,18 @@ function usePanelState(stored: ShopState) {
 }
 
 const PanelContext = createContext<ReturnType<typeof usePanelState> | null>(null);
+const WriterContext = createContext<ReturnType<typeof useWriter> | null>(null);
 
 export function PanelProvider({ stored, children }: { stored: ShopState; children: ReactNode }) {
-  return <PanelContext value={usePanelState(stored)}>{children}</PanelContext>;
+  const panel = usePanelState(stored);
+  const writer = useWriter();
+  return <PanelContext value={panel}><WriterContext value={writer}>{children}</WriterContext></PanelContext>;
+}
+
+export function usePanelWriter() {
+  const writer = useContext(WriterContext);
+  if (!writer) throw new Error("usePanelWriter needs PanelProvider");
+  return writer;
 }
 
 export function usePanel() {

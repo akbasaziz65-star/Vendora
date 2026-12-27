@@ -32,7 +32,7 @@ export default async function OverviewPage() {
       detail: `Sipariş #${number} · ${exactMoney(total)}`,
       href: `${panelRoutes.orders}#${number}`,
     })),
-    ...listings.map(({ id, title }) => ({ key: id, label: title, detail: "İlan", href: panelRoutes.listings })),
+    ...listings.map(({ id, title }) => ({ key: id, label: title, detail: "İlan", href: `${panelRoutes.listings}/${id}` })),
   ];
 
   return (

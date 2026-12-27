@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import styles from "./Input.module.css";
 
 export type InputProps = Omit<ComponentPropsWithRef<"input">, "type"> & {
   label: string;
@@ -116,7 +117,7 @@ export function FieldError({ id, children }: { id: string; children: string }) {
         stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
-        className="mt-px size-4"
+        className={cx(styles.error, "mt-px size-4")}
       >
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7.5v5.5M12 16.5v.01" />

@@ -36,7 +36,14 @@
 .body [data-cascade] > :nth-child(6) { --n: 5; }
 .body [data-cascade] > :nth-child(n + 7) { --n: 6; }
 
-@keyframes title { from { transform: translateY(105%) rotate(3deg); } }
-@keyframes soft { from { opacity: 0; transform: translateY(8px); } }
+/* --go-x and --go-y tell the side, see PanelFrame.module.css. Never more than
+   20px sideways: that is the room a phone has beside the page. */
+@keyframes title {
+  from {
+    opacity: var(--go-light, 1);
+    transform: translate(calc(var(--go-x, 0) * 20px), calc(var(--go-y, 1) * 105%)) rotate(calc(var(--go-y, 1) * 3deg));
+  }
+}
+@keyframes soft { from { opacity: 0; transform: translate(calc(var(--go-x, 0) * 14px), calc(var(--go-y, 1) * 8px)); } }
 @keyframes mark { from { opacity: 0; transform: scale(.6); } }
-@keyframes block { from { opacity: 0; transform: translateY(18px); } }
+@keyframes block { from { opacity: 0; transform: translate(calc(var(--go-x, 0) * 20px), calc(var(--go-y, 1) * 18px)); } }

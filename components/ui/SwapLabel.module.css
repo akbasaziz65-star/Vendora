@@ -1,0 +1,27 @@
+.place { position: relative; display: inline-block; }
+.text { display: block; }
+
+/* Copy of the last text, see swapMotion.ts. */
+.gone {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dots { display: inline-flex; gap: .14em; margin-inline: .12em; }
+.dots i {
+  width: .18em;
+  height: .18em;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dot 1200ms ease-in-out infinite;
+}
+.dots i:nth-child(2) { animation-delay: 160ms; }
+.dots i:nth-child(3) { animation-delay: 320ms; }
+@keyframes dot {
+  0%, 60%, 100% { transform: none; opacity: .5; }
+  28% { transform: translateY(-.28em); opacity: 1; }
+}

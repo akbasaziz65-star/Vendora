@@ -1,0 +1,15 @@
+/* The box gives way under the finger and springs back. The check is written
+   when it is set and taken back the same way when it is cleared. */
+.box { transition: scale 420ms cubic-bezier(.3, 1.9, .5, 1); }
+.mark path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 200ms ease-in;
+}
+.box :checked ~ .mark path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 320ms var(--ease-vendora) 60ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :active > .box { scale: .84; transition-duration: 120ms; }
+}

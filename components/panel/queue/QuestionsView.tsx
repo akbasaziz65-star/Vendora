@@ -146,7 +146,7 @@ export function QuestionsView() {
               )}
             </>
           ) : (
-            <EmptyState title={atWaiting ? "Cevap bekleyen soru yok" : "Onayladığın cevap yok"}>
+            <EmptyState key={view} scene={atWaiting ? "questions" : "queue"} title={atWaiting ? "Cevap bekleyen soru yok" : "Onayladığın cevap yok"}>
               {atWaiting
                 ? "Pazaryerlerinden yeni bir soru geldiğinde ajanın cevabı burada onayını bekler."
                 : "Onayladığın cevaplar burada listelenir."}

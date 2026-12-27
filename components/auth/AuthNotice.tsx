@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AlertIcon, ClockIcon, InfoIcon, MailIcon } from "@/components/marketing/icons";
 import type { AuthError } from "@/lib/auth";
 import { cx } from "@/lib/cx";
+import styles from "./AuthNotice.module.css";
 import type { Notice } from "./useAuthForm";
 
 type Look = { message: string; icon: ReactNode; colors: string };
@@ -70,6 +71,7 @@ export function AuthNotice({ notice: { key, error, success } }: { notice: Notice
           key={key}
           ref={bringIntoView}
           className={cx(
+            styles.notice,
             "mt-4 flex animate-fade-up gap-3 rounded-md p-4 text-ui [--enter-delay:0ms] [&_svg]:mt-px [&_svg]:size-4.5",
             look.colors,
           )}

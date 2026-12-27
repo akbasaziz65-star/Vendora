@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "./api";
 import { dayKey, lastSevenDays, noonOf } from "./format";
+import { photoUrls } from "./photoUrls";
 import { getSeller } from "./session";
 import type {
   Alert, Channel, Chat, ChatMessage, Draft, Listing, ListingDetails, Marketplace, Order, OrderStatus, Overview, ProductKind, Sale,
@@ -221,12 +223,8 @@ export async function getListings(): Promise<Listing[]> {
       .order("created_at", { ascending: false })
       .limit(500),
   );
-  // The bucket is private: every address works for an hour and only for its file.
-  const paths = rows.flatMap(({ photo_path }) => photo_path ?? []);
-  const { data: signed } = paths.length
-    ? await db.storage.from("product-photos").createSignedUrls(paths, 60 * 60)
-    : { data: [] };
-  const photos = new Map(signed?.map(({ path, signedUrl }) => [path, signedUrl]));
+  const { id: userId } = await getSeller();
+  const photos = await photoUrls(db, userId, rows.flatMap(({ photo_path }) => photo_path ?? []));
   return rows.map(({ photo_path, price, ...listing }) => ({
     ...listing,
     price: price ?? undefined,
@@ -255,15 +253,14 @@ export async function getListing(id: string): Promise<ListingDetails | undefined
   const [row] = rowsOf<Row>(products);
   const [draft] = rowsOf<DraftRow>(drafts);
   if (!row) return undefined;
-  const { data: signed } = row.photo_path
-    ? await db.storage.from("product-photos").createSignedUrl(row.photo_path, 60 * 60)
-    : { data: null };
+  const { id: userId } = await getSeller();
+  const photo = row.photo_path ? (await photoUrls(db, userId, [row.photo_path])).get(row.photo_path) : undefined;
   const text: Text = draft ?? row;
   return {
     id: row.id,
     kind: row.kind,
     stock: row.stock ?? undefined,
-    photo: signed?.signedUrl,
+    photo,
     title: text.title ?? "",
     description: text.description ?? "",
     price: text.price ?? undefined,
@@ -401,37 +398,60 @@ export async function getUsage(): Promise<Usage> {
   };
 }
 
-export async function getChats(): Promise<Chat[]> {
+type ChatRow = { id: string; title: string; created_at: string };
+
+async function messagesOf(db: Database, chatId: string): Promise<ChatMessage[]> {
   type Row = {
-    id: string; title: string; created_at: string;
-    messages: {
-      id: number; sender: ChatMessage["from"]; body: string;
-      ranking: { rows: NonNullable<ChatMessage["ranking"]>; after?: string; period?: string } | null;
-      by_model: boolean;
-    }[];
+    id: number; sender: ChatMessage["from"]; body: string;
+    ranking: { rows: NonNullable<ChatMessage["ranking"]>; after?: string; period?: string } | null;
+    by_model: boolean;
   };
-  const [db, { now, today }] = await Promise.all([database(), getShop()]);
   const rows = rowsOf<Row>(
-    await db
-      .from("chats")
-      .select("id, title, created_at, messages:chat_messages(id, sender, body, ranking, by_model)")
-      .order("created_at", { ascending: false })
-      .order("id", { referencedTable: "chat_messages" })
-      .limit(50),
+    await db.from("chat_messages").select("id, sender, body, ranking, by_model").eq("chat_id", chatId).order("id"),
   );
-  return rows.map(({ id, title, created_at, messages }) => ({
-    id,
-    title,
-    // Own chats in a sample shop are newer than its figures.
-    today: [dayKey(now), dayKey(today)].includes(dayKey(new Date(created_at))),
-    messages: messages.map((message) => ({
-      id: String(message.id),
-      from: message.sender,
-      text: message.body,
-      ranking: message.ranking?.rows,
-      after: message.ranking?.after,
-      period: message.ranking?.period,
-      byModel: message.by_model,
-    })),
+  return rows.map(({ id, sender, body, ranking, by_model }) => ({
+    id: String(id),
+    from: sender,
+    text: body,
+    ranking: ranking?.rows,
+    after: ranking?.after,
+    period: ranking?.period,
+    byModel: by_model,
   }));
+}
+
+const chatOf = (
+  { id, title, created_at }: ChatRow,
+  messages: readonly ChatMessage[],
+  { now, today }: { now: Date; today: Date },
+): Chat => ({
+  id,
+  title,
+  // Own chats in a sample shop are newer than its figures.
+  today: [dayKey(now), dayKey(today)].includes(dayKey(new Date(created_at))),
+  messages,
+});
+
+/**
+ * The newest fifty. Only the first one brings its messages: a stored chat always
+ * has some, so an empty list means "not loaded", see `loadChat`.
+ */
+export async function getChats(): Promise<Chat[]> {
+  const [db, days] = await Promise.all([database(), getShop()]);
+  const rows = rowsOf<ChatRow>(
+    await db.from("chats").select("id, title, created_at").order("created_at", { ascending: false }).limit(50),
+  );
+  const first = rows.length ? await messagesOf(db, rows[0].id) : [];
+  return rows.map((row, index) => chatOf(row, index ? [] : first, days));
+}
+
+/** Null when it does not exist or belongs to somebody else. */
+export async function getChat(db: Database, id: string): Promise<Chat | null> {
+  const [days, chats, messages] = await Promise.all([
+    getShop(),
+    db.from("chats").select("id, title, created_at").eq("id", id),
+    messagesOf(db, id),
+  ]);
+  const [row] = rowsOf<ChatRow>(chats);
+  return row ? chatOf(row, messages, days) : null;
 }

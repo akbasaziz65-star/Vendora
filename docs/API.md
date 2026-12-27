@@ -35,7 +35,7 @@ Her işlem `{ ok: true, signedIn? }` veya `{ ok: false, error }` döner. `signed
 
 | Adres | Davranış |
 |---|---|
-| `/auth/confirm` | E-postadaki bağlantıyı doğrular. Şifre sıfırlamada `/yeni-sifre`, diğerlerinde `/panel`, hatada `/baglanti-gecersiz` açılır |
+| `/auth/confirm` | E-posta bağlantısı onay ekranını açar. Kullanıcı “Devam et” düğmesine basınca `POST /auth/confirm/onay` bağlantıyı doğrular. Şifre sıfırlamada `/yeni-sifre`, diğerlerinde `/panel`, hatada `/baglanti-gecersiz` açılır |
 | `/panel` | Oturum yoksa `/giris` açılır. Bütün veriler Supabase'den gelir, aşağıdaki "Panel verileri" bölümüne bak |
 | `/yeni-sifre` | Oturum yoksa `/baglanti-gecersiz` açılır |
 
@@ -45,7 +45,7 @@ Her işlem `{ ok: true, signedIn? }` veya `{ ok: false, error }` döner. `signed
 
 ## Panel verileri
 
-Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yazmalar `lib/panel/actions.ts` dosyasındadır. Bileşenler Supabase'e başka yoldan ulaşmaz.
+Panel okumaları `lib/panel/queries.ts`, kayıt işlemleri `lib/panel/actions.ts` içindedir. İlan yazma, sohbet ve geçmiş yükleme istekleri `lib/panel/agentClient.ts` üzerinden `/api/panel/` altındaki ayrı POST adreslerine gider.
 
 | Tablo | Satıcı ne yazabilir | Kalanını kim yazar |
 |---|---|---|
@@ -63,7 +63,8 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 - **Backend:** `service_role` ile yazar. Anahtar yalnız sunucuda durur, bu projede kullanılmaz. Pazaryeri anahtarlarını `marketplace_connections` tablosuna yazma, satıcı o tabloyu okuyabilir.
 - **Gönderim:** `decision = 'approved'` ve `sent_at is null` olan taslaklar gönderilmeyi bekler. Pazaryerine ulaşınca `sent_at` yazılır, satır bir daha değişmez.
 - **Yazma sonucu:** Her işlem `true` veya `false` döner. `false` ise ekran eski haline döner ve "Kaydedilemedi" yazar. Oturum yoksa `/giris` açılır.
-- **Toplu onay:** Birden fazla taslak onaylanırken `warning` olanlar sunucuda da reddedilir.
+- **Toplu onay** — Arayüz seçili tonda cevabı, başlığı, açıklaması veya fiyatı eksik olan taslakları ve uyarılı olanları ayırır. Sunucu birden fazla taslağı onaylarken uyarılı bir kayıt bulursa işlemi reddeder.
+- **Fotoğraf adresleri** — Sunucu, doğrulanmış hesabın dizinindeki adresleri kendi belleğinde en fazla 30 dakika tekrar kullanır. Başka sunucuya giden istek yeni adres alabilir.
 - **Fotoğraf:** Özel `product-photos` alanı, `<hesap kimliği>/<ürün kimliği>.<uzantı>`. JPG, PNG, WebP, en fazla 10 MB, hesap başına 200. Tarayıcı dosyayı tek kullanımlık adrese gönderir, görüntüleme adresi bir saat geçerlidir.
 - **Örnek mağaza:** Yeni mağazalar boş ve Ücretsiz paketle açılır (`private.open_shop`, e-posta doğrulanınca). Örnek veri yalnız daha önce açılmış mağazalarda bulunur. `shops.sample_since` doluysa veri örnektir ve panel o ana göre gösterilir, yoksa örnek hafta birkaç gün sonra boşalırdı. `clear_sample()` hepsini siler.
 - **Eksik:** Hesap silinince satırlar gider, fotoğraf dosyaları kalır.
@@ -87,7 +88,7 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 
 ## Fotoğraftan ilan
 
-`lib/panel/actions.ts` içindeki `writeListing` çalışır. Fotoğraf OpenRouter üzerinden ücretsiz bir modele gider, yanıt denetlenir ve taslak onay kuyruğuna düşer. Hiçbir şey kendiliğinden yayınlanmaz.
+`POST /api/panel/write-listing` isteği `lib/panel/agent.ts` içindeki `writeListing` işlevini çağırır. Sunucudaki süre sınırı 100 saniyedir. Fotoğraf OpenRouter üzerinden ücretsiz bir modele gider, yanıt denetlenir ve taslak onay kuyruğuna düşer. Hiçbir şey kendiliğinden yayınlanmaz.
 
 | Dosya | Görev |
 |---|---|
@@ -102,7 +103,9 @@ Tablolar `supabase/migrations/` içindedir. Okumalar `lib/panel/queries.ts`, yaz
 
 ## Vendora AI sohbeti
 
-`lib/panel/actions.ts` içindeki `askAgent` çalışır. Bilinen soru tablolardan, serbest soru modelden yanıtlanır. Soru ve yanıt birlikte kaydedilir, yanıtsız soru kaydedilmez.
+`POST /api/panel/ask-agent` isteği `lib/panel/agent.ts` içindeki `askAgent` işlevini çağırır. Sunucudaki süre sınırı 40 saniyedir. Bilinen soru tablolardan, serbest soru modelden yanıtlanır. Soru ve yanıt birlikte kaydedilir, yanıtsız soru kaydedilmez.
+
+İlk açılışta en yeni 50 sohbetin başlıkları ve yalnız ilk sohbetin mesajları gelir. Diğer sohbetler seçilince `POST /api/panel/load-chat` ilgili geçmişi getirir. Bir yanıt kaydedilmişse geçmiş yükleme hatasında yalnızca okuma isteği tekrarlanır.
 
 | Dosya | Görev |
 |---|---|

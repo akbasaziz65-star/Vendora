@@ -1,0 +1,77 @@
+/* One turn: circle, fall in, shine, come out again. Lights are 120 degrees
+   apart and move on by 600, so the end of a turn is its beginning. */
+.row {
+  --turn: 2600ms;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  animation: arrive 460ms var(--ease-vendora) 220ms backwards;
+}
+@keyframes arrive { from { opacity: 0; transform: translateX(-14px); } }
+
+.stage {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-dark);
+  color: var(--color-accent);
+}
+.stage > * { grid-area: 1 / 1; }
+
+.star { width: 14px; height: 14px; animation: star var(--turn) ease-in-out infinite; }
+@keyframes star {
+  0% { transform: scale(.86); }
+  58% { transform: rotate(20deg) scale(.62); }
+  76% { transform: rotate(78deg) scale(1.42); }
+  100% { transform: rotate(90deg) scale(.86); }
+}
+
+.light {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-card);
+  transform: rotate(var(--angle)) translateX(13px);
+  animation: gather var(--turn) linear infinite;
+}
+@keyframes gather {
+  0% {
+    transform: rotate(var(--angle)) translateX(13px) scale(1);
+    animation-timing-function: cubic-bezier(.4, .3, .7, .6);
+  }
+  52% {
+    opacity: 1;
+    transform: rotate(calc(var(--angle) + 300deg)) translateX(13px) scale(1);
+    animation-timing-function: cubic-bezier(.6, 0, .9, .6);
+  }
+  72% { opacity: 0; transform: rotate(calc(var(--angle) + 450deg)) translateX(1px) scale(.4); }
+  78% {
+    opacity: 0;
+    transform: rotate(calc(var(--angle) + 480deg)) translateX(1px) scale(.4);
+    animation-timing-function: cubic-bezier(.2, .7, .4, 1);
+  }
+  100% { opacity: 1; transform: rotate(calc(var(--angle) + 600deg)) translateX(13px) scale(1); }
+}
+
+/* What leaves the star when it shines. It stays inside the round stage. */
+.halo {
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: halo var(--turn) ease-out infinite;
+}
+@keyframes halo {
+  0%, 70% { opacity: 0; transform: scale(.3); }
+  76% { opacity: .9; }
+  100% { opacity: 0; transform: none; }
+}
+
+/* The same turn goes through the words. They stay readable all the time. */
+.word { animation: word var(--turn) ease-in-out calc(var(--i) * 110ms) infinite; }
+@keyframes word { 0%, 46%, 100% { opacity: 1; } 22% { opacity: .68; } }

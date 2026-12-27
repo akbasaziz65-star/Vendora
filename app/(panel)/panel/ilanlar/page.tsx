@@ -7,9 +7,6 @@ import { getListings, getUsage } from "@/lib/panel/queries";
 
 export const metadata: Metadata = { title: "İlanlar — Vendora" };
 
-/** Seconds. With new tries the agent needs up to 90 for a photo, see lib/ai/openrouter.ts. */
-export const maxDuration = 100;
-
 export default async function ListingsPage({ searchParams }: PageProps<"/panel/ilanlar">) {
   const [listings, usage, { kaldirildi }] = await Promise.all([getListings(), getUsage(), searchParams]);
   return (

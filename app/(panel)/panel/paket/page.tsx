@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { BarsIcon, CameraIcon, ChatIcon, CheckIcon } from "@/components/marketing/icons";
+import { order } from "@/components/marketing/service-previews/order";
 import { BellIcon } from "@/components/panel/icons";
 import { Metric } from "@/components/panel/Metric";
 import { PanelPage } from "@/components/panel/PanelPage";
+import styles from "@/components/panel/plan/Plans.module.css";
 import { UpgradePlans } from "@/components/panel/plan/UpgradePlans";
 import { UsageStores } from "@/components/panel/stores/UsageStores";
 import { UsageRow } from "@/components/panel/UsageRow";
@@ -24,7 +26,9 @@ export default async function PlanPage() {
   // A few days say little about a whole month, and no use says nothing.
   const byMonthEnd = (used: number) => Math.round((used / month.day) * month.length);
   const expected =
-    month.day >= 7 && usage.listings.used + usage.answers.used > 0 ? { listings: byMonthEnd(usage.listings.used), answers: byMonthEnd(usage.answers.used) } : undefined;
+    month.day >= 7 && (usage.listings.used > 0 || (answers > 0 && usage.answers.used > 0))
+      ? { listings: byMonthEnd(usage.listings.used), answers: byMonthEnd(usage.answers.used) }
+      : undefined;
   const enough = expected && expected.listings <= listings && (!answers || expected.answers <= answers);
 
   const spent = [
@@ -40,21 +44,32 @@ export default async function PlanPage() {
         <section aria-labelledby="paket" className="flex flex-col items-start rounded-xl bg-ink p-5 text-white md:p-6">
           <div className="flex w-full items-center justify-between gap-3">
             <p className="text-ui text-on-dark-muted">Mevcut paketin</p>
-            <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-ink">
+            <span className={`${styles.period} rounded-full bg-accent px-3 py-1 text-xs font-medium text-ink`}>
               {usage.billing === "monthly" ? "Aylık" : "Yıllık"}
             </span>
           </div>
-          <h2 id="paket" className="mt-2 text-figure">{plan.name}</h2>
+          <h2 id="paket" className={`${styles.name} mt-2 text-figure`}><span>{plan.name}</span></h2>
           <p className="mt-2">{price.amount} {price.unit}</p>
           <p className="mt-2 text-ui text-on-dark-muted">
             Haklarının yenileneceği tarih: <strong className="text-white">{longDate(month.next)}</strong> · {month.daysLeft} gün kaldı
           </p>
-          <ul className="mt-5 grid w-full gap-3 border-t border-shell pt-5 text-ui">
+          {/* The same days as in the line above it. */}
+          <div aria-hidden="true" className={`${styles.days} mt-4`}>
+            {Array.from({ length: month.length }, (_, index) => (
+              <i
+                key={index}
+                style={order(index)}
+                data-over={index + 1 < month.day || undefined}
+                data-today={index + 1 === month.day || undefined}
+              />
+            ))}
+          </div>
+          <ul className={`${styles.features} mt-5 grid w-full gap-3 border-t border-shell pt-5 text-ui`}>
             {planHighlights(plan)
               .filter(({ included }) => included)
-              .map(({ text }) => (
-                <li key={text} className="flex gap-3">
-                  <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-ink">
+              .map(({ text }, index) => (
+                <li key={text} style={order(index)} className="flex gap-3">
+                  <span aria-hidden="true" className={`${styles.mark} grid size-5 shrink-0 place-items-center rounded-full bg-accent text-ink`}>
                     <CheckIcon className="size-3" strokeWidth="2.5" />
                   </span>
                   <span className="min-w-0">{text}</span>
@@ -103,7 +118,8 @@ export default async function PlanPage() {
           </p>
           {expected && (
             <p className="mt-3">
-              Bu hızla ay sonunda yaklaşık <strong>{expected.listings} ilan</strong> ve <strong>{expected.answers} cevap</strong> kullanmış olursun.{" "}
+              Bu hızla ay sonunda yaklaşık <strong>{expected.listings} ilan</strong>
+              {answers > 0 && <> ve <strong>{expected.answers} cevap</strong></>} kullanmış olursun.{" "}
               {enough ? `${plan.name} paketi şimdilik yetiyor.` : "Paketindeki hak ay bitmeden dolabilir."}
             </p>
           )}

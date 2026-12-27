@@ -1,0 +1,27 @@
+/* An error is written, not switched on: ring, line, dot. */
+.error circle { animation: ring 420ms var(--ease-vendora) backwards; }
+.error path { animation: mark 380ms cubic-bezier(.3, 1.6, .5, 1) 200ms backwards; transform-origin: 12px 12px; }
+@keyframes ring {
+  from { stroke-dasharray: 57 57; stroke-dashoffset: 57; }
+  to { stroke-dasharray: 57 57; stroke-dashoffset: 0; }
+}
+@keyframes mark { from { opacity: 0; transform: translateY(-5px); } }
+
+/* The stroke through the open eye. */
+.stroke {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 220ms ease-in, opacity 60ms linear 200ms;
+}
+[data-visible] > .stroke {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 340ms var(--ease-vendora) 90ms, opacity 60ms linear 90ms;
+}
+.pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: scale 380ms cubic-bezier(.3, 1.7, .5, 1);
+}
+[data-visible] > .pupil { scale: .72; }

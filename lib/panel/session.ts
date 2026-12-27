@@ -19,6 +19,7 @@ export const getSeller = cache(async () => {
     .maybeSingle();
 
   return {
+    id: data.user.id,
     fullName: (profile?.full_name as string | undefined) || data.user.email || "Hesabın",
     /** Empty when the person gave no name. */
     firstName: ((profile?.full_name as string | undefined) ?? "").split(" ")[0],

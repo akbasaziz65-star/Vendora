@@ -6,6 +6,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 import { ago } from "@/lib/panel/format";
 import type { Marketplace, Permission } from "@/lib/panel/types";
 import { failedText, marketplaceNames } from "../names";
+import { EmptyScene } from "../empty/EmptyScene";
 import { panelRoutes } from "../navigation";
 import { Metric } from "../Metric";
 import { Note, Outcome } from "../Notes";
@@ -145,6 +146,7 @@ export function StoresView({ plan, limit, sample }: { plan: string; limit: numbe
         })}
       </div>
       <section aria-labelledby="magaza-hakki" className="mt-5 flex flex-wrap items-center gap-x-10 gap-y-4 rounded-lg bg-card p-5">
+        {!connected && <EmptyScene name="stores" size="sm" />}
         <div className="min-w-56 flex-1">
           <h2 id="magaza-hakki" className="font-semibold"><Metric value={String(connected)} delay={300} /> / {limit} mağaza bağlı</h2>
           <p className="text-ui text-muted">{plan} paketinde en fazla {limit} mağaza bağlanabilir.</p>

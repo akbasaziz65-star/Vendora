@@ -21,7 +21,7 @@ export default async function SummaryPage() {
   if (!summary) {
     return (
       <PanelPage title="Haftalık özet" lead="Ajanın haftana dair yorumu ve önerileri.">
-        <EmptyState title="Henüz özet yok">
+        <EmptyState scene="summary" title="Henüz özet yok">
           Mağazan bağlanıp ilk haftası dolduğunda satışların, siparişlerin ve ajanın önerileri burada özetlenir.
         </EmptyState>
       </PanelPage>

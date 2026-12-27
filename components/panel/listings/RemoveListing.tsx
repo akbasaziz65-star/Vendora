@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { removeListing } from "@/lib/panel/actions";
 import type { ListingDetails } from "@/lib/panel/types";
+import { AskTwice } from "../AskTwice";
 import { Outcome } from "../Notes";
 import { refusalText } from "./refusals";
 
@@ -38,25 +39,21 @@ export function RemoveListing({ listing: { id, published } }: { listing: Listing
   }
 
   return (
-    <section ref={root} tabIndex={-1} aria-labelledby="urunu-kaldir" className="rounded-xl bg-card p-5 md:p-6">
+    <section ref={root} tabIndex={-1} aria-labelledby="urunu-kaldir" className="relative isolate rounded-xl bg-card p-5 md:p-6">
       <h2 id="urunu-kaldir" className="text-title font-semibold">Ürünü kaldır</h2>
       <p className="mt-2 text-sm text-body">
         Ürün, fotoğrafı ve onay bekleyen ilanı Vendora’dan silinir. Geçmiş siparişlerin ve müşteri soruların kalır.
         {published && " Pazaryerindeki ilan kapanmaz, onu pazaryerinden kapatman gerekir."}
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {asking ? (
-          <>
-            <p className="w-full text-sm font-medium">Bu ürün geri getirilemez. Silinsin mi?</p>
-            <Button size="sm" variant="destructive" disabled={busy} onClick={remove}>
-              {busy ? "Siliniyor…" : "Evet, sil"}
-            </Button>
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => ask(false)}>Vazgeç</Button>
-          </>
-        ) : (
-          <Button size="sm" variant="destructive" onClick={() => ask(true)}>Ürünü kaldır</Button>
-        )}
-      </div>
+      <AskTwice
+        asking={asking}
+        busy={busy}
+        question="Bu ürün geri getirilemez. Silinsin mi?"
+        onYes={remove}
+        onNo={() => ask(false)}
+      >
+        <Button size="sm" variant="destructive" onClick={() => ask(true)}>Ürünü kaldır</Button>
+      </AskTwice>
       <Outcome failed text={error} className="mt-4" />
     </section>
   );

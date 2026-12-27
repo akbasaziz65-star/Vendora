@@ -29,6 +29,20 @@ export type PanelItem = {
   lower?: boolean;
 };
 
+/** Pages without a row of their own, and the page they are opened from. */
+const parentOf = (path: string) =>
+  path === panelRoutes.orders ? panelRoutes.overview : path.startsWith(`${panelRoutes.listings}/`) ? panelRoutes.listings : undefined;
+
+export type Way = "down" | "up" | "in" | "out";
+
+/** Which way the seller goes: along the menu, or into a thing and out again. */
+export function wayBetween(from: string, to: string): Way {
+  if (parentOf(to) === from) return "in";
+  if (parentOf(from) === to) return "out";
+  const place = (path: string) => panelNavigation.findIndex(({ href }) => href === (parentOf(path) ?? path));
+  return place(to) < place(from) ? "up" : "down";
+}
+
 export const panelNavigation: readonly PanelItem[] = [
   { label: "Genel bakış", href: panelRoutes.overview, icon: GridIcon },
   { label: "Onay kuyruğu", href: panelRoutes.queue, icon: InboxIcon, counter: "queue" },

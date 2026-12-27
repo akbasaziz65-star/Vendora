@@ -51,5 +51,5 @@ export function OrderTable({ orders, caption }: { orders: readonly Order[]; capt
 }
 
 export function NoOrders() {
-  return <EmptyState title="Henüz sipariş yok">Mağazan bağlandığında gelen siparişler burada listelenir.</EmptyState>;
+  return <EmptyState scene="orders" title="Henüz sipariş yok">Mağazan bağlandığında gelen siparişler burada listelenir.</EmptyState>;
 }

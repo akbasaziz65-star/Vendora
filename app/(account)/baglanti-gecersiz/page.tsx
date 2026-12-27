@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyScene } from "@/components/panel/empty/EmptyScene";
 import { ButtonLink } from "@/components/ui/Button";
 
 export const metadata: Metadata = { title: "Bağlantı açılamadı — Vendora" };
@@ -6,6 +7,7 @@ export const metadata: Metadata = { title: "Bağlantı açılamadı — Vendora"
 export default function InvalidLinkPage() {
   return (
     <>
+      <EmptyScene name="broken" className="mx-0! mb-6" />
       <h1 className="headline text-auth">
         Bağlantı <em>açılamadı.</em>
       </h1>

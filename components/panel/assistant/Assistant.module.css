@@ -5,9 +5,32 @@
 }
 @keyframes sent { from { opacity: 0; transform: translateY(56px) scale(.72); } }
 
+/* A chat that is opened comes from the side on which it lies in the list. */
+.kept { animation: kept 480ms var(--ease-vendora) calc(var(--enter-delay, 0ms) + var(--i, 0) * 45ms) backwards; }
+@keyframes kept { from { opacity: 0; transform: translateY(calc(var(--way, 1) * 24px)); } }
+
 /* The agent answers from the other side: star, words, then what it found. */
 .star > * { animation: star 760ms var(--spring) calc(var(--enter-delay, 0ms) + 40ms) backwards; }
 .words > * { animation: words 460ms var(--ease-vendora) calc(var(--enter-delay, 0ms) + 90ms + var(--n, 0) * 70ms) backwards; }
+/* It has thought until now: the dark stage turns light, the star opens once and
+   sends its last ring. The text is there at once and not typed. */
+.answer .star { position: relative; isolation: isolate; }
+.answer .star::before,
+.answer .star::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+}
+.answer .star::before { z-index: -1; background: var(--color-dark); animation: stage 620ms ease-out; }
+.answer .star::after { border: 2px solid var(--color-accent); animation: last 760ms ease-out; }
+.answer .star > * { animation: land 820ms var(--spring); }
+.answer .words > * { animation-duration: 380ms; animation-delay: calc(var(--n, 0) * 60ms); }
+@keyframes stage { from { opacity: 1; } }
+@keyframes last { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes land { from { color: var(--color-accent); transform: rotate(-90deg) scale(1.9); } }
+
 .words > :nth-child(2) { --n: 1; }
 .words > :nth-child(3) { --n: 5; }
 .words > :nth-child(n + 4) { --n: 6; }
@@ -28,15 +51,24 @@
   100% { opacity: 1; transform: none; }
 }
 
+/* The question before a chat is deleted folds out under its button. */
+.question { transform-origin: 90% 0; animation: question 480ms var(--spring) backwards; }
+@keyframes question { from { opacity: 0; transform: translateY(-16px) scale(.94); } }
+
 /* First look at the page: list from the left, talk from below. */
 .side { animation: side 520ms var(--ease-vendora) backwards; }
 .head { animation: words 460ms var(--ease-vendora) 80ms backwards; }
+.room { animation: room 420ms var(--ease-vendora) calc(200ms + var(--i, 0) * 34ms) backwards; }
+@keyframes room { from { opacity: 0; transform: translateX(-14px); } }
 .asks > li { animation: ask 480ms var(--spring) calc(300ms + var(--i, 0) * 50ms) backwards; }
 .field { animation: ask 520ms var(--ease-vendora) 220ms backwards; }
 @keyframes side { from { opacity: 0; transform: translateX(-16px); } }
 @keyframes ask { from { opacity: 0; transform: translateY(16px); } }
 
 .orb svg { transition: rotate 720ms var(--spring), scale 420ms var(--spring); }
+/* Real waiting only, like the star in the talk. */
+.orb[data-busy] svg { animation: turn 2600ms var(--ease-vendora) infinite; }
+@keyframes turn { 60%, 100% { transform: rotate(90deg); } }
 .new svg { transition: rotate 560ms var(--spring); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .new:hover svg { rotate: 90deg; }

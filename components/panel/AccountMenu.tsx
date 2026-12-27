@@ -101,7 +101,7 @@ export function AccountMenu({ name, storeName, compact }: { name: string; storeN
             </li>
           ))}
           <li style={order(links.length)}>
-            <form action={signOut}>
+            <form action={signOut} data-sign-out="">
               <button type="submit" className={row}>
                 Çıkış yap
               </button>

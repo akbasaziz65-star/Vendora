@@ -1,0 +1,100 @@
+/* The plate turns, its frame and corners float a little above it. */
+.stage { perspective: 900px; }
+.plate {
+  transform: rotateX(calc(var(--look-y, 0) * -4deg)) rotateY(calc(var(--look-x, 0) * 5deg));
+  transform-style: preserve-3d;
+}
+
+.photo { animation: photo 760ms var(--ease-vendora) 120ms backwards; }
+@keyframes photo { from { opacity: 0; transform: scale(1.07); } }
+
+/* The shutter: a small opening in the middle that grows over the old photo,
+   with one short flash. Without motion the photo is simply there. */
+.fresh { clip-path: circle(0% at 50% 50%); }
+.fresh[data-loaded] { clip-path: none; animation: open 760ms cubic-bezier(.3, .05, .15, 1) backwards; }
+.fresh::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-card);
+  opacity: 0;
+}
+.fresh[data-loaded]::after { animation: flash 420ms ease-out; }
+@keyframes open {
+  from { clip-path: circle(0% at 50% 50%); }
+  34% { clip-path: circle(17% at 50% 50%); }
+  46% { clip-path: circle(14% at 50% 50%); }
+  to { clip-path: circle(72% at 50% 50%); }
+}
+@keyframes flash { from { opacity: .85; } }
+@media (prefers-reduced-motion: reduce) {
+  .fresh { clip-path: none; }
+}
+
+/* ------------------------------------------------------------------ Frame */
+.rim,
+.finder { position: absolute; overflow: visible; pointer-events: none; }
+.rim {
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  fill: none;
+  stroke-width: 2;
+  transform: translateZ(14px);
+}
+/* Drawn in ink, then it steps back to the color of every other edge. */
+.edge { stroke: var(--color-line); animation: edge 1100ms var(--ease-vendora) 240ms backwards; }
+@keyframes edge {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; stroke: var(--color-ink); }
+  72% { stroke-dasharray: 1 1; stroke-dashoffset: 0; stroke: var(--color-ink); }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+
+.runner {
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-dasharray: .2 .8;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-vendora);
+}
+.finder {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--color-ink);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0;
+  scale: 1.12;
+  transform: translateZ(34px);
+  transition: opacity 260ms var(--ease-vendora), scale 520ms var(--spring);
+}
+
+/* Only while the file is really on its way. */
+.stage[data-busy] .runner { opacity: 1; animation: run 1900ms linear infinite; }
+.stage[data-busy] .finder { opacity: 1; scale: 1; }
+.stage[data-busy] .finder path { animation: focus 1900ms ease-in-out infinite; }
+@keyframes run { to { stroke-dashoffset: -1; } }
+@keyframes focus { 50% { stroke-width: 1.9; } }
+
+/* A mouse on the photo: the finder looks for it. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .stage:hover .finder { opacity: .9; scale: 1; }
+}
+
+/* ------------------------------------------------------ Camera on the button */
+.shutter svg { transition: rotate 420ms var(--spring); }
+.shutter circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: scale 380ms var(--spring);
+}
+.shutter[aria-disabled="true"] circle { animation: lens 1100ms ease-in-out infinite; }
+@keyframes lens { 50% { transform: scale(.45); } }
+@media (prefers-reduced-motion: no-preference) {
+  .shutter:active:not([aria-disabled="true"]) circle { scale: .35; transition-duration: 90ms; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .shutter:hover:not(:active, [aria-disabled="true"]) svg { rotate: -7deg; }
+  .shutter:hover:not(:active, [aria-disabled="true"]) circle { scale: 1.3; }
+}

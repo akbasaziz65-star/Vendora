@@ -1,0 +1,46 @@
+/* The line starts at the button, runs once around the card and goes back the
+   way it came. A quick change of mind turns it around where it is. */
+.line {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-danger-ink);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.line rect {
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.1;
+  transition: stroke-dashoffset 420ms var(--ease-vendora);
+}
+.line[data-on] rect { stroke-dashoffset: 0; transition-duration: 820ms; }
+/* A card that is new itself brings its line along. */
+@starting-style {
+  .line[data-on] rect { stroke-dashoffset: 1.1; }
+}
+
+/* askMotion.ts sets data-fresh when one side replaces the other. */
+.step[data-fresh] > * { animation: back 340ms var(--ease-vendora) backwards; }
+.step[data-fresh][data-ask] > * { animation: ask 480ms var(--spring) calc(70ms + var(--p, 0) * 60ms) backwards; }
+.step > :nth-child(2) { --p: 1; }
+.step > :nth-child(3) { --p: 2; }
+@keyframes ask { from { opacity: 0; transform: translateY(18px); } }
+@keyframes back { from { opacity: 0; transform: translateY(-10px); } }
+
+/* The side that has just been left. */
+.gone { position: absolute; margin: 0; pointer-events: none; }
+.gone > * { animation: none !important; }
+
+/* Lower part of a card that has become shorter. It folds up behind it. */
+.tail {
+  position: absolute;
+  inset-inline: 0;
+  z-index: -1;
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  background: var(--color-card);
+  transform-origin: 50% 0;
+  pointer-events: none;
+}

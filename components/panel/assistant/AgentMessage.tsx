@@ -1,3 +1,5 @@
+import { useState } from "react";
+import type { CSSProperties } from "react";
 import { order } from "@/components/marketing/service-previews/order";
 import { ButtonLink } from "@/components/ui/Button";
 import { cx } from "@/lib/cx";
@@ -7,9 +9,19 @@ import { StarIcon } from "../icons";
 import { panelRoutes } from "../navigation";
 import styles from "./Assistant.module.css";
 
-export function AgentMessage({ week, message: { text, ranking, after, period = week, byModel } }: { message: ChatMessage; week: string }) {
+export function AgentMessage({ week, place, arrival, message: { text, ranking, after, period = week, byModel } }: {
+  message: ChatMessage;
+  week: string;
+  /** Number of the message in its chat. */
+  place: number;
+  /** `answer` follows the star that has just been thinking, see Thinking.tsx. */
+  arrival: "answer" | "kept";
+}) {
+  // Decided once: a message does not enter again because another one follows.
+  const [entrance] = useState(arrival);
+  const delay = entrance === "kept" ? Math.min(place, 8) * 45 : 0;
   return (
-    <div className="flex items-start gap-3">
+    <div className={cx(styles[entrance], "flex items-start gap-3")} style={{ "--enter-delay": `${delay}ms` } as CSSProperties}>
       <span aria-hidden="true" className={cx(styles.star, "grid size-9 shrink-0 place-items-center rounded-full bg-card")}>
         <StarIcon className="size-3" />
       </span>

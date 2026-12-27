@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { writeListing } from "@/lib/panel/actions";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { writeListing } from "@/lib/panel/agentClient";
 import type { WriteResult } from "@/lib/panel/types";
 
 /** What the seller reads when a photo did not become a draft. */
@@ -20,39 +21,38 @@ const reasons: Partial<Record<WriteResult | "lost", string>> = {
 /** After these the next photo would end the same way. */
 const final: readonly WriteResult[] = ["not_connected", "month", "day", "site_day", "minute", "provider_limit"];
 
-/**
- * Has the agent write listings, one photo after the other. Takes the ids on the
- * page: React shows no newer page while an action runs, so a new photo has to be
- * in the list before the long wait starts.
- */
-export function useWriter(shown: readonly string[]) {
+/** The panel owns the queue. Changing pages keeps the job, leaving the panel ends the batch. */
+export function useWriter() {
+  const router = useRouter();
+  const [syncing, refresh] = useTransition();
   const [queued, setQueued] = useState<readonly string[]>([]);
   const [failures, setFailures] = useState<ReadonlyMap<string, string>>(new Map());
+  /** New drafts whose cards have not shown it yet. */
+  const [written, setWritten] = useState<ReadonlySet<string>>(new Set());
   const busy = useRef(false);
-  const onPage = useRef(shown);
+  const mounted = useRef(true);
   useEffect(() => {
-    onPage.current = shown;
-  });
-
-  async function arrival(ids: readonly string[]) {
-    for (let turn = 0; turn < 30 && !ids.every((id) => onPage.current.includes(id)); turn += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-  }
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   /** Answers how many drafts were written. */
   async function write(ids: readonly string[]) {
-    if (busy.current || !ids.length) return 0;
+    if (!mounted.current || busy.current || !ids.length) return 0;
     busy.current = true;
     setQueued(ids);
-    await arrival(ids);
-    let written = 0;
+    let count = 0;
     let stop: WriteResult | undefined;
     for (const [index, id] of ids.entries()) {
       // The answer can get lost after the draft was written.
-      const result = stop ?? (await writeListing(id).catch(() => "lost" as const));
+      const result: WriteResult | "lost" = stop ?? (await writeListing(id).catch(() => "lost" as const));
+      if (!mounted.current) break;
       if (result !== "lost" && final.includes(result)) stop = result;
-      if (result === "done") written += 1;
+      if (result === "done") {
+        count += 1;
+        setWritten((last) => new Set(last).add(id));
+      }
+      if (result === "done" || result === "written" || result === "lost") refresh(() => router.refresh());
       setFailures((last) => {
         const next = new Map(last);
         const reason = reasons[result];
@@ -63,8 +63,13 @@ export function useWriter(shown: readonly string[]) {
       setQueued(ids.slice(index + 1));
     }
     busy.current = false;
-    return written;
+    return count;
   }
 
-  return { write, queued, failures };
+  /** The card has shown its new draft. */
+  function settle(id: string) {
+    setWritten((last) => new Set([...last].filter((other) => other !== id)));
+  }
+
+  return { write, queued, failures, written, settle, syncing };
 }

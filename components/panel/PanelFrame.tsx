@@ -4,10 +4,11 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { LogoLink } from "@/components/site/Logo";
+import { SwapLabel } from "@/components/ui/SwapLabel";
 import { cx } from "@/lib/cx";
 import { prefersReducedMotion } from "@/lib/motion";
 import { CollapseIcon } from "./icons";
-import { panelRoutes } from "./navigation";
+import { panelRoutes, wayBetween, type Way } from "./navigation";
 import styles from "./PanelFrame.module.css";
 import { usePanel } from "./PanelState";
 import { sidebarCookie } from "./sidebarCookie";
@@ -32,9 +33,12 @@ export function PanelFrame({
   const [narrow, setNarrow] = useState(narrowAtStart);
   const [open, setOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
+  /** Only tells the entrance of the new page from which side to come. */
+  const [way, setWay] = useState<Way>("down");
 
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
+    setWay(wayBetween(lastPathname, pathname));
     setOpen(false);
   }
 
@@ -109,7 +113,7 @@ export function PanelFrame({
             onClick={toggleMenu}
             className="press min-h-11 rounded-full bg-white px-5 text-ui font-medium text-ink lg:hidden"
           >
-            {open ? "Menüyü kapat" : "Menü"}
+            <SwapLabel>{open ? "Menüyü kapat" : "Menü"}</SwapLabel>
           </button>
         </div>
         <SidebarNavigation
@@ -119,7 +123,7 @@ export function PanelFrame({
           className={cx(!open && "max-lg:hidden")}
         />
       </aside>
-      <div ref={surface} className={styles.surface}>
+      <div ref={surface} data-way={way} className={styles.surface}>
         {children}
       </div>
     </div>

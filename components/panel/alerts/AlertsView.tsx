@@ -117,7 +117,7 @@ export function AlertsView({ sample }: { sample: boolean }) {
         })}
       </ul>
       {!rows.length && (
-        <EmptyState title={alerts.length ? "Bu türde uyarı yok" : "Açık uyarı yok"}>Stok ya da fiyatla ilgili bir sorun görüldüğünde önerisiyle birlikte burada çıkar.</EmptyState>
+        <EmptyState scene="alerts" title={alerts.length ? "Bu türde uyarı yok" : "Açık uyarı yok"}>Stok ya da fiyatla ilgili bir sorun görüldüğünde önerisiyle birlikte burada çıkar.</EmptyState>
       )}
     </>
   );

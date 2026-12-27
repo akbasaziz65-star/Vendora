@@ -6,6 +6,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { auth } from "@/lib/auth";
 import { newPassword } from "@/lib/authValidation";
 import { AuthNotice } from "./AuthNotice";
+import { LockMark } from "./LockMark";
 import { inputOf, useAuthForm } from "./useAuthForm";
 
 const rules = { password: newPassword };
@@ -24,6 +25,7 @@ export function NewPasswordForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit} {...form.fieldEvents} className="mt-6">
+      <LockMark closed={form.pending === "updatePassword"} />
       <PasswordInput
         id="password"
         label="Yeni şifre"

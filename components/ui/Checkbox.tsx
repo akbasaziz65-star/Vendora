@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ComponentPropsWithRef } from "react";
 import { cx } from "@/lib/cx";
+import styles from "./Checkbox.module.css";
 import { FieldError } from "./Input";
 
 export type CheckboxProps = Omit<ComponentPropsWithRef<"input">, "type"> & {
@@ -29,8 +30,8 @@ export function Checkbox({
 
   return (
     <div className={className}>
-      <label className="group/checkbox flex items-start gap-3 py-2.5 text-ui text-body">
-        <span className="grid size-6 shrink-0 transition-motion *:col-start-1 *:row-start-1 motion-safe:group-active/checkbox:scale-95">
+      <label className="flex items-start gap-3 py-2.5 text-ui text-body">
+        <span className={cx(styles.box, "grid size-6 shrink-0 *:col-start-1 *:row-start-1")}>
           <input
             {...props}
             id={id}
@@ -50,7 +51,7 @@ export function Checkbox({
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="pointer-events-none size-4 scale-75 place-self-center text-white opacity-0 transition-motion peer-checked:scale-100 peer-checked:opacity-100"
+            className={cx(styles.mark, "pointer-events-none size-4 scale-75 place-self-center text-white opacity-0 transition-motion peer-checked:scale-100 peer-checked:opacity-100")}
           >
             <path d="m5 12 5 5L20 7" />
           </svg>

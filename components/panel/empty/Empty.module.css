@@ -1,0 +1,79 @@
+/* Drawings for places without content. Every part comes in once, at its own
+   beat, and rests. Nothing here loops. sceneMotion.ts writes --look-x and
+   --look-y and sets the two states below. */
+.stage {
+  /* Also used outside the panel frame, which defines the same curve. */
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+  /* The block around it arrives first. */
+  --wait: 180ms;
+  width: 200px;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.stage[data-size="sm"] { width: 148px; }
+.stage[data-size="xs"] { --wait: 60ms; width: 92px; flex-shrink: 0; margin: 0; }
+.stage > svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Under the screen: held on the first frame until somebody can see it. */
+.stage[data-waiting] * { animation-play-state: paused; }
+
+/* Near parts follow the mouse further than those behind them. */
+.layer {
+  translate: calc(var(--look-x, 0) * var(--depth) * 1px) calc(var(--look-y, 0) * var(--depth) * .7px);
+}
+
+/* Points of the drawing are those of the view box. */
+.part,
+.gesture,
+.swing,
+.again,
+.search,
+.look { transform-box: view-box; transform-origin: var(--pivot, 100px 70px); }
+
+.part { animation: part 640ms var(--spring) calc(var(--wait) + var(--at) * 1ms) backwards; }
+/* Opens without fading, because its closed state is already on the page. */
+.solid { animation-name: solid; animation-duration: 820ms; }
+.line { animation: line 760ms var(--ease-vendora) calc(var(--wait) + var(--at) * 1ms) backwards; }
+
+@keyframes part {
+  from { opacity: 0; transform: var(--from); }
+  45% { opacity: 1; }
+}
+@keyframes solid { from { transform: var(--from); } }
+@keyframes line {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; }
+  12% { opacity: 1; }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+
+/* A bell, and all that hangs: it is pushed once and comes to rest. */
+.swing { animation: swing 1500ms ease-in-out calc(var(--wait) + var(--at) * 1ms) backwards; }
+@keyframes swing {
+  0%, 100% { transform: none; }
+  12% { transform: rotate(var(--push)); }
+  29% { transform: rotate(calc(var(--push) * -.72)); }
+  46% { transform: rotate(calc(var(--push) * .46)); }
+  62% { transform: rotate(calc(var(--push) * -.26)); }
+  78% { transform: rotate(calc(var(--push) * .12)); }
+  90% { transform: rotate(calc(var(--push) * -.05)); }
+}
+
+/* Looks at one side, then at the other, and gives up. */
+.search { animation: search 1700ms ease-in-out calc(var(--wait) + var(--at) * 1ms) backwards; }
+@keyframes search {
+  from { transform: none; }
+  24%, 34% { transform: translate(-34px, -8px) rotate(-10deg); }
+  62%, 72% { transform: translate(30px, 6px) rotate(9deg); }
+  to { transform: none; }
+}
+
+/* ---------------------------------------------------------------- Gestures
+   They begin and end in the resting picture. */
+[data-hello] .gesture { animation: gesture 760ms var(--ease-vendora) calc(var(--after) * 1ms); }
+[data-hello] .again { animation: swing 1300ms ease-in-out; }
+[data-hello] .look { animation: search 1500ms ease-in-out; }
+@keyframes gesture {
+  0%, 100% { transform: none; }
+  38% { transform: var(--to); }
+  72% { transform: var(--back, none); }
+}

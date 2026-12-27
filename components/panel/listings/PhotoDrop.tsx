@@ -1,14 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CameraIcon, PlusIcon } from "@/components/marketing/icons";
 import { Button } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/Input";
+import { SwapLabel } from "@/components/ui/SwapLabel";
 import { cx } from "@/lib/cx";
 import { addPhoto } from "@/lib/panel/actions";
 import { isPhoto, photoFiles } from "@/lib/panel/photos";
 import { sendPhoto } from "@/lib/panel/sendPhoto";
 import { shrinkPhoto } from "@/lib/panel/shrinkPhoto";
+import { ArrowUpIcon, StarIcon } from "../icons";
 import { Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
 import styles from "./Listings.module.css";
@@ -39,10 +41,33 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
   /** Photos still on their way. */
   const [left, setLeft] = useState(0);
   const [error, setError] = useState<string>();
+  const [dropNotice, setDropNotice] = useState<string>();
   const busy = left > 0 || writing > 0;
+  const work = left ? "sending" : writing ? "writing" : undefined;
+
+  useEffect(() => {
+    function outside(event: DragEvent) {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      if (event.type === "drop") {
+        setOver(false);
+        setDropNotice("Fotoğraf eklenmedi. Dosyayı “Yeni ürün mü var?” alanına bırak.");
+      }
+    }
+    window.addEventListener("dragover", outside);
+    window.addEventListener("drop", outside);
+    return () => {
+      window.removeEventListener("dragover", outside);
+      window.removeEventListener("drop", outside);
+    };
+  }, []);
 
   async function add(files: FileList) {
-    if (busy) return;
+    if (busy) {
+      setDropNotice("Yeni dosya eklenmedi. Devam eden işlem bitince tekrar bırak.");
+      return;
+    }
+    setDropNotice(undefined);
     const all = [...files];
     const good = all.filter(isPhoto);
     const refused = all.length - good.length;
@@ -91,22 +116,30 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
         if (!currentTarget.contains(relatedTarget as Node | null)) setOver(false);
       }}
       onDrop={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
         setOver(false);
         add(event.dataTransfer.files);
       }}
       className={cx("relative rounded-xl border-2 border-dashed border-decor p-5 md:p-6", over ? "bg-accent-soft" : "bg-card")}
     >
-      <svg aria-hidden="true" data-over={over || undefined} className={styles.edge}>
+      <svg aria-hidden="true" data-over={over || undefined} data-work={work} className={styles.edge}>
         <rect width="100%" height="100%" rx="27" pathLength={1} />
+        <rect width="100%" height="100%" rx="27" pathLength={1} className={styles.runner} />
       </svg>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
         <span
           aria-hidden="true"
           data-over={over || undefined}
-          className={cx(styles.camera, "grid size-16 shrink-0 place-items-center rounded-lg text-info-ink", over ? "bg-card" : "bg-accent-soft")}
+          data-work={work}
+          className={cx(styles.camera, "grid size-16 shrink-0 place-items-center overflow-clip rounded-lg text-info-ink *:col-start-1 *:row-start-1", over ? "bg-card" : "bg-accent-soft")}
         >
-          <CameraIcon className="size-6" />
+          <CameraIcon className={cx(styles.idle, "size-6")} />
+          <ArrowUpIcon className={cx(styles.sending, "size-6")} />
+          <span className={styles.writing}>
+            <StarIcon className="size-4" />
+            <i /><i />
+          </span>
         </span>
         <div className="min-w-52 flex-1">
           <h2 id="yeni-urun" className="text-title leading-snug font-semibold">Yeni ürün mü var?</h2>
@@ -135,14 +168,17 @@ export function PhotoDrop({ connected, writing, onWrite }: PhotoDropProps) {
           }}
         />
         <Button className={styles.pick} size="sm" leadingIcon={<PlusIcon />} aria-disabled={busy} onClick={() => busy || input.current?.click()}>
-          {left ? `Yükleniyor… ${left}` : writing ? `İlan yazılıyor… ${writing}` : "Fotoğraf seç"}
+          <SwapLabel>{left ? `Yükleniyor… ${left}` : writing ? `İlan yazılıyor… ${writing}` : "Fotoğraf seç"}</SwapLabel>
         </Button>
       </div>
       <Outcome
         text={done}
         className="mt-4"
       />
-      <div role="alert">{error && <FieldError id="fotograf-hatasi">{error}</FieldError>}</div>
+      <div role="alert">
+        {error && <FieldError id="fotograf-hatasi">{error}</FieldError>}
+        {dropNotice && <FieldError id="birakma-hatasi">{dropNotice}</FieldError>}
+      </div>
     </section>
   );
 }

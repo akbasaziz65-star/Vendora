@@ -76,7 +76,7 @@ export function SidebarNavigation({
           );
         })}
         <li style={order(panelNavigation.length)}>
-          <form action={signOut}>
+          <form action={signOut} data-sign-out="">
             <button type="submit" title={narrow ? "Çıkış yap" : undefined} className={row}>
               <LogoutIcon className="size-5" />
               <span className={styles.label}>Çıkış yap</span>

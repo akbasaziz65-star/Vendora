@@ -92,7 +92,7 @@ function ButtonContent({
     <span
       className={cx(
         "inline-flex min-w-0 items-center justify-center gap-2 leading-snug transition-motion [&_svg]:size-4",
-        loading && "opacity-0",
+        loading && "scale-85 opacity-0",
       )}
     >
       {leadingIcon}
@@ -162,7 +162,7 @@ export function Button({
         aria-hidden="true"
         className={cx(
           "pointer-events-none absolute inset-0 grid place-items-center transition-motion",
-          !loading && "opacity-0",
+          !loading && "scale-50 opacity-0",
         )}
       >
         <svg

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/Input";
+import { SwapLabel } from "@/components/ui/SwapLabel";
 import { ArrowPair } from "@/components/marketing/ArrowPair";
 import { cx } from "@/lib/cx";
 import type { Listing, ListingStatus } from "@/lib/panel/types";
@@ -12,13 +13,13 @@ import { listingLooks, marketplaceNames } from "../names";
 import { panelRoutes } from "../navigation";
 import { Metric } from "../Metric";
 import { EmptyState, Outcome } from "../Notes";
-import { usePanel } from "../PanelState";
+import { usePanel, usePanelWriter } from "../PanelState";
 import { ProgressBar } from "../ProgressBar";
 import { StatusBadge } from "../StatusBadge";
 import { useGlide } from "../useGlide";
 import { ListingPicture } from "./ListingPicture";
+import pictures from "./Listings.module.css";
 import { PhotoDrop } from "./PhotoDrop";
-import { useWriter } from "./useWriter";
 import { priceText } from "@/lib/panel/format";
 
 type ListingsViewProps = {
@@ -33,7 +34,7 @@ type ListingsViewProps = {
 
 export function ListingsView({ listings, used, limit, connected, removed }: ListingsViewProps) {
   const { drafts, approved } = usePanel();
-  const { write, queued, failures } = useWriter(listings.map(({ id }) => id));
+  const { write, queued, failures, written, settle, syncing } = usePanelWriter();
   /** A draft was written from a card, not from the field above. */
   const [ready, setReady] = useState(false);
   // Out of the address, so that a reload does not say it again.
@@ -91,12 +92,17 @@ export function ListingsView({ listings, used, limit, connected, removed }: List
         {rows.map((listing) => {
           const { tone, label } = listingLooks[listing.status];
           const writing = queued.includes(listing.id);
+          const updating = syncing && written.has(listing.id);
           const failure = listing.status === "draft" && !writing ? failures.get(listing.id) : undefined;
+          // Real states only: the check comes with the stored draft, not before it.
+          const work = writing
+            ? queued[0] === listing.id ? "writing" : "next"
+            : failure ? "failed" : written.has(listing.id) && listing.status === "waiting" ? "done" : undefined;
           return (
             <li key={listing.id} data-row={listing.id} className="flex flex-col overflow-clip rounded-lg bg-card">
-              <ListingPicture listing={listing} />
+              <ListingPicture listing={listing} work={work} onDone={() => settle(listing.id)} />
               <div className="flex flex-1 flex-col p-4">
-                <h2 className="text-sm leading-snug font-medium">{listing.title}</h2>
+                <h2 className={cx(work === "done" && pictures.written, "text-sm leading-snug font-medium")}>{listing.title}</h2>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{listing.price ? priceText(listing.price) : "[FİYAT]"}</p>
                   <StatusBadge tone={tone}>{label}</StatusBadge>
@@ -115,14 +121,14 @@ export function ListingsView({ listings, used, limit, connected, removed }: List
                         fullWidth
                         className={cx(failure && "mt-3")}
                         aria-label={`${writing ? "İlan yazılıyor" : failure ? "Yeniden dene" : "İlanı yazdır"}: ${listing.title}`}
-                        aria-disabled={queued.length > 0}
+                        aria-disabled={queued.length > 0 || updating}
                         onClick={async () => {
-                          if (queued.length) return;
+                          if (queued.length || updating) return;
                           setReady(false);
                           setReady((await write([listing.id])) > 0);
                         }}
                       >
-                        {writing ? "İlan yazılıyor…" : failure ? "Yeniden dene" : "İlanı yazdır"}
+                        <SwapLabel>{writing ? "İlan yazılıyor…" : updating ? "Güncelleniyor…" : failure ? "Yeniden dene" : "İlanı yazdır"}</SwapLabel>
                       </Button>
                     </div>
                   )}
@@ -153,7 +159,7 @@ export function ListingsView({ listings, used, limit, connected, removed }: List
         })}
       </ul>
       {!rows.length && (
-        <EmptyState title={all.length ? "Bu durumda ilan yok" : "Henüz ilan yok"}>
+        <EmptyState scene={all.length ? "search" : "listings"} title={all.length ? "Bu durumda ilan yok" : "Henüz ilan yok"}>
           {all.length ? "Başka bir durum seç ya da yeni bir ürün fotoğrafı ekle." : "Eklediğin ilk ürün fotoğrafı burada taslak olarak görünür."}
         </EmptyState>
       )}
