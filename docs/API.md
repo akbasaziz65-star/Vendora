@@ -7,7 +7,8 @@ Formlar yalnız [lib/auth.ts](../lib/auth.ts) içindeki `auth` nesnesini çağı
 | İşlem | Girdi | Başarıda |
 |---|---|---|
 | `signIn` | `email`, `password`, `remember` | Oturum açılır |
-| `signUp` | `fullName`, `storeName`, `email`, `password` | Doğrulama e-postası gider, oturum açılmaz |
+| `signUp` | `fullName`, `storeName`, `email`, `password` | Kayıt isteği kabul edilir. Sonuç e-posta teslimini garanti etmez |
+| `resendConfirmation` | `email` | Doğrulama bekleyen kayıt için yeni bağlantı istenir. Adresin kayıtlı olup olmadığı belirtilmez |
 | `requestPasswordReset` | `email` | Hesap varsa bağlantı gider |
 | `requestOneTimeCode` | `email` | Hesap varsa kod gider, yeni hesap açılmaz |
 | `signInWithCode` | `email`, `code`, `remember` | Oturum açılır |
@@ -27,6 +28,8 @@ Her işlem `{ ok: true, signedIn? }` veya `{ ok: false, error }` döner. `signed
 | `validation_error` | `fieldErrors` metinleri ilgili alanın altında gösterilir |
 | `invalid_credentials` | E-posta veya şifre yanlış. Hangisinin yanlış olduğu söylenmez |
 | `email_not_confirmed` | Şifre doğru, adres doğrulanmamış |
+| `email_delivery_restricted` | Gönderici bu adrese e-posta göndermeye yetkili değil |
+| `email_rate_limited` | E-posta gönderim sınırına ulaşıldı |
 | `session_expired` | Yeni şifre ekranındaki oturum bitmiş |
 | `rate_limited` | Çok fazla deneme |
 | `network_error`, `server_error` | Bağlantı veya hizmet sorunu |

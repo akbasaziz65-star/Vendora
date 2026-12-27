@@ -52,12 +52,20 @@ Tanıtım, giriş ve kayıt sayfaları oturumu göremez. Bunun için `vendora-si
 - **Eskimişse:** Logo `/panel` adresini açar, oturum olmadığı için `/giris` gelir ve çerez silinir. Oturum başka bir cihazdan kapatıldıysa çerez, erişim anahtarının süresi dolana kadar kalabilir.
 - **Yalnız değişince yazılır:** `proxy.ts` her istekte çerez yazarsa Next.js bunu sunucu işleminin yazdığı çerez sayar ve paneldeki her kayıttan sonra sayfayı yeniden yükler.
 
+## Doğrulama iletisi ulaşmadığında
+
+Kayıt ekranı ilk istekten 60 saniye sonra yeniden gönderime izin verir. Girişte doğrulanmamış adres uyarısı alınca da bağlantı istenebilir. Yeniden gönderim yalnız e-posta adresiyle yapılır. Ekrandaki süre dolsa bile sağlayıcının kotası geçerli kalır.
+
+1. Supabase projesinde Authentication → Users bölümünde adresin doğrulanma durumuna bak. Hesap zaten doğrulanmışsa giriş veya şifre sıfırlama akışını kullan.
+2. Logs → Auth bölümünde deneme saatindeki `/signup` ve `/resend` olaylarını incele. `email_address_not_authorized` için [özel SMTP](https://supabase.com/docs/guides/auth/auth-smtp) yapılandır. `over_email_send_rate_limit` için gönderim sınırlarına bak.
+3. Sağlayıcı isteği kabul etmişse [teslimat kayıtlarında](https://supabase.com/kb/troubleshooting/not-receiving-auth-emails-from-the-supabase-project-OFSNzw) ret, engelleme ve gecikme durumunu incele. Gmail'de spam klasörüne bak. Tam günlükleri, doğrulama bağlantılarını veya SMTP parolasını paylaşma.
+
 ## Açık kalanlar
 
 1. **Onay kaydı:** Kullanım koşulları ve KVKK metinleri yok. Kutu sunucuya gönderilmez, onay geçerli sayılmaz. Metinler gelmeden gerçek kullanıcı kaydı alınmamalı.
 2. **Süreler:** Bağlantı ve kod süresi ile deneme sınırları Supabase'in varsayılanlarıdır.
 3. **Bekleme süresi:** `rate_limited` kalan süreyi göstermez.
-4. **Eksik ekranlar:** Doğrulama e-postasını yeniden gönderme ve hesap silme yok.
+4. Hesap silme ekranı yok.
 
 ## Gizlilik
 

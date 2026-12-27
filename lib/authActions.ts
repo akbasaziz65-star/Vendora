@@ -65,6 +65,20 @@ function failure(error: ServiceError): AuthResult {
   return { ok: false, error: { code: "server_error" } };
 }
 
+/** Keep provider messages and account details out of responses and logs. */
+function confirmationFailure(action: "signup" | "resend", error: ServiceError): AuthResult {
+  if (error.code === "email_address_not_authorized") {
+    console.warn("auth", action, "email_address_not_authorized");
+    return { ok: false, error: { code: "email_delivery_restricted" } };
+  }
+  if (error.code === "over_email_send_rate_limit") {
+    console.warn("auth", action, "over_email_send_rate_limit");
+    return { ok: false, error: { code: "email_rate_limited" } };
+  }
+  if (error.status && error.status >= 500) console.warn("auth", action, "provider_error", error.status);
+  return failure(error);
+}
+
 /**
  * The service lets one address ask again after a minute, but only counts for
  * addresses with an account. The first e-mail is on its way, so nothing is
@@ -121,7 +135,25 @@ export async function signUp(input: SignUpInput): Promise<AuthResult> {
       data: { full_name: fullName, store_name: storeName },
     },
   });
-  return error ? failure(error) : { ok: true, signedIn: data.session !== null };
+  return error ? confirmationFailure("signup", error) : { ok: true, signedIn: data.session !== null };
+}
+
+/** Request a new confirmation for a pending signup without resubmitting credentials. */
+export async function resendConfirmation(input: { email: string }): Promise<AuthResult> {
+  const email = emailOf(input?.email);
+  if (!email) return badEmail;
+  const supabase = await createClient();
+  if (!supabase || !siteUrl) return notConnected;
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${siteUrl}/auth/confirm` },
+  });
+  // Do not disclose whether this address exists or was already confirmed.
+  if (!error || askedTwice(error) || ["user_not_found", "email_exists", "user_already_exists"].includes(error.code ?? "")) {
+    return { ok: true };
+  }
+  return confirmationFailure("resend", error);
 }
 
 export async function requestPasswordReset(input: PasswordResetInput): Promise<AuthResult> {

@@ -21,9 +21,19 @@ const looks: Record<AuthError["code"], Look> = {
   },
   email_not_confirmed: {
     message:
-      "E-posta adresin henüz doğrulanmadı. Kayıt olurken gönderilen e-postadaki bağlantıya tıkla.",
+      "E-posta adresin henüz doğrulanmadı. Gelen kutunu ve spam klasörünü kontrol et veya yeni bir bağlantı iste.",
     icon: <InfoIcon />,
     colors: "bg-info text-info-ink",
+  },
+  email_delivery_restricted: {
+    message: "E-posta hizmeti bu adrese gönderime izin vermiyor. Site yöneticisinin gönderim ayarlarını kontrol etmesi gerekiyor.",
+    icon: <AlertIcon />,
+    colors: "bg-warning text-warning-ink",
+  },
+  email_rate_limited: {
+    message: "E-posta gönderim sınırına ulaşıldı. Gelen kutunu ve spam klasörünü kontrol et. E-posta yoksa daha sonra tekrar dene.",
+    icon: <ClockIcon />,
+    colors: "bg-warning text-warning-ink",
   },
   session_expired: {
     message: "Bağlantının süresi doldu. Giriş sayfasından yeni bir bağlantı iste.",

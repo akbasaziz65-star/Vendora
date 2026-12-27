@@ -1,6 +1,7 @@
 import {
   requestOneTimeCode,
   requestPasswordReset,
+  resendConfirmation,
   signIn,
   signInWithCode,
   signUp,
@@ -45,6 +46,8 @@ export type AuthError =
   | { code: "validation_error"; fieldErrors: FieldErrors }
   | { code: "invalid_credentials" }
   | { code: "email_not_confirmed" }
+  | { code: "email_delivery_restricted" }
+  | { code: "email_rate_limited" }
   | { code: "session_expired" }
   | { code: "network_error" }
   | { code: "server_error" }
@@ -58,6 +61,7 @@ export type AuthResult =
 export type AuthService = {
   signIn(input: SignInInput): Promise<AuthResult>;
   signUp(input: SignUpInput): Promise<AuthResult>;
+  resendConfirmation(input: { email: string }): Promise<AuthResult>;
   requestPasswordReset(input: PasswordResetInput): Promise<AuthResult>;
   requestOneTimeCode(input: OneTimeCodeInput): Promise<AuthResult>;
   signInWithCode(input: OneTimeCodeSignInInput): Promise<AuthResult>;
@@ -68,6 +72,7 @@ export type AuthService = {
 export const auth: AuthService = {
   signIn,
   signUp,
+  resendConfirmation,
   requestPasswordReset,
   requestOneTimeCode,
   signInWithCode,

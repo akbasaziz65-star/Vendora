@@ -13,6 +13,7 @@ import { AuthSwitch } from "./AuthNavigation";
 import { AuthNotice } from "./AuthNotice";
 import { AuthSubmit } from "./AuthSubmit";
 import { EnvelopeIcon } from "./EnvelopeIcon";
+import { ResendButton } from "./ResendButton";
 import styles from "./Auth.module.css";
 import { inputOf, useAuthForm } from "./useAuthForm";
 
@@ -95,6 +96,7 @@ export function LoginForm() {
         label="E-posta"
         placeholder="ornek@magazan.com"
         autoComplete="username"
+        readOnly={Boolean(form.pending)}
         inputMode="email"
         aria-required
         error={form.errors.email}
@@ -129,6 +131,7 @@ export function LoginForm() {
       />
 
       <AuthNotice notice={form.notice} />
+      {form.confirming && <ResendButton form={form} />}
       <AuthSubmit
         label="Giriş yap"
         loading={form.pending === "signIn"}
