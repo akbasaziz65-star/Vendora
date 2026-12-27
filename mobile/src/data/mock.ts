@@ -25,6 +25,7 @@ type Product = {
   stock?: number;
   status: ListingStatus;
   marketplaces: Marketplace[];
+  photo?: string;
   published: boolean;
 };
 
@@ -351,13 +352,14 @@ export const mock: Api = {
   },
   async listings(): Promise<Listing[]> {
     await wait();
-    return copy(db.products.map(({ id, kind, status, marketplaces, price }) => ({
+    return copy(db.products.map(({ id, kind, status, marketplaces, price, photo }) => ({
       id,
       title: detailsOf(db.products.find((product) => product.id === id)!).title,
       kind,
       price,
       status,
       marketplaces,
+      photo,
     })));
   },
   async listing(id) {
@@ -378,26 +380,22 @@ export const mock: Api = {
     await wait();
     let changed = false;
     for (const draft of db.drafts) {
-      if (!ids.includes(draft.id) || draft.decision !== "pending") continue;
+      if (!ids.includes(draft.id) || draft.sent || draft.decision === decision) continue;
       changed = true;
       draft.decision = decision;
       draft.decidedAt = ago(0);
       if (decision === "approved") {
         draft.approvedTone = tone;
-        if (draft.type === "answer") {
-          draft.sent = true;
-          db.usage.answers.sent += 1;
-        } else {
+        if (draft.type === "listing") {
           const product = productOf(draft.productId);
           if (product) product.status = "approved";
           db.usage.listings.approved += 1;
         }
       } else if (draft.type === "listing") {
         const product = productOf(draft.productId);
-        if (product) product.status = "draft";
+        if (product) product.status = decision === "pending" ? "waiting" : "draft";
       }
     }
-    db.drafts = db.drafts.filter((draft) => draft.decision !== "rejected");
     return changed;
   },
   async editDraft(draft: Draft) {
@@ -472,10 +470,10 @@ export const mock: Api = {
     db.drafts = db.drafts.filter((draft) => !(draft.type === "listing" && draft.productId === id));
     return "removed";
   },
-  async addPhoto() {
+  async addPhoto(photo) {
     await wait();
     const id = nextId("p");
-    db.products.push({ id, kind: "other", title: "Yeni ürün", description: "", status: "draft", marketplaces: [], published: false });
+    db.products.push({ id, kind: "other", title: "Yeni ürün", description: "", status: "draft", marketplaces: [], published: false, photo: URL.createObjectURL(photo) });
     return id;
   },
   async writeListing(productId): Promise<WriteResult | "offline"> {
