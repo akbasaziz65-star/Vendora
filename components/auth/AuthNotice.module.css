@@ -1,0 +1,7 @@
+/* The sign of a result is drawn once: outline first, then what is in it. */
+.notice svg > * { animation: drawn 620ms var(--ease-vendora) 140ms backwards; }
+.notice svg > :nth-child(2) { animation-delay: 380ms; }
+@keyframes drawn {
+  from { stroke-dasharray: 90 90; stroke-dashoffset: 90; }
+  to { stroke-dasharray: 90 90; stroke-dashoffset: 0; }
+}

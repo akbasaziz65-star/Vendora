@@ -1,0 +1,49 @@
+/* Title out of its line, then the blocks of the page one after the other.
+   A block with `data-cascade` stands still and sends its children instead. */
+.title {
+  overflow: hidden;
+  overflow: clip;
+  /* Room for the tails of ş, ç and ğ. */
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+}
+.title > span {
+  display: inline-block;
+  transform-origin: 0 100%;
+  animation: title 620ms var(--ease-vendora) backwards;
+}
+.lead { animation: soft 460ms var(--ease-vendora) 110ms backwards; }
+.mark { display: flex; animation: mark 460ms var(--spring) 260ms backwards; }
+
+.body > *,
+.body [data-cascade] > * {
+  animation: block 520ms var(--ease-vendora) calc(70ms + (var(--b, 0) + var(--n, 0)) * 55ms) backwards;
+}
+.body > [data-cascade],
+.body [data-cascade] > [data-cascade] { animation: none; }
+
+/* Place of the block on the page. Its children inherit it and add their own. */
+.body > :nth-child(2) { --b: 1; }
+.body > :nth-child(3) { --b: 2; }
+.body > :nth-child(4) { --b: 3; }
+.body > :nth-child(n + 5) { --b: 4; }
+
+.body [data-cascade] > :nth-child(1) { --n: 0; }
+.body [data-cascade] > :nth-child(2) { --n: 1; }
+.body [data-cascade] > :nth-child(3) { --n: 2; }
+.body [data-cascade] > :nth-child(4) { --n: 3; }
+.body [data-cascade] > :nth-child(5) { --n: 4; }
+.body [data-cascade] > :nth-child(6) { --n: 5; }
+.body [data-cascade] > :nth-child(n + 7) { --n: 6; }
+
+/* --go-x and --go-y tell the side, see PanelFrame.module.css. Never more than
+   20px sideways: that is the room a phone has beside the page. */
+@keyframes title {
+  from {
+    opacity: var(--go-light, 1);
+    transform: translate(calc(var(--go-x, 0) * 20px), calc(var(--go-y, 1) * 105%)) rotate(calc(var(--go-y, 1) * 3deg));
+  }
+}
+@keyframes soft { from { opacity: 0; transform: translate(calc(var(--go-x, 0) * 14px), calc(var(--go-y, 1) * 8px)); } }
+@keyframes mark { from { opacity: 0; transform: scale(.6); } }
+@keyframes block { from { opacity: 0; transform: translate(calc(var(--go-x, 0) * 20px), calc(var(--go-y, 1) * 18px)); } }

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cx } from "@/lib/cx";
 import styles from "./Bars.module.css";
 
@@ -11,9 +12,9 @@ export function ProgressBar({ used, limit, tone = "ink", className }: {
   const share = limit ? Math.min(1, used / limit) : 0;
   const full = share === 1 && tone === "ink";
   return (
-    <div aria-hidden="true" className={cx("h-2.5 overflow-hidden rounded-full", tone === "ink" ? "bg-track" : "bg-body", className)}>
+    <div aria-hidden="true" className={cx("isolate h-2.5 overflow-hidden rounded-full", tone === "ink" ? "bg-track" : "bg-body", className)}>
       <div
-        style={{ width: `${share * 100}%` }}
+        style={{ "--share": share } as CSSProperties}
         className={cx(
           styles.across,
           "h-full rounded-full",

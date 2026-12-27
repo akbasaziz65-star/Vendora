@@ -11,7 +11,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
       <header>
         <AccountLogoLink />
       </header>
-      <main className="mx-auto w-full max-w-102.5 pt-10 lg:pt-20">{children}</main>
+      <main className="stagger mx-auto w-full max-w-102.5 pt-10 lg:pt-20 [&>*]:animate-fade-up [&>h1]:animate-rise">{children}</main>
     </div>
   );
 }

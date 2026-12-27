@@ -14,5 +14,5 @@ export const getSeller = cache(async () => {
   if (!supabase || !data?.user) redirect("/giris");
 
   const { data: profile } = await readProfile(supabase);
-  return sellerOf(data.user.email, profile);
+  return { id: data.user.id, ...sellerOf(data.user.email, profile) };
 });

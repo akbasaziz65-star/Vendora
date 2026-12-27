@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import bars from "@/components/panel/Bars.module.css";
+import { Metric } from "@/components/panel/Metric";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { QueueFigure } from "@/components/panel/QueueFigure";
 import { EmptyState } from "@/components/panel/Notes";
@@ -19,7 +21,7 @@ export default async function SummaryPage() {
   if (!summary) {
     return (
       <PanelPage title="Haftalık özet" lead="Ajanın haftana dair yorumu ve önerileri.">
-        <EmptyState title="Henüz özet yok">
+        <EmptyState scene="summary" title="Henüz özet yok">
           Mağazan bağlanıp ilk haftası dolduğunda satışların, siparişlerin ve ajanın önerileri burada özetlenir.
         </EmptyState>
       </PanelPage>
@@ -31,20 +33,20 @@ export default async function SummaryPage() {
 
   return (
     <PanelPage title="Haftalık özet" lead={`${dateRange(summary.from, summary.to)} · Ajanın son 7 güne dair yorumu ve önerileri.`}>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-cascade="" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card variant="dark" padding="sm">
           <h2 className="text-ui text-on-dark-muted">Toplam satış</h2>
-          <p className="text-figure">{money(summary.total)}</p>
+          <p className="text-figure"><Metric value={money(summary.total)} delay={160} /></p>
           <p className="mt-1 text-xs text-on-dark-muted">{change(summary.totalChange)}</p>
         </Card>
         <Card padding="sm">
           <h2 className="text-ui text-muted">Sipariş</h2>
-          <p className="text-figure">{summary.orders}</p>
+          <p className="text-figure"><Metric value={String(summary.orders)} delay={230} /></p>
           <p className="mt-1 text-xs text-muted">{change(summary.ordersChange)}</p>
         </Card>
         <Card padding="sm">
           <h2 className="text-ui text-muted">Ajanın tamamladığı iş</h2>
-          <p className="text-figure">{agent.listings + agent.answers + agent.alerts}</p>
+          <p className="text-figure"><Metric value={String(agent.listings + agent.answers + agent.alerts)} delay={300} /></p>
           <p className="mt-1 text-xs text-muted">
             {agent.listings} ilan · {agent.answers} cevap · {agent.alerts} uyarı
           </p>
@@ -55,13 +57,13 @@ export default async function SummaryPage() {
         </Card>
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
+      <div data-cascade="" className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
         <SummaryPoints key={summary.id} id={summary.id} points={summary.points} requestedAtStart={summary.requested} />
-        <div className="grid gap-5">
+        <div data-cascade="" className="grid gap-5">
           <DailySales days={summary.days} />
           <Card padding="sm">
             <CardTitle as="h2">Satışlar nereden geldi?</CardTitle>
-            <div aria-hidden="true" className="mt-4 flex h-4 gap-0.5 overflow-hidden rounded-sm bg-track">
+            <div aria-hidden="true" className={`${bars.shares} mt-4 flex h-4 gap-0.5 overflow-hidden rounded-sm bg-track`}>
               {total > 0 && (
                 <>
                   <div className="bg-accent" style={{ width: `${web}%` }} />

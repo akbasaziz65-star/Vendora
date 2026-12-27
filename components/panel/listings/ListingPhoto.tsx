@@ -1,11 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useRef, useState } from "react";
 import { CameraIcon } from "@/components/marketing/icons";
 import { Button } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/Input";
-import { cx } from "@/lib/cx";
+import { SwapLabel } from "@/components/ui/SwapLabel";
 import { changePhoto } from "@/lib/panel/actions";
 import { isPhoto, photoFiles } from "@/lib/panel/photos";
 import { sendPhoto } from "@/lib/panel/sendPhoto";
@@ -15,6 +14,8 @@ import { productIcons } from "../icons";
 import { productTones } from "../names";
 import { Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
+import { PhotoStage } from "./PhotoStage";
+import styles from "./PhotoStage.module.css";
 import { refusalText } from "./refusals";
 
 /** The photo is stored as soon as it is chosen, apart from the text. */
@@ -53,17 +54,10 @@ export function ListingPhoto({ listing: { id, kind, photo, status } }: { listing
   return (
     <section aria-labelledby="fotograf" className="rounded-xl bg-card p-5 md:p-6">
       <h2 id="fotograf" className="text-title font-semibold">Fotoğraf</h2>
-      <div className={cx("relative mt-4 grid aspect-square w-full max-w-96 place-items-center overflow-clip rounded-lg", photo ? "bg-fill" : productTones[kind])}>
-        {photo ? (
-          // The address is private and lasts an hour, so the server must not keep a copy.
-          <Image key={photo} src={photo} alt="Ürünün şu anki fotoğrafı" fill unoptimized className="object-contain" />
-        ) : (
-          <>
-            <Icon strokeWidth={1.8} className="size-12" />
-            <span className="sr-only">Bu ürünün fotoğrafı yok</span>
-          </>
-        )}
-      </div>
+      <PhotoStage id={id} src={photo} alt="Ürünün şu anki fotoğrafı" busy={busy} ground={productTones[kind]}>
+        <Icon strokeWidth={1.8} className="size-12" />
+        <span className="sr-only">Bu ürünün fotoğrafı yok</span>
+      </PhotoStage>
       <input
         ref={input}
         type="file"
@@ -80,9 +74,9 @@ export function ListingPhoto({ listing: { id, kind, photo, status } }: { listing
         leadingIcon={<CameraIcon />}
         aria-disabled={busy}
         onClick={() => busy || input.current?.click()}
-        className="mt-4"
+        className={`${styles.shutter} mt-4`}
       >
-        {busy ? "Yükleniyor…" : photo ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}
+        <SwapLabel>{busy ? "Yükleniyor…" : photo ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}</SwapLabel>
       </Button>
       <p className="mt-3 text-xs text-muted">
         {photo ? "Yeni fotoğraf hemen kaydedilir, eskisi silinir." : "Seçtiğin fotoğraf hemen kaydedilir."}

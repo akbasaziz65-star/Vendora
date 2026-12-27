@@ -1,0 +1,196 @@
+/* A finder looks at the photo, a line goes over it, a sheet fills with lines.
+   States change over with transitions. Loops belong to `writing` alone. */
+.scene {
+  --turn: 2800ms;
+  pointer-events: none;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  opacity: 0;
+  animation: veil 420ms ease-out backwards;
+  transition: opacity 420ms var(--ease-vendora);
+}
+.scene[data-state="writing"] .veil { opacity: .26; }
+.scene[data-state="next"] .veil { opacity: .14; }
+@keyframes veil { from { opacity: 0; } }
+
+/* ----------------------------------------------------------------- Finder */
+.corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  stroke: var(--color-card);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: corner 620ms var(--spring) backwards;
+  transition: opacity 260ms var(--ease-vendora), translate 560ms var(--spring);
+}
+@keyframes corner { from { opacity: 0; transform: scale(1.7); } }
+.corner:nth-of-type(1) { top: 10px; left: 10px; translate: -8px -8px; }
+.corner:nth-of-type(2) { top: 10px; right: 10px; translate: 8px -8px; rotate: 90deg; }
+.corner:nth-of-type(3) { right: 10px; bottom: 10px; translate: 8px 8px; rotate: 180deg; }
+.corner:nth-of-type(4) { bottom: 10px; left: 10px; translate: -8px 8px; rotate: 270deg; }
+.scene:is([data-state="writing"], [data-state="next"]) .corner { opacity: 1; translate: none; }
+.scene[data-state="next"] .corner { opacity: .7; }
+
+/* ------------------------------------------------------------------- Scan */
+.scan {
+  position: absolute;
+  inset: 0;
+  border-bottom: 2px solid var(--color-card);
+  opacity: 0;
+  transform: translateY(-100%);
+}
+/* What the line has just touched is still lit. */
+.scan::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 28px;
+  background: var(--color-accent);
+  opacity: .4;
+}
+.scene[data-state="writing"] .scan { animation: scan var(--turn) cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes scan {
+  0% { opacity: 1; transform: translateY(-100%); }
+  62% { opacity: 1; transform: none; }
+  74%, 100% { opacity: 0; transform: none; }
+}
+
+.point {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: var(--color-card);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  opacity: 0;
+}
+.scene[data-state="writing"] .point {
+  animation: point var(--turn) ease-out calc(var(--turn) * .235 + var(--i) * var(--turn) * .047) infinite;
+}
+@keyframes point {
+  0% { opacity: 0; transform: scale(.2); }
+  9% { opacity: 1; transform: scale(1.35); }
+  18% { opacity: 1; transform: none; }
+  52%, 100% { opacity: 0; transform: scale(.7); }
+}
+
+/* ------------------------------------------------------------------ Sheet */
+.sheet {
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 62px);
+  display: flex;
+  width: 124px;
+  height: 62px;
+  gap: 10px;
+  padding: 11px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-card);
+  transform: translateY(108%);
+  transition: transform 420ms var(--ease-vendora);
+}
+.scene[data-state="writing"] .sheet { transform: none; animation: sheet 640ms var(--spring) 180ms backwards; }
+@keyframes sheet { from { transform: translateY(108%); } }
+/* The answer is there: the sheet goes to the queue, or it slips back. */
+.scene[data-state="done"] .sheet { animation: handed 760ms cubic-bezier(.5, 0, .7, .3) backwards; }
+@keyframes handed {
+  from { opacity: 1; transform: none; }
+  32% { opacity: 1; transform: translateY(-10px); }
+  to { opacity: 0; transform: translate(0, -120px) scale(.8); }
+}
+
+.thumb {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  color: var(--color-info-ink);
+}
+.thumb > svg { position: absolute; inset: 6px; width: 18px; height: 18px; stroke: currentColor; }
+.thumb > svg:last-child { stroke: none; opacity: 0; }
+.scene[data-state="writing"] .thumb > svg:first-child { animation: photo calc(var(--turn) * 2) ease-in-out infinite; }
+.scene[data-state="writing"] .thumb > svg:last-child { animation: star calc(var(--turn) * 2) ease-in-out infinite; }
+@keyframes photo {
+  0%, 38% { opacity: 1; transform: none; }
+  46%, 90% { opacity: 0; transform: rotate(80deg) scale(.4); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes star {
+  0%, 40% { opacity: 0; transform: rotate(-120deg) scale(.3); }
+  52% { opacity: 1; transform: scale(1.18); }
+  60%, 86% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: rotate(90deg) scale(.3); }
+}
+
+.lines { display: grid; flex: 1; align-content: start; gap: 7px; padding-top: 3px; }
+.lines i {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-track);
+  transform-origin: 0 50%;
+}
+.lines i:nth-child(1) { background: var(--color-ink); }
+.lines i:nth-child(3) { width: 62%; }
+.scene[data-state="writing"] .lines i { animation: line var(--turn) cubic-bezier(.3, 0, .2, 1) infinite; }
+.scene[data-state="writing"] .lines i:nth-child(1) { animation-name: line1; }
+.scene[data-state="writing"] .lines i:nth-child(2) { animation-name: line2; }
+.scene[data-state="writing"] .lines i:nth-child(3) { animation-name: line3; }
+@keyframes line1 { 0% { transform: scaleX(0); } 26%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes line2 { 0%, 22% { transform: scaleX(0); } 48%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes line3 { 0%, 44% { transform: scaleX(0); } 68%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
+/* ------------------------------------------------------------------- Seal
+   Only for an answer that has come. A draft is stamped once and the photo is
+   free again. A refusal stays, together with its reason under the photo. */
+.seal {
+  position: absolute;
+  top: calc(50% - 26px);
+  left: calc(50% - 26px);
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  opacity: 0;
+}
+.seal svg { width: 26px; height: 26px; }
+.scene[data-state="done"] .seal { animation: seal 1900ms ease-out 260ms backwards; }
+.scene[data-state="done"] .seal path { animation: check 380ms ease-out 480ms backwards; }
+@keyframes seal {
+  from { opacity: 0; transform: scale(1.9) rotate(-20deg); }
+  16%, 72% { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(.7); }
+}
+@keyframes check {
+  from { stroke-dasharray: 26 26; stroke-dashoffset: 26; }
+  to { stroke-dasharray: 26 26; stroke-dashoffset: 0; }
+}
+
+.scene[data-state="failed"] .seal {
+  top: 10px;
+  right: 10px;
+  left: auto;
+  width: 36px;
+  height: 36px;
+  opacity: 1;
+  animation: refused 720ms var(--ease-vendora) backwards;
+}
+.scene[data-state="failed"] .seal svg { width: 18px; height: 18px; }
+@keyframes refused {
+  from { opacity: 0; transform: scale(.3); }
+  34% { opacity: 1; transform: scale(1.12); }
+  50% { transform: translateX(-5px) rotate(-8deg); }
+  66% { transform: translateX(4px) rotate(6deg); }
+  82% { transform: translateX(-2px) rotate(-2deg); }
+}
+
+/* Reduced motion keeps the finder and the sheet: the state stays readable. */

@@ -49,7 +49,7 @@ export function ReviewSheet({ draft, index, close, decide }: {
   async function save() {
     if (!edited || busy) return;
     const next: Draft = edited.draft.type === "listing" ? { ...edited.draft, price: readPrice(edited.price) } : edited.draft;
-    const missing = draftProblem(next, tone);
+    const missing = draftProblem(next, tone)?.message;
     setProblem(missing);
     if (missing) return;
     setBusy("save");
@@ -64,7 +64,7 @@ export function ReviewSheet({ draft, index, close, decide }: {
 
   async function send(decision: "approved" | "rejected") {
     if (busy) return;
-    const missing = decision === "approved" ? draftProblem(draft, tone) : undefined;
+    const missing = decision === "approved" ? draftProblem(draft, tone)?.message : undefined;
     setProblem(missing);
     setSaved(false);
     if (missing) return;

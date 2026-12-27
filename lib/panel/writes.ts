@@ -1,3 +1,4 @@
+import { isId, isText } from "./checks";
 import { isKind } from "./kinds";
 import { largestPhoto, photoTypes } from "./photos";
 import type { Database } from "./reads";
@@ -12,11 +13,7 @@ import type { Draft, ListingRefusal, ListingSaved, ListingValues, Marketplace, P
 /** Runs the work for the person who is signed in. */
 export type Open = <Result>(work: (db: Database, userId: string) => Promise<Result>) => Promise<Result>;
 
-const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-export const isId = (value: unknown): value is string => typeof value === "string" && uuid.test(value);
 const isTone = (value: unknown): value is Tone => value === "friendly" || value === "formal";
-export const isText = (value: unknown, most: number): value is string =>
-  typeof value === "string" && value.trim() !== "" && value.length <= most;
 const isMarketplace = (value: unknown): value is Marketplace =>
   value === "trendyol" || value === "hepsiburada" || value === "etsy";
 

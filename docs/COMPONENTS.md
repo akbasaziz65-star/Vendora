@@ -803,8 +803,12 @@ Kabuk `app/(panel)/panel/layout.tsx`, parçalar `components/panel/`, veriler `li
 | `PanelState` | Kayıtlı veri ve yoldaki değişiklikler. Değişiklik hemen görünür, kaydedilemezse geri döner. Her işlev kaydedilip kaydedilmediğini söyler: başarı mesajını ancak o zaman yaz |
 | `PanelPage` | Genel bakış ve Vendora AI dışındaki sayfaların başlığı ve genişliği. Hesabın kendi verisinde `own` ver |
 | `ChoiceBar` | Kayan göstergeli seçim. `filter` listeyi süzer, `setting` değer seçer |
-| `SwitchRow`, `ProgressBar`, `Note`, `Outcome`, `EmptyState` | Açma düğmesi, kullanım çubuğu, not, işlem sonucu ve geri alma, boş liste |
-| `useGlide` | Listede kalan satırları yeni yerine kaydırır. Satırlara `data-row` ver |
+| `SwitchRow`, `ProgressBar`, `Note`, `Outcome` | Açma düğmesi, kullanım çubuğu, not, işlem sonucu ve geri alma |
+| `EmptyState`, `EmptyScene` | Boş liste ve çizimi. `scene` neyin eksik olduğunu anlatır (`empty/EmptyScene.tsx`). Çizim bir kez oynar, sonra yalnız fareye ve dokunuşa cevap verir. Başka yerde `EmptyScene` tek başına kullanılabilir, `size` ile küçülür |
+| `AskTwice` | Geri alınamayan işlemden önceki soru. Kart `section` ve `relative isolate` olmalı. İki blok arasında açılan soru için `Question`, `DangerLine` ve `askBetween` |
+| `FocusLine` | Odaklanan alanın kenarını basılan noktadan çizer. Alanları taşıyan `relative` kutunun son çocuğu olur. Odak halkası bundan bağımsızdır |
+| `useGlide`, `announce` | Listede kalan satırları yeni yerine kaydırır, gidenleri bir kopyayla uğurlar. Satırlara `data-row`, listeye `relative` ver. Satır bir karar yüzünden değişecekse hemen önce `announce("approved")`, `"rejected"` ya da `"restored"` çağır |
+| `useMark` | Onay kuyruğu ve sorularda seçili satırın çubuğunu kaydırır, ayrıntıya hangi yönden geleceğini söyler |
 | `queue/` | Onay kuyruğu ve sorular. `useReview` seçme, düzenleme, onaylama, reddetme ve geri almayı ortak yürütür |
 | `listings/`, `alerts/`, `summary/`, `assistant/`, `stores/`, `settings/` | Kendi sayfalarının parçaları |
 | `plan/` | Paket sayfasının yükseltme bölümü. Ödeme kapalıdır, düğmeler yalnız bunu söyler, paketi değiştirmez |
@@ -817,13 +821,27 @@ Kabuk `app/(panel)/panel/layout.tsx`, parçalar `components/panel/`, veriler `li
 | `OrderTable`, `RecentSales`, `TodayCards`, `Shortcuts` | Genel bakışın bölümleri |
 | `Avatar`, `StatusBadge`, `OrderBadge` | Baş harfler ve durum etiketleri |
 
-- **Veri:** Ekranlar yalnız `lib/panel/types.ts` tiplerini bilir. Okuma `lib/panel/queries.ts`, yazma `lib/panel/actions.ts` içindedir, ayrıntısı docs/API.md dosyasında. Paket limitleri `lib/panel/limits.ts` ile fiyat sayfasının verisinden okunur.
+- **Veri** — Panel okumaları `lib/panel/queries.ts`, kayıtlar `lib/panel/actions.ts`, uzun ajan istekleri ve sohbet geçmişi `lib/panel/agentClient.ts` üzerinden yürür. Ayrıntılar [API.md](API.md#panel-verileri) dosyasında. Paket limitleri `lib/panel/limits.ts` ile fiyat sayfasının verisinden okunur.
+- **İlanlar** — `usePanelWriter` yazma sırasını ve hata bilgisini panel açıkken sayfalar arasında korur. Tam yenilemede bu bellek sıfırlanır. İlan düzenleme ve Ayarlar, kaydedilmemiş değişiklikler için `useLeaveGuard` kullanır.
 - **Biçim:** Tutar, tarih ve geçen süre `lib/panel/format.ts` ile yazılır.
-- **Hareket:** Girişler ortak `animate-fade-up` ve `stagger` ile, menü göstergesi `SlidingIndicator` ile çalışır. Kenar çubuğu daralınca yeni genişlik hemen uygulanır, yalnız yüzeyin kenarı kayar. Genel bakışın kendi hareketleri aşağıda.
+- **Hareket:** Menü göstergesi `SlidingIndicator` ile çalışır. Kenar çubuğu daralınca yeni genişlik hemen uygulanır, yalnız yüzeyin kenarı kayar. Sayfaların ortak girişi ve Genel bakışın kendi hareketleri aşağıda.
 - **Dar ekran:** `lg` altında menü bir düğmeyle açılır. Telefon tasarımı gelene kadar geçicidir.
 - **Dürüst metin:** Yapay zekâ, pazaryeri, bildirim ve kalıcı kayıt henüz yok. İlgili düğmeler bunu söyler, gönderildi veya yayınlandı demez.
 - **Toplu onay:** Ajanın emin olmadığı taslaklar her zaman satıcıda kalır.
 - **Örnek veride PDF'den farklar:** En çok satan ürün her yerde kupa (42 adet). Etsy bağlı olmadığı için hiçbir ilan veya soruda geçmez. Hafta, bugün biten son 7 gündür.
+
+### Panel sayfalarının ortak hareketleri
+
+- **Giriş:** `PanelPage` başlığı ve sayfanın bloklarını sırayla getirir (`PanelPage.module.css`). Bir ızgaranın ya da listenin öğeleri tek tek gelsin istersen `data-cascade=""` ver. Bu bloklara ayrıca `animate-fade-up` ekleme.
+- **Sonuç mesajı:** `Outcome` görünüp kaybolurken altındaki bloklar zıplamaz, kayarak yer açar (`makeRoom.ts`). Sayfa mesajla açılırsa hareket olmaz.
+- **Rakamlar ve çubuklar:** Değişebilen sayılarda `Metric` kullan. `ProgressBar` yeni değere eskisinden akar.
+- **Yay eğrisi:** `--spring` panelin kabuğunda tanımlıdır, yalnız küçük parçalarda kullan.
+- **Bekleme halkası:** Menüdeki halka `useLinkStatus` ile çalışır, yalnız sayfa gerçekten beklenirken görünür.
+- **Yön:** `PanelFrame` gidilen yönü `data-way` ile yazar. Yeni sayfanın başlığı ve blokları menüde aşağı inerken alttan, yukarı çıkarken üstten, ürüne girerken sağdan, dönerken soldan gelir. Geçiş hiçbir yerde sayfayı bekletmez.
+- **Ürün fotoğrafı:** İlan kartı ile düzenleme sayfası arasında fotoğrafın bir kopyası uçar (`listings/photoTravel.ts`). Çerçeveye `data-photo-id` ve `data-photo-at` ver.
+- **Durum metni:** Metni değişen düğmede `SwapLabel` kullan (`components/ui/`). İçindeki "…" canlı noktalara dönüşür, bu yüzden yalnız gerçekten süren işte yaz.
+- **Bekleme sahneleri:** `listings/WritingScene` ve `assistant/Thinking` yalnız gerçek durumla başlar ve biter. İlerleme yüzdesi göstermezler, çünkü ne kadar kaldığı bilinmez. Onay işareti ancak kayıtlı taslak geldiğinde çıkar.
+- **Azaltılmış hareket:** Hepsi kapanır, son görünüm hemen çıkar.
 
 ### Genel bakışın hareketleri
 

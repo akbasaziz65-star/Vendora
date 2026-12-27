@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import styles from "./Switch.module.css";
 
 /** A row with a name, an optional explanation and an on/off switch. */
 export function SwitchRow({
@@ -28,20 +29,10 @@ export function SwitchRow({
         aria-labelledby={id}
         aria-describedby={help ? `${id}-help` : undefined}
         onClick={() => onChange(!checked)}
-        className="group/switch grid h-11 w-12 shrink-0 place-items-center rounded-md"
+        className="grid h-11 w-12 shrink-0 place-items-center rounded-md"
       >
-        <span
-          className={cx(
-            "flex h-7 w-12 items-center rounded-full border p-0.5",
-            checked ? "border-ink bg-ink" : "border-decor bg-decor",
-          )}
-        >
-          <span
-            className={cx(
-              "size-5.5 rounded-full transition-motion motion-safe:group-active/switch:scale-90",
-              checked ? "translate-x-5 bg-accent" : "bg-white",
-            )}
-          />
+        <span className={cx(styles.track, "flex h-7 w-12 items-center rounded-full border border-decor bg-decor p-0.5")}>
+          <span className={styles.knob} />
         </span>
       </button>
     </div>

@@ -3,6 +3,7 @@ import { order } from "@/components/marketing/service-previews/order";
 import { cx } from "@/lib/cx";
 import { ago, money } from "@/lib/panel/format";
 import type { Sale } from "@/lib/panel/types";
+import { EmptyScene } from "./empty/EmptyScene";
 import { productIcons } from "./icons";
 import { RowGlow } from "./overview/RowGlow";
 import styles from "./RecentSales.module.css";
@@ -15,7 +16,12 @@ export function RecentSales({ sales, now }: { sales: readonly Sale[]; now: Date 
     // when the ring comes into view.
     <Reveal className={cx(styles.sales, "mt-3")}>
       <h3 className="sr-only">Son satışlar</h3>
-      {!sales.length && <p className="animate-fade-up text-center text-ui text-muted">Henüz satış yok</p>}
+      {!sales.length && (
+        <>
+          <EmptyScene name="sales" size="sm" />
+          <p className="mt-2 animate-fade-up text-center text-ui text-muted">Henüz satış yok</p>
+        </>
+      )}
       <ul className="grid gap-3">
         {sales.map(({ id, product, kind, channel, soldAt, amount }, i) => {
           const Icon = productIcons[kind];

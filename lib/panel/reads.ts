@@ -216,7 +216,18 @@ export async function readOrders(db: Database, limit: number): Promise<Order[]> 
   }));
 }
 
-export async function readListings(db: Database): Promise<Listing[]> {
+/** Addresses of photos, by path. The site keeps them for a while, see photoUrls.ts. */
+export type PhotoUrls = (db: Database, paths: readonly string[]) => Promise<ReadonlyMap<string, string>>;
+
+/** The bucket is private: every address works for an hour and only for its file. */
+const newPhotoUrls: PhotoUrls = async (db, paths) => {
+  const { data } = paths.length
+    ? await db.storage.from("product-photos").createSignedUrls([...paths], 60 * 60)
+    : { data: [] };
+  return new Map(data?.flatMap(({ path, signedUrl }) => (path && signedUrl ? [[path, signedUrl] as const] : [])));
+};
+
+export async function readListings(db: Database, photoUrls = newPhotoUrls): Promise<Listing[]> {
   type Row = {
     id: string; title: string; kind: ProductKind; price: number | null; status: "live" | "draft";
     marketplaces: Marketplace[]; photo_path: string | null;
@@ -228,12 +239,7 @@ export async function readListings(db: Database): Promise<Listing[]> {
       .order("created_at", { ascending: false })
       .limit(500),
   );
-  // The bucket is private: every address works for an hour and only for its file.
-  const paths = rows.flatMap(({ photo_path }) => photo_path ?? []);
-  const { data: signed } = paths.length
-    ? await db.storage.from("product-photos").createSignedUrls(paths, 60 * 60)
-    : { data: [] };
-  const photos = new Map(signed?.map(({ path, signedUrl }) => [path, signedUrl]));
+  const photos = await photoUrls(db, rows.flatMap(({ photo_path }) => photo_path ?? []));
   return rows.map(({ photo_path, price, ...listing }) => ({
     ...listing,
     price: price ?? undefined,
@@ -242,7 +248,7 @@ export async function readListings(db: Database): Promise<Listing[]> {
 }
 
 /** Undefined when it does not exist or belongs to somebody else. */
-export async function readListing(db: Database, id: string): Promise<ListingDetails | undefined> {
+export async function readListing(db: Database, id: string, photoUrls = newPhotoUrls): Promise<ListingDetails | undefined> {
   type Text = { title: string | null; description: string | null; price: number | null; marketplaces: Marketplace[] };
   type Row = Text & { id: string; title: string; kind: ProductKind; stock: number | null; status: "live" | "draft"; photo_path: string | null };
   type DraftRow = Text & { id: string; decision: "pending" | "approved" };
@@ -261,15 +267,13 @@ export async function readListing(db: Database, id: string): Promise<ListingDeta
   const [row] = rowsOf<Row>(products);
   const [draft] = rowsOf<DraftRow>(drafts);
   if (!row) return undefined;
-  const { data: signed } = row.photo_path
-    ? await db.storage.from("product-photos").createSignedUrl(row.photo_path, 60 * 60)
-    : { data: null };
+  const photo = row.photo_path ? (await photoUrls(db, [row.photo_path])).get(row.photo_path) : undefined;
   const text: Text = draft ?? row;
   return {
     id: row.id,
     kind: row.kind,
     stock: row.stock ?? undefined,
-    photo: signed?.signedUrl,
+    photo,
     title: text.title ?? "",
     description: text.description ?? "",
     price: text.price ?? undefined,
@@ -403,36 +407,71 @@ export async function readUsage(db: Database, { plan, billing, sample, today }: 
   };
 }
 
-export async function readChats(db: Database, { now, today }: ShopNow): Promise<Chat[]> {
-  type Row = {
-    id: string; title: string; created_at: string;
-    messages: {
-      id: number; sender: ChatMessage["from"]; body: string;
-      ranking: { rows: NonNullable<ChatMessage["ranking"]>; after?: string; period?: string } | null;
-      by_model: boolean;
-    }[];
-  };
-  const rows = rowsOf<Row>(
+type ChatRow = { id: string; title: string; created_at: string };
+type MessageRow = {
+  id: number; sender: ChatMessage["from"]; body: string;
+  ranking: { rows: NonNullable<ChatMessage["ranking"]>; after?: string; period?: string } | null;
+  by_model: boolean;
+};
+const messageColumns = "id, sender, body, ranking, by_model";
+
+const messageOf = ({ id, sender, body, ranking, by_model }: MessageRow): ChatMessage => ({
+  id: String(id),
+  from: sender,
+  text: body,
+  ranking: ranking?.rows,
+  after: ranking?.after,
+  period: ranking?.period,
+  byModel: by_model,
+});
+
+const chatOf = (
+  { id, title, created_at }: ChatRow,
+  messages: readonly ChatMessage[],
+  { now, today }: Pick<ShopNow, "now" | "today">,
+): Chat => ({
+  id,
+  title,
+  // Own chats in a sample shop are newer than its figures.
+  today: [dayKey(now), dayKey(today)].includes(dayKey(new Date(created_at))),
+  messages,
+});
+
+const readMessages = async (db: Database, chatId: string) =>
+  rowsOf<MessageRow>(await db.from("chat_messages").select(messageColumns).eq("chat_id", chatId).order("id")).map(messageOf);
+
+/**
+ * The newest fifty, for the site. Only the first one brings its messages: a stored
+ * chat always has some, so an empty list means "not loaded", see `loadChat`.
+ */
+export async function readChats(db: Database, shop: ShopNow): Promise<Chat[]> {
+  const rows = rowsOf<ChatRow>(
+    await db.from("chats").select("id, title, created_at").order("created_at", { ascending: false }).limit(50),
+  );
+  const first = rows.length ? await readMessages(db, rows[0].id) : [];
+  return rows.map((row, index) => chatOf(row, index ? [] : first, shop));
+}
+
+/** Null when it does not exist or belongs to somebody else. */
+export async function readChat(db: Database, id: string, shop: Promise<ShopNow>): Promise<Chat | null> {
+  const [days, chats, messages] = await Promise.all([
+    shop,
+    db.from("chats").select("id, title, created_at").eq("id", id),
+    readMessages(db, id),
+  ]);
+  const [row] = rowsOf<ChatRow>(chats);
+  return row ? chatOf(row, messages, days) : null;
+}
+
+/** The newest fifty with all their messages, for the phone app. */
+export async function readWholeChats(db: Database, shop: ShopNow): Promise<Chat[]> {
+  const rows = rowsOf<ChatRow & { messages: MessageRow[] }>(
     await db
       .from("chats")
-      .select("id, title, created_at, messages:chat_messages(id, sender, body, ranking, by_model)")
+      .select(`id, title, created_at, messages:chat_messages(${messageColumns})`)
       .order("created_at", { ascending: false })
       .order("id", { referencedTable: "chat_messages" })
       .limit(50),
   );
-  return rows.map(({ id, title, created_at, messages }) => ({
-    id,
-    title,
-    // Own chats in a sample shop are newer than its figures.
-    today: [dayKey(now), dayKey(today)].includes(dayKey(new Date(created_at))),
-    messages: messages.map((message) => ({
-      id: String(message.id),
-      from: message.sender,
-      text: message.body,
-      ranking: message.ranking?.rows,
-      after: message.ranking?.after,
-      period: message.ranking?.period,
-      byModel: message.by_model,
-    })),
-  }));
+  return rows.map((row) => chatOf(row, row.messages.map(messageOf), shop));
 }

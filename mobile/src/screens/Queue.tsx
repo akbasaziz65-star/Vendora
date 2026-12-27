@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CameraIcon, ChatIcon } from "@/components/marketing/icons";
 import { DoubleCheckIcon } from "@/components/panel/icons";
 import { marketplaceNames } from "@/components/panel/names";
-import { draftTitle } from "@/components/panel/queue/draftRules";
+import { draftProblem, draftTitle } from "@/components/panel/queue/draftRules";
 import { ago, dayKey } from "@/lib/panel/format";
 import type { Draft } from "@/lib/panel/types";
 import { useShop } from "~/shop";
@@ -24,8 +24,8 @@ export function Queue({ draft: first }: { /** Draft to open with. */ draft?: str
   const count = (type: Draft["type"]) => waiting.filter((draft) => draft.type === type).length;
   const today = dayKey(state.today);
   const approvedToday = approved.filter(({ decidedAt }) => decidedAt && dayKey(decidedAt) === today).length;
-  // What the agent is not sure about always stays for the seller.
-  const sure = rows.filter(({ warning }) => !warning).map(({ id }) => id);
+  // What is incomplete or uncertain always stays for the seller, as on the site.
+  const sure = rows.filter((draft) => !draft.warning && !draftProblem(draft, state.settings.tone)).map(({ id }) => id);
 
   async function approveAll() {
     if (busy) return;
@@ -37,7 +37,7 @@ export function Queue({ draft: first }: { /** Draft to open with. */ draft?: str
       tone: state.settings.tone,
       text:
         `${sure.length} taslak onaylandı, pazaryeri bağlantısı hazır olunca gönderilecek.` +
-        (left ? ` Ajanın emin olmadığı ${left} taslak sende kaldı.` : ""),
+        (left ? ` Eksik bilgisi veya uyarısı olan ${left} taslak kuyrukta kaldı.` : ""),
     });
     setBusy(false);
     if (failure) review.say(failure);

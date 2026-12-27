@@ -1,9 +1,12 @@
 import { useState } from "react";
 import type { RefObject } from "react";
 import type { Draft, Tone } from "@/lib/panel/types";
-import { approvedText, failedText } from "../names";
+import { approvedText } from "../names";
 import { usePanel } from "../PanelState";
+import { announce } from "../useGlide";
 import { draftProblem } from "./draftRules";
+
+const failedText = "İşlem doğrulanamadı. Tekrar denemeden önce kuyruktaki güncel durumu kontrol et.";
 
 /** Selecting, editing and deciding, the same on the queue and the questions. */
 export function useReview(rows: readonly Draft[], detail: RefObject<HTMLElement | null>, first?: string) {
@@ -12,6 +15,7 @@ export function useReview(rows: readonly Draft[], detail: RefObject<HTMLElement 
   const [editing, setEditing] = useState(false);
   const [outcome, setOutcome] = useState<{ text: string; ids?: readonly string[]; failed?: boolean }>();
   const selected = rows.find(({ id }) => id === selectedId) ?? rows[0];
+  const eligible = rows.filter((draft) => !draft.warning && !draftProblem(draft, settings.tone));
 
   function select(id: string) {
     setSelectedId(id);
@@ -26,6 +30,7 @@ export function useReview(rows: readonly Draft[], detail: RefObject<HTMLElement 
     const left = rows.filter(({ id }) => !ids.includes(id));
     const place = rows.findIndex(({ id }) => id === selected?.id);
     const next = rows.slice(place).find(({ id }) => !ids.includes(id)) ?? left.at(-1);
+    announce(decision);
     const saved = decide(ids, decision, tone);
     setSelectedId(next?.id);
     setEditing(false);
@@ -43,19 +48,20 @@ export function useReview(rows: readonly Draft[], detail: RefObject<HTMLElement 
     outcome,
     approve(draft: Draft, tone: Tone) {
       const problem = draftProblem(draft, tone);
-      if (problem) setOutcome({ text: problem, failed: true });
+      if (problem) setOutcome({ text: problem.message, failed: true });
       else finish([draft.id], "approved", approvedText, tone);
     },
     reject: (draft: Draft) => finish([draft.id], "rejected", "Taslak reddedildi, kuyruktan çıktı."),
-    /** Drafts the agent is not sure about always stay for the seller. */
+    eligibleCount: eligible.length,
     approveAll() {
-      const sure = rows.filter(({ warning }) => !warning).map(({ id }) => id);
+      if (editing || !eligible.length) return;
+      const sure = eligible.map(({ id }) => id);
       const left = rows.length - sure.length;
       finish(
         sure,
         "approved",
         `${sure.length} taslak onaylandı, pazaryeri bağlantısı hazır olunca gönderilecek.` +
-          (left ? ` Ajanın emin olmadığı ${left} taslak sende kaldı.` : ""),
+          (left ? ` Eksik bilgisi veya uyarısı olan ${left} taslak kuyrukta kaldı.` : ""),
       );
     },
     async save(draft: Draft) {
@@ -67,6 +73,7 @@ export function useReview(rows: readonly Draft[], detail: RefObject<HTMLElement 
     },
     undo: outcome?.ids
       ? async () => {
+          announce("restored");
           const saved = decide(outcome.ids!, "pending", settings.tone);
           setSelectedId(outcome.ids![0]);
           setOutcome(undefined);

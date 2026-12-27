@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { order } from "@/components/marketing/service-previews/order";
 import { cx } from "@/lib/cx";
 import { searchable } from "@/lib/panel/format";
+import { EmptyScene } from "./empty/EmptyScene";
 import { SearchIcon } from "./icons";
 import { watchSearch } from "./overview/searchMotion";
 import styles from "./PanelSearch.module.css";
@@ -97,7 +98,10 @@ export function PanelSearch({ entries, className }: { entries: readonly SearchEn
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-3 text-sm text-body">Eşleşen kayıt yok. Farklı bir kelime dene.</p>
+            <div className="flex items-center gap-4 px-4 py-3">
+              <EmptyScene name="search" size="xs" />
+              <p className="text-sm text-body">Eşleşen kayıt yok. Farklı bir kelime dene.</p>
+            </div>
           )}
         </div>
       )}

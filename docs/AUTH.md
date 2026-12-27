@@ -5,7 +5,7 @@ Giriş ve kayıt Supabase Auth ile çalışır. İşlemler, sonuçlar ve veri ta
 ## Kurulum
 
 1. `.env.example` dosyasını `.env.local` adıyla kopyala ve doldur. Yalnız **publishable** anahtar kullanılır, `secret` veya `service_role` anahtarı bu projeye girmez.
-2. Yeni bir Supabase projesinde `supabase/migrations/` altındaki SQL'i çalıştır. Var olan `vendora` projesinde uygulandı.
+2. Yeni projede `supabase/migrations/` altındaki SQL dosyalarını sırayla uygula. Mevcut projede uygulanmış dosyaları kontrol edip yalnız eksik migration'ları uygula.
 3. Supabase panelinde aşağıdaki ayarları yap.
 
 | Yer | Ayar |
@@ -17,7 +17,7 @@ Giriş ve kayıt Supabase Auth ile çalışır. İşlemler, sonuçlar ve veri ta
 | Authentication → Emails → Magic link | Metinde kod: `{{ .Token }}` |
 | Authentication → Emails → SMTP Settings | Yayından önce kendi e-posta sunucun |
 
-- Bağlantı şablonları değişmezse e-posta yalnız isteğin yapıldığı tarayıcıda çalışır.
+- E-postadaki bağlantı doğrudan `/auth/confirm` sayfasına gelirse doğrulama ancak “Devam et” düğmesine basılınca gerçekleşir. Böylece bağlantıyı önceden açan e-posta tarayıcıları kodu tüketmez. Varsayılan Supabase bağlantısında kod siteye gelmeden kullanılabilir ve işlem ilk isteğin yapıldığı tarayıcıya bağlı kalabilir.
 - Magic link şablonunda `{{ .Token }}` yoksa e-postada kod görünmez, kodla giriş kullanılamaz.
 - Supabase'in kendi e-posta sunucusu yalnız ekip üyelerinin adreslerine gönderir. Gerçek kullanıcılar için SMTP şarttır.
 

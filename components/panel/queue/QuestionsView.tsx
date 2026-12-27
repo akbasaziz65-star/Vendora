@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { BoxIcon, CheckIcon } from "@/components/marketing/icons";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/lib/cx";
@@ -14,7 +15,9 @@ import { usePanel } from "../PanelState";
 import { StatusBadge } from "../StatusBadge";
 import { useGlide } from "../useGlide";
 import { DraftText } from "./DraftText";
+import styles from "./Review.module.css";
 import { ReviewLayout, ReviewRow } from "./ReviewLayout";
+import { useMark } from "./useMark";
 import { useReview } from "./useReview";
 
 const isAnswer = (draft: { type: string }): draft is AnswerDraft => draft.type === "answer";
@@ -36,6 +39,7 @@ export function QuestionsView() {
   const answered = atWaiting ? undefined : (done.find(({ id }) => id === doneId) ?? done.at(0));
   const shown = draft ?? answered;
   const product = shown?.product?.name;
+  useMark(list, detail, shown?.id);
 
   return (
     <>
@@ -52,7 +56,14 @@ export function QuestionsView() {
 
       <ReviewLayout
         list={
-          <ul ref={list} aria-label="Sorular" className={cx("grid gap-2", !rows.length && "hidden")}>
+          <ul
+            ref={list}
+            aria-label="Sorular"
+            aria-hidden={!rows.length || undefined}
+            data-cascade=""
+            // Without rows it takes no room, but the last one can still be seen off.
+            className={rows.length ? "relative grid gap-2" : "absolute"}
+          >
             {rows.map((row, index) => (
               <ReviewRow
                 key={row.id}
@@ -82,7 +93,7 @@ export function QuestionsView() {
         >
           {shown ? (
             <>
-              <div key={shown.id} className="animate-fade-up">
+              <div key={shown.id} className={styles.detail}>
                 <div className="flex flex-wrap items-center gap-3">
                   <Avatar name={shown.customer} index={rows.findIndex(({ id }) => id === shown.id)} className="size-12 text-sm" />
                   <div className="min-w-0 flex-1">
@@ -103,7 +114,7 @@ export function QuestionsView() {
                     {product}
                   </p>
                 )}
-                <p className="mt-4 mr-6 rounded-lg rounded-bl-sm bg-fill px-4 py-3 text-sm md:mr-12">{shown.question}</p>
+                <p className={cx(styles.asked, "mt-4 mr-6 rounded-lg rounded-bl-sm bg-fill px-4 py-3 text-sm md:mr-12")}>{shown.question}</p>
                 <div className="mt-4 mb-3 flex min-h-13 flex-wrap items-center justify-between gap-3">
                   <h3 className="text-ui font-medium text-info-ink">{answered ? "Onayladığın cevap" : "Ajanın taslağı"}</h3>
                   {draft && !review.editing && (
@@ -111,14 +122,16 @@ export function QuestionsView() {
                   )}
                 </div>
                 {draft ? (
-                  <div key={tone} className="animate-fade-in">
-                    <DraftText
-                      draft={draft}
-                      tone={tone}
-                      editing={review.editing}
-                      onSave={review.save}
-                      onCancel={() => review.setEditing(false)}
-                    />
+                  <div>
+                    <div key={tone} style={{ "--side": tone === "formal" ? 1 : -1 } as CSSProperties} className={styles.tone}>
+                      <DraftText
+                        draft={draft}
+                        tone={tone}
+                        editing={review.editing}
+                        onSave={review.save}
+                        onCancel={() => review.setEditing(false)}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <p className="rounded-lg bg-accent-soft px-4 py-4 text-sm">{answered?.answers[answered.approvedTone ?? settings.tone]}</p>
@@ -126,14 +139,14 @@ export function QuestionsView() {
                 {draft?.warning && <Note look="warning" className="mt-4">{draft.warning}</Note>}
               </div>
               {draft && !review.editing && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <div className={cx(styles.actions, "mt-5 flex flex-wrap items-center justify-between gap-3")}>
                   <Button size="sm" variant="secondary" onClick={() => review.setEditing(true)}>Düzenle</Button>
                   <Button size="sm" leadingIcon={<CheckIcon />} onClick={() => review.approve(draft, tone)}>Onayla</Button>
                 </div>
               )}
             </>
           ) : (
-            <EmptyState title={atWaiting ? "Cevap bekleyen soru yok" : "Onayladığın cevap yok"}>
+            <EmptyState key={view} scene={atWaiting ? "questions" : "queue"} title={atWaiting ? "Cevap bekleyen soru yok" : "Onayladığın cevap yok"}>
               {atWaiting
                 ? "Pazaryerlerinden yeni bir soru geldiğinde ajanın cevabı burada onayını bekler."
                 : "Onayladığın cevaplar burada listelenir."}

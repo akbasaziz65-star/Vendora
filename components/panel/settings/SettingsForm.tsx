@@ -1,16 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { SwapLabel } from "@/components/ui/SwapLabel";
+import { cx } from "@/lib/cx";
 import { saveSettings } from "@/lib/panel/actions";
 import type { ShopSettings, Tone } from "@/lib/panel/types";
 import { Avatar } from "../Avatar";
 import { ChoiceBar, tones } from "../ChoiceBar";
+import { FocusLine } from "../FocusLine";
 import { StarIcon } from "../icons";
+import { useLeaveGuard } from "../listings/useLeaveGuard";
 import { Outcome } from "../Notes";
 import { usePanel } from "../PanelState";
+import review from "../queue/Review.module.css";
 import { SwitchRow } from "../Switch";
 
 /** The same answer in both tones. The seller stands in for the customer and is
@@ -35,6 +40,10 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
   const [errors, setErrors] = useState<Partial<typeof profile>>({});
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<boolean>();
+  const [stored, setStored] = useState({ draft, profile });
+  const changed = profile.fullName !== stored.profile.fullName || profile.storeName !== stored.profile.storeName ||
+    (Object.keys(draft) as (keyof ShopSettings)[]).some((key) => draft[key] !== stored.draft[key]);
+  useLeaveGuard(changed);
   // From the fields and not from the props, so the sample answer follows the typing.
   const person = profile.fullName.trim();
   const shop = profile.storeName.trim();
@@ -57,7 +66,9 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
     if (first) return form.querySelector<HTMLElement>(`[name=${first}]`)?.focus();
     setBusy(true);
     setSaved(undefined);
-    setSaved(await save(() => saveSettings(draft, profile)));
+    const ok = await save(() => saveSettings(draft, profile));
+    if (ok) setStored({ draft, profile });
+    setSaved(ok);
     setBusy(false);
   }
   const toggle = (name: Toggle, label: string, help: string) => (
@@ -71,9 +82,10 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
         event.preventDefault();
         if (!busy) void submit(event.currentTarget);
       }}
+      data-cascade=""
       className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start"
     >
-      <section aria-labelledby="profil" className="rounded-xl bg-card p-5 md:p-6">
+      <section aria-labelledby="profil" className="relative rounded-xl bg-card p-5 md:p-6">
         <h2 id="profil" className="text-title font-semibold">Profil</h2>
         <Avatar name={profile.fullName || email} className="mt-4 size-16 text-title" />
         <div className="mt-5 grid gap-4">
@@ -104,9 +116,10 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
             helperText="E-posta adresini değiştirme henüz açılmadı."
           />
         </div>
+        <FocusLine />
       </section>
 
-      <div className="grid gap-4">
+      <div data-cascade="" className="grid gap-4">
         <section aria-labelledby="ajan" className="rounded-xl bg-card p-5 md:p-6">
           <div className="mb-5 flex items-center gap-3">
             <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-md bg-dark text-accent">
@@ -121,7 +134,11 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
             <h3 className="text-xs font-medium text-info-ink">
               {shop ? `${shop} adına örnek cevap` : "Örnek cevap"}
             </h3>
-            <p key={draft.tone} className="mt-1 animate-fade-in text-sm">{examples[draft.tone](person)}</p>
+            <p
+              key={draft.tone}
+              style={{ "--side": draft.tone === "formal" ? 1 : -1 } as CSSProperties}
+              className={cx(review.tone, "mt-1 text-sm")}
+            >{examples[draft.tone](person)}</p>
           </div>
           <Row label="İlan dili" help="Etsy gibi yurt dışı pazaryerleri için İngilizce de yazılabilir">
             <ChoiceBar
@@ -149,10 +166,11 @@ export function SettingsForm({ fullName, storeName, email }: { fullName: string;
         <div className="flex flex-wrap items-center justify-end gap-3">
           <Outcome
             failed={saved === false}
-            text={saved === undefined ? undefined : saved ? "Kaydedildi." : "Kaydedilemedi. Bağlantını kontrol edip tekrar dene."}
+            text={saved === undefined ? undefined : !saved ? "Kayıt doğrulanamadı. Bilgilerini kontrol edip tekrar dene."
+              : changed ? "Son yaptığın değişiklikler henüz kaydedilmedi." : "Kaydedildi."}
             className="min-w-60 flex-1"
           />
-          <Button type="submit" aria-disabled={busy}>{busy ? "Kaydediliyor…" : "Kaydet"}</Button>
+          <Button type="submit" aria-disabled={busy}><SwapLabel>{busy ? "Kaydediliyor…" : "Kaydet"}</SwapLabel></Button>
         </div>
       </div>
     </form>

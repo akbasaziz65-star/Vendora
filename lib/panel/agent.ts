@@ -4,14 +4,14 @@ import { chatWriter, photoWriter } from "@/lib/ai/config";
 import { listingQuestion, readListing } from "@/lib/ai/listing";
 import { ask } from "@/lib/ai/openrouter";
 import { answerFrom, readQuestion, shopFacts } from "./answers";
+import { isId, isText } from "./checks";
 import { photoTypes } from "./photos";
 import { readShop, type Database } from "./reads";
 import type { ChatRefusal, ChatResult, WriteResult } from "./types";
-import { isId, isText } from "./writes";
 
-/* What needs the key of the model. The server actions of the panel and the
-   endpoints of the phone app (app/api/mobile) run the same code, so both share
-   the same quotas. `db` is signed in as the seller. */
+/* The long work of the agent, behind the routes of the panel (app/api/panel) and
+   of the phone app (app/api/mobile): the same code, so the same quotas. The
+   caller has checked the session of `db`, the values are checked here. */
 
 /** What the model takes in one piece. Photos of this site are far smaller. */
 const largestForModel = 6 * 1024 * 1024;
@@ -21,7 +21,7 @@ const refusals: readonly WriteResult[] = ["missing", "written", "running", "mont
  * The agent writes a draft from the photo. The database hands out the attempt
  * and counts it before the model is asked, and the draft waits for the seller.
  */
-export async function writeListing(db: Database, productId: string): Promise<WriteResult> {
+export async function writeListing(db: Database, productId: unknown): Promise<WriteResult> {
   if (!isId(productId)) return "missing";
   const writer = photoWriter;
   if (!writer) return "not_connected";
@@ -62,7 +62,7 @@ const chatRefusals: readonly ChatRefusal[] = ["missing", "chats", "full", "minut
  * Answers a question of the seller: from the tables when it is known, otherwise
  * by the model. Question and answer are stored together, a failed one not at all.
  */
-export async function askAgent(db: Database, chatId: string | null, text: string): Promise<ChatResult> {
+export async function askAgent(db: Database, chatId: unknown, text: unknown): Promise<ChatResult> {
   if ((chatId !== null && !isId(chatId)) || !isText(text, 1000)) return { refused: "missing" };
   const question = text.trim();
   const outcome = ({ data, error }: { data: { chat?: string; refused?: string } | null; error: unknown }): ChatResult => {

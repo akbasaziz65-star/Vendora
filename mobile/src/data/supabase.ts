@@ -1,6 +1,7 @@
+import { isId } from "@/lib/panel/checks";
 import {
-  readChats, readListing, readListings, readOrders, readOverview, readProfile, readShop, readShopState, readSummaries,
-  readSummary, readUsage, sellerOf, type ShopNow,
+  readListing, readListings, readOrders, readOverview, readProfile, readShop, readShopState, readSummaries,
+  readSummary, readUsage, readWholeChats, sellerOf, type ShopNow,
 } from "@/lib/panel/reads";
 import { shrinkPhoto } from "@/lib/panel/shrinkPhoto";
 import * as writes from "@/lib/panel/writes";
@@ -89,14 +90,14 @@ export const supabaseApi: Api = {
   },
   orders: async (limit) => readOrders((await openSession()).db, limit),
   listings: async () => readListings((await openSession()).db),
-  listing: async (id) => (writes.isId(id) ? readListing((await openSession()).db, id) : undefined),
+  listing: async (id) => (isId(id) ? readListing((await openSession()).db, id) : undefined),
   async summary() {
     const { db } = await openSession();
     return readSummary(db, await readSummaries(db));
   },
   async chats() {
     const [{ db }, now] = await Promise.all([openSession(), shop()]);
-    return readChats(db, now);
+    return readWholeChats(db, now);
   },
 
   decideDrafts: (ids, decision, tone) => attempt(writes.decideDrafts(asSeller, ids, decision, tone), false),

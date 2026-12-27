@@ -3,15 +3,15 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import * as agent from "./agent";
 import type {
-  ChatResult, Draft, ListingRefusal, ListingSaved, ListingValues, Marketplace, Permission, ShopSettings, Tone, WriteResult,
+  Draft, ListingRefusal, ListingSaved, ListingValues, Marketplace, Permission, ShopSettings, Tone,
 } from "./types";
 import * as writes from "./writes";
 
-/* The writes of the panel, see writes.ts and agent.ts. Every export can be
-   called by anybody with any value, whatever the types say; the functions
-   behind them check it. Nothing else may be exported from here. */
+/* The writes of the panel, see writes.ts. Every export can be called by
+   anybody with any value, whatever the types say; the functions behind them
+   check it. Nothing else may be exported from here.
+   What takes long is not here: agentClient.ts asks the agent. */
 
 const withSeller: writes.Open = async (work) => {
   const db = await createClient();
@@ -92,19 +92,9 @@ export async function removeListing(id: string): Promise<ListingRefusal> {
   redirect("/panel/ilanlar?kaldirildi=1");
 }
 
-/** The agent writes a draft from the photo. The draft waits for the seller. */
-export async function writeListing(productId: string): Promise<WriteResult> {
-  return asSeller((db) => agent.writeListing(db, productId));
-}
-
 /** Leaves an empty shop on the free plan. Settings and own photos stay. */
 export async function clearSample(): Promise<boolean> {
   return asSeller(async (db) => !(await db.rpc("clear_sample")).error);
-}
-
-/** Answers a question of the seller, from the tables or by the model. */
-export async function askAgent(chatId: string | null, text: string): Promise<ChatResult> {
-  return asSeller((db) => agent.askAgent(db, chatId, text));
 }
 
 export async function deleteChat(id: string): Promise<boolean> {

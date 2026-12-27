@@ -16,8 +16,8 @@
 }
 
 /* ---------------------------------------------------------------- Orders
-   The table is the same as on the page of all orders. Only here its rows come
-   in pieces and answer to the mouse. */
+   The same rows here and on the page of all orders: they come in pieces and
+   answer to the mouse. */
 .orders {
   --enter-delay: 480ms;
   /* Resolved here: the rows carry a delay of their own from the shared table. */
@@ -42,6 +42,12 @@
 .orders tbody tr:nth-child(2) { --i: 1; }
 .orders tbody tr:nth-child(3) { --i: 2; }
 .orders tbody tr:nth-child(4) { --i: 3; }
+.orders tbody tr:nth-child(5) { --i: 4; }
+.orders tbody tr:nth-child(6) { --i: 5; }
+.orders tbody tr:nth-child(n + 7) { --i: 6; }
+/* Far below the first screen nobody sees them come. */
+.orders tbody tr:nth-child(n + 13),
+.orders tbody tr:nth-child(n + 13) * { animation: none !important; }
 
 /* Avatar, name, number, state and amount, a moment apart. */
 .orders tbody th > span > span:first-child {

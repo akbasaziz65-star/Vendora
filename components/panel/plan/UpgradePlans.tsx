@@ -1,10 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import { CheckIcon } from "@/components/marketing/icons";
+import { Reveal } from "@/components/marketing/Reveal";
+import { order } from "@/components/marketing/service-previews/order";
 import { planHighlights, plans, type PlanId } from "@/components/product-pages/pricing/pricingData";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { cx } from "@/lib/cx";
+import { ArrowUpIcon } from "../icons";
+import { Metric } from "../Metric";
 import { Outcome } from "../Notes";
+import { CardLine, PlanDeck } from "./PlanDeck";
+import styles from "./Plans.module.css";
 
 /** The plans above the current one. Payment is closed, so a button only says so. */
 export function UpgradePlans({ current }: { current: PlanId }) {
@@ -19,30 +27,44 @@ export function UpgradePlans({ current }: { current: PlanId }) {
       {upgrades.length > 0 && (
         <>
           <p className="mt-1 text-ui text-muted">Ödeme henüz açık değil. Fiyatlar bilgi içindir, paketin değişmez.</p>
-          <ul className="mt-4 grid gap-4 md:auto-cols-fr md:grid-flow-col">
+          <PlanDeck className={cx(styles.deck, "mt-4 grid gap-4 md:auto-cols-fr md:grid-flow-col")}>
             {upgrades.map((plan, index) => {
-              const { id, name, audience, prices } = plan;
+              const { id, name, audience, prices, featured } = plan;
               return (
-                <li key={id} className="flex min-w-0 flex-col items-start rounded-lg border p-5">
+                <Reveal
+                  as="li"
+                  key={id}
+                  data-plan={id}
+                  data-featured={featured ? "" : undefined}
+                  style={{ "--place": index } as CSSProperties}
+                  className={cx(styles.card, "relative flex min-w-0 flex-col items-start rounded-lg border bg-card p-5")}
+                >
                   <h3 className="font-semibold">{name}</h3>
                   <p className="text-ui text-muted">{audience}</p>
-                  <p className="mt-3">
-                    <span className="text-2xl font-semibold">{prices.monthly.amount}</span>{" "}
+                  <p className={cx(styles.price, "mt-3")}>
+                    <span className="text-2xl font-semibold"><Metric value={prices.monthly.amount} delay={220 + index * 110} /></span>{" "}
                     <span className="text-sm text-muted">{prices.monthly.unit}</span>
                   </p>
-                  <ul className="mt-4 mb-5 grid w-full flex-1 content-start gap-3 border-t pt-4 text-ui">
+                  <ul className={cx(styles.features, "mt-4 mb-5 grid w-full flex-1 content-start gap-3 border-t pt-4 text-ui")}>
                     {planHighlights(plan)
                       .filter(({ included }) => included)
-                      .map(({ text }) => (
-                        <li key={text} className="flex gap-3">
-                          <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-success text-success-ink">
+                      .map(({ text }, line) => (
+                        <li key={text} style={order(line)} className="flex gap-3">
+                          <span aria-hidden="true" className={cx(styles.mark, "grid size-5 shrink-0 place-items-center rounded-full bg-success text-success-ink")}>
                             <CheckIcon className="size-3" strokeWidth="2.5" />
                           </span>
                           <span className="min-w-0">{text}</span>
                         </li>
                       ))}
                   </ul>
-                  <Button size="sm" variant={index === 0 ? "primary" : "secondary"} fullWidth onClick={() => setAsked(id)}>
+                  <Button
+                    size="sm"
+                    variant={index === 0 ? "primary" : "secondary"}
+                    fullWidth
+                    className={styles.upgrade}
+                    trailingIcon={<span className={styles.up}><ArrowUpIcon /><ArrowUpIcon /></span>}
+                    onClick={() => setAsked(id)}
+                  >
                     {name} paketine yükselt
                   </Button>
                   {/* Under its own button, so it is in view on a narrow screen too. */}
@@ -51,10 +73,11 @@ export function UpgradePlans({ current }: { current: PlanId }) {
                     text={asked === id ? `${name} paketine geçiş henüz açılmadı. Paketin değişmedi, ücret alınmadı.` : undefined}
                     className="mt-3 w-full"
                   />
-                </li>
+                  <CardLine />
+                </Reveal>
               );
             })}
-          </ul>
+          </PlanDeck>
         </>
       )}
       <ButtonLink href="/fiyatlar" size="sm" variant="secondary" className="mt-4">Paketleri karşılaştır</ButtonLink>

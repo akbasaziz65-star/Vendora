@@ -1,0 +1,89 @@
+/* The form is laid out from top to bottom, right after its card has landed. */
+.fields > * { animation: field 480ms var(--ease-vendora) calc(190ms + var(--p, 0) * 50ms) backwards; }
+.fields > :nth-child(2) { --p: 1; }
+.fields > :nth-child(3) { --p: 2; }
+.fields > :nth-child(4) { --p: 3; }
+.fields > :nth-child(5) { --p: 4; }
+.fields > :nth-child(6) { --p: 5; }
+.fields > :nth-child(7) { --p: 6; }
+.fields > :nth-child(n + 8) { --p: 7; }
+@keyframes field { from { opacity: 0; transform: translateY(14px); } }
+
+/* Something in this field is not saved yet: a mark grows beside it. Saving
+   pulls it up and out. The words under the form say the same. */
+.field { position: relative; }
+.field::before {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: 4px;
+  left: -12px;
+  width: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 340ms var(--ease-vendora), opacity 340ms var(--ease-vendora);
+}
+.field[data-changed]::before {
+  opacity: 1;
+  transform: none;
+  transform-origin: 50% 100%;
+  transition: transform 520ms var(--spring), opacity 160ms var(--ease-vendora);
+}
+
+/* The thing itself stands in front of the name of its kind. */
+.kind {
+  position: absolute;
+  top: calc(50% - 10px);
+  left: 15px;
+  pointer-events: none;
+  animation: kind 560ms var(--spring) backwards;
+}
+@keyframes kind { from { opacity: 0; transform: translateY(12px) rotate(-40deg) scale(.4); } }
+.chevron { transition: translate 340ms var(--spring); }
+.select:hover + * + .chevron,
+.select:focus-visible + * + .chevron { translate: 0 2px; }
+
+/* A place that is chosen sends one ring out of its box. Only the one that is
+   used at the moment, so the stored ones stay quiet when the page opens. */
+.places label > :first-child { position: relative; }
+.places label > :first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  pointer-events: none;
+}
+.places label:focus-within:has(:checked) > :first-child::after { animation: chosen 620ms ease-out; }
+@keyframes chosen {
+  from { opacity: 1; transform: scale(.8); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+.places label > :last-child { transition: translate 420ms var(--spring); }
+.places label:has(:checked) > :last-child { translate: 3px 0; }
+
+/* Back to the list: the arrow goes first. */
+.back svg { transition: translate 380ms var(--spring); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .back:hover svg { translate: -4px 0; }
+}
+
+.unsaved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: unsaved 460ms var(--spring) backwards;
+}
+.unsaved::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+@keyframes unsaved { from { opacity: 0; transform: translateX(-10px); } }

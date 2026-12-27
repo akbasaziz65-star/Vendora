@@ -6,8 +6,10 @@ import { FieldError, Input } from "@/components/ui/Input";
 import { priceInput, priceText, readPrice } from "@/lib/panel/format";
 import type { AnswerDraft, Draft, ListingDraft, Tone } from "@/lib/panel/types";
 import { marketplaceNames } from "../names";
+import { FocusLine } from "../FocusLine";
 import { TextArea } from "../TextArea";
-import { draftProblem } from "./draftRules";
+import { draftProblem, type DraftProblem } from "./draftRules";
+import styles from "./Review.module.css";
 
 /** The text of the agent. The seller reads it here and changes it here. */
 export function DraftText({
@@ -25,7 +27,7 @@ export function DraftText({
 }) {
   if (editing) return <Editor draft={draft} tone={tone} onSave={onSave} onCancel={onCancel} />;
   return draft.type === "answer" ? (
-    <p className="rounded-lg bg-accent-soft px-4 py-4 text-sm whitespace-pre-line">{draft.answers[tone]}</p>
+    <p className="animate-fade-in rounded-lg bg-accent-soft px-4 py-4 text-sm whitespace-pre-line">{draft.answers[tone]}</p>
   ) : (
     <ListingText draft={draft} />
   );
@@ -33,7 +35,7 @@ export function DraftText({
 
 function ListingText({ draft }: { draft: ListingDraft }) {
   return (
-    <div className="rounded-lg bg-accent-soft px-4 py-4">
+    <div className={`${styles.listing} rounded-lg bg-accent-soft px-4 py-4`}>
       <p className="font-medium">{draft.title}</p>
       <p className="mt-2 text-sm whitespace-pre-line text-body">{draft.description}</p>
       <p className="mt-3 flex flex-wrap items-center gap-2">
@@ -53,7 +55,8 @@ function Editor({ draft, tone, onSave, onCancel }: { draft: Draft; tone: Tone; o
   const form = useRef<HTMLFormElement>(null);
   const [value, setValue] = useState(draft);
   const [price, setPrice] = useState(draft.type === "listing" ? priceInput(draft.price) : "");
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<DraftProblem>();
+  const textError = error?.field === "description" || error?.field === "answer" ? error.message : undefined;
 
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("input, textarea")?.focus();
@@ -63,7 +66,8 @@ function Editor({ draft, tone, onSave, onCancel }: { draft: Draft; tone: Tone; o
     const next: Draft = value.type === "listing" ? { ...value, price: readPrice(price) } : value;
     const problem = draftProblem(next, tone);
     setError(problem);
-    if (!problem) onSave(next);
+    if (!problem) return onSave(next);
+    requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
   }
 
   return (
@@ -74,34 +78,53 @@ function Editor({ draft, tone, onSave, onCancel }: { draft: Draft; tone: Tone; o
         event.preventDefault();
         save();
       }}
-      className="animate-fade-in"
+      className="relative animate-fade-in"
     >
       {value.type === "answer" ? (
         <TextArea
           id={`${id}-text`}
           label="Cevap"
           value={value.answers[tone]}
-          describedBy={error && `${id}-error`}
-          onChange={(text) => setValue(withAnswer(value, tone, text))}
+          describedBy={textError && `${id}-error`}
+          onChange={(text) => {
+            setError(undefined);
+            setValue(withAnswer(value, tone, text));
+          }}
         />
       ) : (
         <div className="grid gap-4">
-          <Input label="Başlık" value={value.title} maxLength={120} onChange={({ target }) => setValue({ ...value, title: target.value })} />
+          <Input label="Başlık" value={value.title} maxLength={120} error={error?.field === "title" ? error.message : undefined}
+            onChange={({ target }) => {
+              if (error?.field === "title") setError(undefined);
+              setValue({ ...value, title: target.value });
+            }}
+          />
           <TextArea
             id={`${id}-text`}
             label="Açıklama"
             value={value.description}
-            describedBy={error && `${id}-error`}
-            onChange={(description) => setValue({ ...value, description })}
+            describedBy={textError && `${id}-error`}
+            onChange={(description) => {
+              if (textError) setError(undefined);
+              setValue({ ...value, description });
+            }}
           />
-          <Input label="Fiyat (₺)" inputMode="decimal" value={price} onChange={({ target }) => setPrice(target.value)} className="max-w-44" />
+          {textError && <FieldError id={`${id}-error`}>{textError}</FieldError>}
+          <Input label="Fiyat (₺)" inputMode="decimal" value={price} error={error?.field === "price" ? error.message : undefined}
+            onChange={({ target }) => {
+              if (error?.field === "price") setError(undefined);
+              setPrice(target.value);
+            }}
+            className="max-w-44"
+          />
         </div>
       )}
-      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+      {value.type === "answer" && textError && <FieldError id={`${id}-error`}>{textError}</FieldError>}
       <div className="mt-3 flex flex-wrap gap-3">
         <Button type="submit" size="sm">Değişikliği kaydet</Button>
         <Button variant="secondary" size="sm" onClick={onCancel}>Vazgeç</Button>
       </div>
+      <FocusLine />
     </form>
   );
 }

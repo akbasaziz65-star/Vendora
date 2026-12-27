@@ -1,0 +1,35 @@
+.tile {
+  --spring: linear(0, 0.083, 0.266, 0.475, 0.667, 0.821, 0.931, 1.001, 1.038, 1.053, 1.053, 1.045, 1.034, 1.023, 1.013, 1.006, 1.001, 0.999, 1);
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 20px;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+  stroke: var(--color-ink);
+}
+.tile svg { width: 40px; height: 40px; overflow: visible; }
+
+/* Open is the resting picture: raised and turned away around its right leg. */
+.shackle {
+  transform: translateY(-5px) rotate(24deg);
+  transform-origin: 32px 24px;
+  transition: transform 520ms var(--spring);
+  animation: unlock 900ms var(--spring) 420ms backwards;
+}
+.tile[data-closed] .shackle { transform: none; transition-duration: 340ms; }
+@keyframes unlock {
+  from { transform: none; }
+  40% { transform: translateY(-6px); }
+}
+
+/* The body takes the push when the lock snaps shut. */
+.body { transform-origin: 24px 41px; }
+.tile[data-closed] .body { animation: shut 420ms ease-out 190ms; }
+@keyframes shut {
+  30% { transform: translateY(2px) scale(1.03, .94); }
+  65% { transform: translateY(-1px); }
+}
+.keyhole { transform-origin: 24px 32px; transition: transform 460ms var(--spring) 200ms; }
+.tile[data-closed] .keyhole { transform: rotate(90deg); }

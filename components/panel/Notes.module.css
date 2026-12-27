@@ -1,0 +1,27 @@
+/* Unfolds under the block above it, then the check is written. */
+.outcome {
+  transform-origin: 24px 0;
+  animation: outcome 460ms var(--spring) backwards;
+}
+.outcome[data-done] > svg > * { animation: written 420ms ease-out 200ms backwards; }
+/* It did not work: the sign shakes its head once. The text stands still. */
+.outcome:not([data-done]) > svg { animation: refuse 560ms ease-in-out 220ms; }
+
+@keyframes outcome { from { opacity: 0; transform: translateY(-14px) scale(.96); } }
+@keyframes refuse {
+  18% { transform: translateX(-4px) rotate(-7deg); }
+  40% { transform: translateX(3px) rotate(6deg); }
+  62% { transform: translateX(-2px) rotate(-3deg); }
+  82% { transform: translateX(1px); }
+}
+@keyframes written {
+  from { stroke-dasharray: 24; stroke-dashoffset: 24; }
+  to { stroke-dasharray: 24; stroke-dashoffset: 0; }
+}
+
+/* An empty list: the frame settles, the drawing begins, then the words. */
+.empty { animation: empty 520ms var(--ease-vendora) backwards; }
+.empty > p { animation: words 460ms var(--ease-vendora) 260ms backwards; }
+.empty > p:last-child { animation-delay: 340ms; }
+@keyframes empty { from { opacity: 0; transform: scale(.97); } }
+@keyframes words { from { opacity: 0; transform: translateY(10px); } }
