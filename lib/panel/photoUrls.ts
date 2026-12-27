@@ -1,5 +1,5 @@
 import "server-only";
-import type { Database } from "./api";
+import type { Database } from "./reads";
 
 /* The bucket is private: every address works for an hour and only for its file.
    A new one on every render made the browser load all photos again after each

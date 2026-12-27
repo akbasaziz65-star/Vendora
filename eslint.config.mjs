@@ -8,6 +8,8 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     "out/**",
+    "mobile/dist/**",
+    "mobile/android/**",
     "coverage/**",
     "artifacts/**",
     "playwright-report/**",

@@ -1,8 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "./reads";
 import { isSameOrigin } from "./sameOrigin";
-
-export type Database = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
 /** A question has 1000 characters. Everything longer is not from the panel. */
 const largestBody = 16 * 1024;

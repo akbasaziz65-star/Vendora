@@ -1,0 +1,44 @@
+/* The tokens of the web panel, docs/DESIGN.md. Only what a phone needs is added. */
+@import "../../app/globals.css";
+@source "./";
+
+:root {
+  --font-poppins: "Poppins";
+  --font-instrument-serif: "Instrument Serif";
+  /* Capacitor writes the first ones where the web view knows no insets. */
+  --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --bar: 88px; /* the bottom bar with its margin */
+}
+
+/* While somebody types the bar is gone and leaves its place to the text. */
+html[data-typing] {
+  --bar: 0px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  min-height: 0;
+  background: var(--color-ground);
+}
+
+body {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+@utility no-bar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

@@ -4,14 +4,14 @@ import { chatWriter, photoWriter } from "@/lib/ai/config";
 import { listingQuestion, readListing } from "@/lib/ai/listing";
 import { ask } from "@/lib/ai/openrouter";
 import { answerFrom, readQuestion, shopFacts } from "./answers";
-import type { Database } from "./api";
 import { isId, isText } from "./checks";
 import { photoTypes } from "./photos";
-import { getShop } from "./queries";
+import { readShop, type Database } from "./reads";
 import type { ChatRefusal, ChatResult, WriteResult } from "./types";
 
-/* The long work of the agent, behind the routes in app/api/panel. The caller has
-   checked the session, the values are checked here. */
+/* The long work of the agent, behind the routes of the panel (app/api/panel) and
+   of the phone app (app/api/mobile): the same code, so the same quotas. The
+   caller has checked the session of `db`, the values are checked here. */
 
 /** What the model takes in one piece. Photos of this site are far smaller. */
 const largestForModel = 6 * 1024 * 1024;
@@ -23,7 +23,8 @@ const refusals: readonly WriteResult[] = ["missing", "written", "running", "mont
  */
 export async function writeListing(db: Database, productId: unknown): Promise<WriteResult> {
   if (!isId(productId)) return "missing";
-  if (!photoWriter) return "not_connected";
+  const writer = photoWriter;
+  if (!writer) return "not_connected";
   const { data: claim, error } = await db.rpc("claim_listing", { product: productId });
   if (error || !claim) return "failed";
   if (!claim.request) return refusals.find((refusal) => refusal === claim.refused) ?? "failed";
@@ -41,7 +42,7 @@ export async function writeListing(db: Database, productId: unknown): Promise<Wr
     if (photo.size > largestForModel) return await give("large", "large");
 
     const image = `data:${type};base64,${Buffer.from(await photo.arrayBuffer()).toString("base64")}`;
-    const answer = await ask(photoWriter, { ...listingQuestion(claim.tone), image });
+    const answer = await ask(writer, { ...listingQuestion(claim.tone), image });
     if (!answer.ok) return await give(answer.reason === "limit" || answer.reason === "service" ? "provider_limit" : "failed", answer.reason);
 
     const listing = readListing(answer.text);
@@ -76,10 +77,10 @@ export async function askAgent(db: Database, chatId: unknown, text: unknown): Pr
     return { refused };
   };
   try {
-    const { now } = await getShop();
+    const shop = await readShop(db);
     const known = readQuestion(question);
     if (known) {
-      const { text: answer, ranking, after, period } = await answerFrom(db, known, now);
+      const { text: answer, ranking, after, period } = await answerFrom(db, known, shop);
       return outcome(await db.rpc("save_ready_answer", {
         chat: chatId, question, answer, ranking: ranking ? { rows: ranking, after, period } : null,
       }));
@@ -91,7 +92,7 @@ export async function askAgent(db: Database, chatId: unknown, text: unknown): Pr
     request = claim.data.request as string;
 
     const [facts, { data: last }] = await Promise.all([
-      shopFacts(db, now),
+      shopFacts(db, shop.now),
       chatId
         ? db.from("chat_messages").select("from:sender, text:body").eq("chat_id", chatId).order("id", { ascending: false }).limit(6)
         : { data: [] },
